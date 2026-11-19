@@ -1,0 +1,92 @@
+// *****************************************************************************
+// NordLabAI - entry point
+// Menu: NordLabAI -> Application | Settings | Commands
+// *****************************************************************************
+
+#include	"APIEnvir.h"
+#include	"ACAPinc.h"		// also includes APIdefs.h
+#include	"NordLabPalette.hpp"
+
+// -----------------------------------------------------------------------------
+// MenuCommandHandler
+// -----------------------------------------------------------------------------
+
+static GSErrCode __ACENV_CALL	MenuCommandHandler (const API_MenuParams* menuParams)
+{
+	if (menuParams->menuItemRef.menuResID != NordLabMenuResId)
+		return NoError;
+
+	switch (menuParams->menuItemRef.itemIndex) {
+		case 1:		NordLabPalette::ShowOrHide (NordLabPalette::Application);	break;
+		case 2:		NordLabPalette::ShowOrHide (NordLabPalette::Settings);		break;
+		case 3:		NordLabPalette::ShowOrHide (NordLabPalette::Commands);		break;
+		default:	break;
+	}
+
+	return NoError;
+}
+
+// -----------------------------------------------------------------------------
+// Project event handler
+// -----------------------------------------------------------------------------
+
+static GSErrCode __ACENV_CALL	NotificationHandler (API_NotifyEventID notifID, Int32 /*param*/)
+{
+	switch (notifID) {
+		case APINotify_Quit:
+			NordLabPalette::DestroyAll ();
+			break;
+		default:
+			break;
+	}
+
+	return NoError;
+}
+
+// =============================================================================
+// Required functions
+// =============================================================================
+
+API_AddonType	__ACDLL_CALL	CheckEnvironment (API_EnvirParams* envir)
+{
+	RSGetIndString (&envir->addOnInfo.name, 32000, 1, ACAPI_GetOwnResModule ());
+	RSGetIndString (&envir->addOnInfo.description, 32000, 2, ACAPI_GetOwnResModule ());
+
+	return APIAddon_Preload;
+}
+
+GSErrCode	__ACDLL_CALL	RegisterInterface (void)
+{
+	GSErrCode err = ACAPI_MenuItem_RegisterMenu (NordLabMenuResId, 0, MenuCode_UserDef, MenuFlag_Default);
+	if (DBERROR (err != NoError))
+		return err;
+
+	return NoError;
+}
+
+GSErrCode	__ACENV_CALL	Initialize (void)
+{
+	GSErrCode err = ACAPI_MenuItem_InstallMenuHandler (NordLabMenuResId, MenuCommandHandler);
+	if (DBERROR (err != NoError))
+		return err;
+
+	err = ACAPI_ProjectOperation_CatchProjectEvent (APINotify_Quit, NotificationHandler);
+	if (DBERROR (err != NoError))
+		return err;
+
+	err = ACAPI_Notification_CatchSelectionChange (NordLabPalette::SelectionChangeHandler);
+	if (DBERROR (err != NoError))
+		return err;
+
+	err = NordLabPalette::RegisterPaletteControlCallBack ();
+	if (DBERROR (err != NoError))
+		return err;
+
+	return NoError;
+}
+
+GSErrCode	__ACENV_CALL	FreeData (void)
+{
+	NordLabPalette::DestroyAll ();
+	return NoError;
+}

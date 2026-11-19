@@ -1,0 +1,184 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI - Settings</title>
+<style>
+  :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;
+       padding:14px 16px}
+  h2{margin:0 0 4px;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:16px}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:4px}
+  input,select{width:100%;background:#fff;color:var(--txt);border:1px solid var(--line2);
+               border-radius:2px;padding:6px 8px;font:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  .hint{font-size:11px;color:var(--dim);margin-top:4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .actions{display:flex;gap:8px;align-items:center;margin-top:16px}
+  button{border-radius:2px;padding:6px 12px;font:inherit;cursor:pointer;background:#e0ddd8;
+         color:var(--txt);border:1px solid var(--line2)}
+  button:hover{background:#e8e6e3}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
+  #status{font-size:11px;color:var(--dim)}
+  #status.ok{color:var(--ok)}
+  .sect{background:#fff;border:1px solid var(--line2);border-radius:2px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h2>NordLab AI - Settings</h2>
+<div class="sub">Provider, key and defaults. The key is stored in %APPDATA%\NordLabAI\settings.json (DPAPI comes later).</div>
+
+<div class="sect">
+  <div class="field">
+    <label>Interface language</label>
+    <select id="lang">
+      <option value="auto">Auto (system)</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="de">Deutsch</option>
+      <option value="ru">Русский</option>
+    </select>
+    <div class="hint">The command catalog is searchable in all four languages regardless of this choice.</div>
+  </div>
+
+  <div class="field">
+    <label>Provider</label>
+    <select id="provider">
+      <option value="deepseek" selected>DeepSeek</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="openai-compatible">OpenAI-compatible (custom base URL)</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>API key</label>
+    <input id="key" type="password" placeholder="sk-...">
+  </div>
+
+  <div class="field">
+    <label>Brave Search API key (web_search tool)</label>
+    <input id="brave" type="password" placeholder="BSA...">
+    <div class="hint">Optional. Enables the web_search tool in Plan and Agent modes.</div>
+  </div>
+
+  <div class="field">
+    <label>Base URL</label>
+    <input id="base" value="https://api.deepseek.com">
+  </div>
+</div>
+
+<div class="sect">
+  <div class="grid">
+    <div class="field">
+      <label>Model</label>
+      <select id="model">
+        <option value="deepseek-chat" selected>deepseek-chat</option>
+        <option value="deepseek-reasoner">deepseek-reasoner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Default mode</label>
+      <select id="mode">
+        <option>Ask</option><option>Plan</option><option selected>Agent</option>
+      </select>
+    </div>
+    <div class="field"><label>Temperature</label><input id="temp" value="0.2"></div>
+    <div class="field"><label>Max tokens</label><input id="maxtok" value="8192"></div>
+  </div>
+</div>
+
+<div class="sect">
+  <div class="field">
+    <label>Data folder</label>
+    <input id="data" readonly>
+    <div class="hint">Dialogs, recipes and command registry live here.</div>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="primary" id="save">Save</button>
+  <button id="test">Test connection</button>
+  <span id="status"></span>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const status = (text, ok) => { $('#status').textContent = text; $('#status').className = ok ? 'ok' : ''; };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function waitBridge(ms = 3000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (window.NordLab) return true; await sleep(50); }
+  return !!window.NordLab;
+}
+
+let settings = { lang: 'auto', provider: 'deepseek', url: 'https://api.deepseek.com',
+                 apiKey: '', braveKey: '', model: 'deepseek-chat', mode: 'Agent',
+                 temperature: '0.2', maxTokens: '8192' };
+
+function readForm() {
+  return {
+    lang:        $('#lang').value,
+    provider:    $('#provider').value,
+    url:         $('#base').value.trim(),
+    apiKey:      $('#key').value.trim(),
+    braveKey:    $('#brave').value.trim(),
+    model:       $('#model').value,
+    mode:        $('#mode').value,
+    temperature: $('#temp').value.trim(),
+    maxTokens:   $('#maxtok').value.trim()
+  };
+}
+
+window.addEventListener('load', async () => {
+  if (!await waitBridge()) { status('bridge: none', false); return; }
+  try {
+    settings = Object.assign(settings, JSON.parse(await NordLab.settingsLoad()));
+    $('#lang').value = settings.lang || 'auto';
+    $('#provider').value = settings.provider || 'deepseek';
+    $('#base').value = settings.url || 'https://api.deepseek.com';
+    $('#key').value = settings.apiKey || '';
+    $('#brave').value = settings.braveKey || '';
+    $('#model').value = settings.model || 'deepseek-chat';
+    $('#mode').value = settings.mode || 'Agent';
+    $('#temp').value = settings.temperature || '0.2';
+    $('#maxtok').value = settings.maxTokens || '8192';
+    $('#data').value = await NordLab.dataDir();
+    status('bridge: ' + await NordLab.ping(), true);
+  } catch (e) { status('load error: ' + e, false); }
+});
+
+$('#save').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', false); return; }
+  settings = readForm();
+  const res = await NordLab.settingsSave(JSON.stringify(settings));
+  status(res === 'ok' ? 'saved' : 'error: ' + res, res === 'ok');
+});
+
+$('#test').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', false); return; }
+  status('testing...', false);
+  settings = readForm();
+  await NordLab.settingsSave(JSON.stringify(settings));
+
+  const body = JSON.stringify({
+    model: settings.model,
+    messages: [{ role: 'user', content: 'ping' }],
+    max_tokens: 8, stream: false
+  });
+  try {
+    const r = JSON.parse(await NordLab.chatSend(body));
+    if (!r.ok) { status('error: ' + (r.error || r.status), false); return; }
+    const d = JSON.parse(r.body);
+    const text = d.choices?.[0]?.message?.content || '(no text)';
+    status('OK В· HTTP ' + r.status + ' В· ' + String(text).slice(0, 40), true);
+  } catch (e) { status('error: ' + e, false); }
+});
+</script>
+</body>
+</html>
+

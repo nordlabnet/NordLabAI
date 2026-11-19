@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI - Commands</title>
+<style>
+  :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;
+       display:flex;flex-direction:column;height:100vh}
+  header{padding:8px 12px;border-bottom:1px solid var(--line2);background:var(--panel);
+         display:flex;align-items:center;gap:10px}
+  header h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  header .sub{font-size:11px;color:var(--dim)}
+  #status{margin-left:auto;font-size:11px;color:var(--dim)}
+  #status.ok{color:var(--ok)}
+  main{flex:1;overflow:auto;padding:14px}
+  .group{margin-bottom:18px}
+  .group h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+            color:var(--dim);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+  .cmd{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;
+       background:var(--panel);border:1px solid var(--line);border-radius:9px;
+       padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;
+       transition:border-color .12s, transform .12s}
+  .cmd:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .cmd .t{font-weight:600}
+  .cmd .d{font-size:11px;color:var(--dim)}
+  .cmd .tag{font-size:10px;color:var(--warn);border:1px solid var(--warn);
+            border-radius:8px;padding:0 6px;margin-top:4px}
+  footer{border-top:1px solid var(--line);background:var(--panel);padding:8px 14px;
+         font-size:11px;color:var(--dim);max-height:120px;overflow:auto}
+  footer .line{padding:1px 0}
+  footer .line.err{color:#e06c6c}
+</style>
+</head>
+<body>
+<header>
+  <h2>Commands</h2>
+  <span class="sub">M0: buttons are generated from the registry below</span>
+  <span id="status">bridge: …</span>
+</header>
+
+<main id="root"></main>
+
+<footer id="log"><div class="line">log: —</div></footer>
+
+<script>
+// Registry shape is the future commands.json. In M0 it is inlined.
+const REGISTRY = [
+  { group: 'Axes', items: [
+      { id: 'axes.dimensions', title: 'Axis dimension chains',
+        desc: '1st floor · axes only · chains between axes', dryRun: true },
+      { id: 'axes.layers', title: 'Only axes layer',
+        desc: 'Create + activate a layer combination', dryRun: true }
+  ]},
+  { group: 'Elements', items: [
+      { id: 'elements.byLayer', title: 'Select by layer', desc: 'Highlight every element of a layer' },
+      { id: 'elements.info', title: 'Element info', desc: 'ID, type, layer, story' }
+  ]},
+  { group: 'Reports', items: [
+      { id: 'reports.list', title: 'Element list', desc: 'Export to CSV', dryRun: true }
+  ]}
+];
+
+const $ = (s) => document.querySelector(s);
+const log = (text, err) => {
+  const d = document.createElement('div');
+  d.className = 'line' + (err ? ' err' : '');
+  d.textContent = 'log: ' + text;
+  $('#log').prepend(d);
+};
+
+window.addEventListener('load', async () => {
+  const el = $('#status');
+  // CEF bridge: registered late, calls return Promises.
+  for (let i = 0; i < 60 && !window.NordLab; i++) await new Promise(r => setTimeout(r, 50));
+  if (!window.NordLab) { el.textContent = 'мост: нет'; return; }
+  try { el.textContent = 'мост: ' + await NordLab.ping(); el.className = 'ok'; }
+  catch (e) { el.textContent = 'мост: ' + e; }
+});
+
+// Buttons are created dynamically — no resource slots, any count.
+function render() {
+  const root = $('#root');
+  root.innerHTML = '';
+  for (const group of REGISTRY) {
+    const g = document.createElement('div');
+    g.className = 'group';
+    const h = document.createElement('h3');
+    h.textContent = group.group;
+    g.appendChild(h);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const cmd of group.items) {
+      const b = document.createElement('button');
+      b.className = 'cmd';
+      b.dataset.id = cmd.id;
+
+      const t = document.createElement('span'); t.className = 't'; t.textContent = cmd.title;
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = cmd.desc;
+      b.append(t, d);
+
+      if (cmd.dryRun) {
+        const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'dry-run';
+        b.appendChild(tag);
+      }
+
+      b.addEventListener('click', () => log(cmd.id + ' — M0: runner not implemented yet', true));
+      grid.appendChild(b);
+    }
+    g.appendChild(grid);
+    root.appendChild(g);
+  }
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI</title>
+<style>
+  /* NordLab brand palette, taken from the OpeningMaster palette */
+  :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--err:#c0392b}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);
+         border-bottom:1px solid var(--line2);flex:0 0 auto}
+  header .logo{width:26px;height:30px;flex-shrink:0;display:block}
+  header .title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  header .ver{font-size:10px;color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0}
+  header .badge{font-size:10px;color:var(--dim);border:1px solid var(--line2);border-radius:2px;padding:1px 6px}
+  #bridge{margin-left:auto;font-size:10px;color:var(--dim)}
+  #bridge.ok{color:var(--ok)} #bridge.err{color:var(--err)}
+  .lang-switch{display:flex;gap:2px;flex-shrink:0}
+  .lang-btn{padding:2px 6px;border:1px solid var(--line2);border-radius:2px;background:#e0ddd8;
+            font-size:10px;cursor:pointer;font-family:inherit;color:var(--txt)}
+  .lang-btn:hover{background:#e8e6e3}
+  .lang-btn.active{background:#fff;font-weight:600;border-color:var(--accent);color:var(--accent-d)}
+  .iconbtn{background:#e0ddd8;border:1px solid var(--line2);border-radius:2px;color:var(--txt);
+           width:24px;height:22px;cursor:pointer;font-size:12px;line-height:1}
+  .iconbtn:hover{background:#e8e6e3;border-color:var(--accent)}
+  main{flex:1;display:flex;min-height:0}
+  aside.left{width:200px;border-right:1px solid var(--line2);background:var(--panel);
+             display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+  aside h4{margin:9px 10px 5px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;
+           color:var(--dim);font-weight:600}
+  .tree{overflow:auto;padding:0 6px 8px}
+  .tree .proj{padding:4px 8px;border-radius:2px;cursor:pointer;font-weight:600}
+  .tree .dlg{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 20px;border-radius:2px;
+             color:var(--dim);cursor:pointer}
+  .tree .dlg .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+  .tree .dlg .cnt{font-size:10px;color:#a9a49c}
+  .tree .dlg .pencil{opacity:0;transition:opacity .12s}
+  .tree .dlg:hover .pencil,.tree .dlg.active .pencil{opacity:1}
+  .tree .dlg .add{background:#e0ddd8;border:1px solid var(--line2);border-radius:2px;cursor:pointer;
+                  font-size:10px;line-height:1;padding:1px 4px;color:var(--txt)}
+  .tree .dlg .add:hover{background:#fff;border-color:var(--accent);color:var(--accent-d)}
+  .tree .proj:hover,.tree .dlg:hover{background:var(--panel2);color:var(--txt)}
+  .tree .proj.active{background:#fff;border:1px solid var(--accent)}
+  .tree .dlg.active{background:#fff;border:1px solid var(--accent);color:var(--txt)}
+  .tree .bad{color:#b23;font-size:10px}
+  .row-head{display:flex;align-items:center;gap:6px}
+  .row-head .iconbtn.small{width:18px;height:16px;font-size:11px;margin-left:auto}
+  .tree input{width:100%;font:inherit;font-size:11px;padding:3px 5px;border:1px solid var(--accent);
+              border-radius:2px;background:#fff}
+  section.center{flex:1;display:flex;flex-direction:column;min-width:0}
+  .chat{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:#f7f6f4}
+  .msg{max-width:82%;padding:7px 10px;border-radius:3px;background:#fff;
+       border:1px solid var(--line);white-space:pre-wrap}
+  .msg.user{align-self:flex-end;background:#e3f4fa;border-color:#a8dcee}
+  .msg .who{font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);
+            margin-bottom:3px;display:flex;align-items:center;gap:6px}
+  .msg .who .meta{margin-left:auto;display:flex;align-items:center;gap:4px}
+  .msg .ts{font-size:9.5px;color:var(--dim);letter-spacing:0}
+  .msg .copy{background:transparent;border:none;color:var(--dim);cursor:pointer;font-size:11px;
+             padding:0 2px;line-height:1}
+  .msg .copy:hover{color:var(--accent-d)}
+  .msg .copy.done{color:var(--ok)}
+  .msg.tool{max-width:96%;background:#f1efe9;border-color:#ded9d1;font-family:Consolas,monospace;
+            font-size:11px;color:#5a5a5a}
+  .msg.tool.err{background:#fdecea;border-color:#f0b7b0;color:#a33}
+  .composer{border-top:1px solid var(--line2);background:var(--panel);padding:7px 10px 9px;flex:0 0 auto}
+  .modes{display:flex;gap:4px;margin-bottom:6px}
+  .mode{padding:2px 10px;border-radius:2px;border:1px solid var(--line2);background:#e0ddd8;
+        color:var(--txt);cursor:pointer;font:inherit;font-size:11px}
+  .mode:hover{background:#e8e6e3}
+  .mode.active{background:#fff;font-weight:600;border-color:var(--accent);color:var(--accent-d)}
+  .row{display:flex;gap:6px}
+  textarea{flex:1;resize:none;height:52px;background:#fff;color:var(--txt);border:1px solid var(--line2);
+           border-radius:2px;padding:6px 8px;font:inherit}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  button.primary{background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:2px;
+                 padding:0 14px;cursor:pointer;font:inherit}
+  button.primary:hover:not(:disabled){background:var(--accent-d);border-color:var(--accent-d)}
+  button.primary:disabled{background:#b9dcE8;border-color:#b9dce8;cursor:default;opacity:.8}
+  button.stop{background:#c0392b;border:1px solid #c0392b;color:#fff;border-radius:2px;padding:0 12px;
+              cursor:pointer;font:inherit}
+  button.stop:hover{background:#a32b1e;border-color:#a32b1e}
+  aside.right{width:290px;border-left:1px solid var(--line2);background:var(--panel);display:flex;
+              flex-direction:column;flex:0 0 auto;transition:width .16s ease,opacity .16s;
+              overflow:hidden;min-height:0}
+  aside.right.collapsed{width:0;border-left:none;opacity:0}
+  .rhead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2);
+         font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.4px}
+  .rhead .spacer{flex:1}
+  .rbody{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .card{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;background:#fff;
+        border:1px solid var(--line2);border-radius:2px;padding:8px 10px;color:var(--txt);
+        font:inherit;cursor:pointer}
+  .card:hover:not(.disabled){border-color:var(--accent);background:#fbfeff}
+  .card.disabled{opacity:.55;cursor:default}
+  .card .ico{width:16px;text-align:center;font-size:13px}
+  .card .ct{font-weight:600;display:block}
+  .card .cd{font-size:10px;color:var(--dim)}
+  .card .kbd{margin-left:auto;font-size:9px;color:var(--dim);border:1px solid var(--line2);
+             border-radius:2px;padding:0 4px;align-self:center}
+  .sect{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:5px 1px 0}
+  .files{max-height:170px;overflow:auto;border:1px solid var(--line2);border-radius:2px;
+         background:#fff;padding:5px;font-size:11px}
+  .files .path{font-size:10px;color:var(--dim);padding:2px 3px 4px;word-break:break-all}
+  .files .row2{padding:1px 3px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .files .row2:hover{background:var(--panel2)}
+  .note{font-size:10px;color:var(--dim)}
+  /* ---- plan box ---- */
+  .plan-step{display:flex;gap:6px;align-items:flex-start;background:#fff;border:1px solid var(--line2);
+             border-radius:2px;padding:6px 8px;margin-bottom:4px;font-size:11.5px}
+  .plan-step .idx{color:var(--accent-d);font-weight:600;min-width:14px}
+  .plan-step .txt{flex:1;min-width:0}
+  .plan-step .txt .d{display:block;color:var(--dim);font-size:10.5px;margin-top:2px}
+  .plan-step .add{background:#e0ddd8;border:1px solid var(--line2);border-radius:2px;cursor:pointer;
+                  font-size:10px;line-height:1;padding:2px 5px;color:var(--txt)}
+  .plan-step .add:hover{background:#fff;border-color:var(--accent);color:var(--accent-d)}
+  .plan-actions{display:flex;gap:6px;margin:6px 0 2px}
+  .plan-actions button{border-radius:2px;padding:5px 10px;font:inherit;cursor:pointer;
+                       background:#e0ddd8;border:1px solid var(--line2);color:var(--txt)}
+  .plan-actions button.build{background:var(--accent);border-color:var(--accent);color:#fff}
+  .plan-actions button.build:hover{background:var(--accent-d);border-color:var(--accent-d)}
+  .plan-actions button:disabled{opacity:.5;cursor:default}
+  /* ---- approval card ---- */
+  .msg.approval{max-width:96%;background:#fff8e6;border-color:#e6c86e}
+  .msg.approval .acts{display:flex;gap:6px;margin-top:7px}
+  .msg.approval .acts button{border-radius:2px;padding:4px 12px;font:inherit;cursor:pointer;
+                             background:#e0ddd8;border:1px solid var(--line2);color:var(--txt)}
+  .msg.approval .acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .msg.approval.ok{background:#eef7ef;border-color:#a8d3ad}
+  .msg.approval.no{background:#fdecea;border-color:#f0b7b0}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="198.76 194.8 157.6 157.6" aria-hidden="true">
+    <g fill="none" stroke="#00a0d1" stroke-width="0.36" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 244.2 316.08 L 315 287.76 L 314.28 284.88 L 313.8 281.88 L 313.56 279 L 313.56 276 L 313.8 270.12 L 314.4 264.12 L 315.12 258.12 L 315.6 252.12 L 315.72 249.24 L 315.6 246.24 L 315.48 243.24 L 315 240.24 L 244.2 268.56 L 243.6 266.04 L 243 263.64 L 242.16 261.36 L 241.2 259.08 L 240.12 257.04 L 238.92 255 L 237.6 253.08 L 236.28 251.16 L 233.28 247.8 L 230.16 244.68 L 226.92 242.04 L 223.56 239.64 L 220.32 237.48 L 217.32 235.8 L 211.92 233.16 L 208.08 231.6 L 206.76 231.12 L 277.56 202.8 L 279 203.28 L 282.72 204.72 L 288.12 207.48 L 291.24 209.16 L 294.48 211.32 L 297.72 213.72 L 300.96 216.36 L 304.2 219.48 L 307.08 222.84 L 308.4 224.76 L 309.72 226.68 L 310.92 228.72 L 312 230.76 L 312.96 233.04 L 313.8 235.32 L 314.52 237.72 L 315 240.24"/>
+      <path d="M 277.56 344.4 L 348.36 316.08 L 344.04 314.76 L 339.48 312.84 L 336.84 311.64 L 334.08 310.08 L 331.2 308.28 L 328.44 306.36 L 325.56 303.96 L 322.92 301.44 L 320.52 298.44 L 318.24 295.2 L 317.28 293.52 L 316.44 291.6 L 315.72 289.68 L 315 287.76"/>
+      <path d="M 244.2 268.56 L 244.68 271.56 L 244.8 274.56 L 244.92 277.56 L 244.8 280.56 L 244.32 286.44 L 243.6 292.44 L 243 298.44 L 242.64 304.32 L 242.76 307.32 L 243 310.2 L 243.48 313.2 L 244.2 316.08 L 244.8 318.12 L 245.64 320.04 L 246.48 321.84 L 247.44 323.52 L 249.6 326.76 L 252.12 329.76 L 254.76 332.28 L 257.52 334.68 L 260.4 336.72 L 263.28 338.4 L 266.04 339.96 L 268.68 341.16 L 273.24 343.08 L 277.56 344.4"/>
+      <path d="M 242.16 216.96 L 243.48 217.44 L 247.32 218.88 L 252.72 221.64 L 255.84 223.32 L 259.08 225.48 L 262.32 227.88 L 265.56 230.52 L 268.68 233.64 L 271.68 237 L 273 238.92 L 274.32 240.84 L 275.52 242.88 L 276.6 244.92 L 277.56 247.2 L 278.4 249.48 L 279.12 251.88 L 279.6 254.4 L 280.08 257.4 L 280.2 260.4 L 280.32 263.4 L 280.2 266.28 L 279.72 272.28 L 279 278.28 L 278.4 284.28 L 278.16 290.16 L 278.16 293.16 L 278.4 296.04 L 278.88 299.04 L 279.6 301.92 L 280.32 303.96 L 281.04 305.76 L 281.88 307.68 L 282.84 309.36 L 285.12 312.6 L 287.52 315.6 L 290.16 318.12 L 292.92 320.52 L 295.8 322.44 L 298.68 324.24 L 301.44 325.8 L 304.08 327 L 308.64 328.92 L 312.96 330.24"/>
+    </g>
+  </svg>
+  <span class="title">NordLab<span class="ver"> AI</span></span>
+  <span class="badge" id="modeBadge">Ask</span>
+  <span id="bridge">…</span>
+  <span class="lang-switch" id="langSwitch">
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="es">ES</button>
+    <button class="lang-btn" data-lang="de">DE</button>
+    <button class="lang-btn" data-lang="ru">RU</button>
+  </span>
+  <button class="iconbtn" id="togglePanel" title="⧉">⧉</button>
+</header>
+
+<main>
+  <aside class="left">
+    <h4 class="row-head"><span data-i18n="workspaces">Рабочие области</span>
+      <button class="iconbtn small" id="wsNew" title="+">＋</button></h4>
+    <div class="tree" id="tree"></div>
+  </aside>
+
+  <section class="center">
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <div class="modes" id="modes">
+        <button class="mode active" data-mode="Ask" data-i18n="modeAsk">Ask</button>
+        <button class="mode" data-mode="Plan" data-i18n="modePlan">Plan</button>
+        <button class="mode" data-mode="Agent" data-i18n="modeAgent">Agent</button>
+      </div>
+      <div class="row">
+        <textarea id="input" data-i18n-ph="msgPh"></textarea>
+        <button class="stop" id="stop" hidden data-i18n="stop">Стоп</button>
+        <button class="primary" id="send" data-i18n="send">Отправить</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="right" id="panel">
+    <div class="rhead">
+      <span class="ct" data-i18n="start">Старт</span>
+      <span class="spacer"></span>
+      <button class="iconbtn" id="closePanel">×</button>
+    </div>
+    <div class="rbody">
+      <button class="card" id="cardFiles">
+        <span class="ico">📁</span>
+        <span><span class="ct" data-i18n="files">Файлы рабочей области</span>
+              <span class="cd" data-i18n="filesD">Просмотр файлов папки</span></span>
+        <span class="kbd">Ctrl+P</span>
+      </button>
+      <button class="card" id="cardBrowser">
+        <span class="ico">🌐</span>
+        <span><span class="ct" data-i18n="browser">Браузер</span>
+              <span class="cd" data-i18n="browserD">Открыть страницу</span></span>
+        <span class="kbd">Ctrl+T</span>
+      </button>
+      <div class="sect" data-i18n="extra">Дополнительные инструменты</div>
+      <button class="card disabled">
+        <span class="ico">🔌</span>
+        <span><span class="ct">MCP</span><span class="cd" data-i18n="mcpD">Внешние инструменты</span></span>
+      </button>
+      <button class="card disabled">
+        <span class="ico">🖼</span>
+        <span><span class="ct" data-i18n="vision">ИИ-визуализация</span>
+              <span class="cd" data-i18n="visionD">Рендеры по запросу</span></span>
+      </button>
+      <div class="sect" data-i18n="plan">План</div>
+      <div id="planBox"></div>
+      <div class="sect" data-i18n="folder">Рабочая папка</div>
+      <div class="files" id="files" style="display:none"></div>
+      <div class="note" id="filesNote"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ---------------------------------------------------------------- i18n ----
+const I18N = {
+  en: { projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+        start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
+        browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
+        visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
+        thinking:'thinking…', stop:'Stop', plan:'Plan', build:'Build', addToChat:'to chat', planEmpty:'No plan yet — switch to Plan mode and describe the task.',
+        limit:'Step limit reached. Say “continue” and I will go on.',
+        workspaces:'Workspaces', noWorkspaces:'No workspaces yet — press ＋.', newDialogHint:'New dialog. Ask a question or describe the task.', rename:'rename',
+        approvalTitle:'Confirm action', approve:'Run', reject:'Cancel', rejected:'cancelled by user',
+        wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', noKey:'API key is not set. Open Settings, paste the key and press Save.',
+        modeAsk:'Ask', modePlan:'Plan', modeAgent:'Agent',
+        welcome:'Ready. Ask in any language — the command catalog is searchable in EN/ES/DE/RU.' },
+  ru: { projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+        start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
+        browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
+        vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
+        bridge:'мост', you:'вы', tool:'инструмент', thinking:'думаю…', stop:'Стоп', plan:'План', build:'Реализовать', addToChat:'в диалог', planEmpty:'Плана пока нет — включите режим «План» и опишите задачу.',
+        limit:'Достигнут лимит шагов. Напишите «продолжай» — и я продолжу.',
+        workspaces:'Рабочие области', noWorkspaces:'Пока нет рабочих областей — нажмите ＋.', newDialogHint:'Новый диалог. Задайте вопрос или опишите задачу.', rename:'переименовать',
+        approvalTitle:'Подтверждение действия', approve:'Выполнить', reject:'Отмена', rejected:'отменено пользователем',
+        wouldDelete:'элемент(ов) будет удалено', willAffect:'элемент(ов) затронуто',
+        modeAsk:'Спросить', modePlan:'План', modeAgent:'Агент',
+        noKey:'Не задан API-ключ. Откройте «Настройки», вставьте ключ и нажмите «Сохранить».',
+        welcome:'Готов. Спрашивайте на любом языке — каталог команд ищется на RU/EN/ES/DE.' },
+  es: { projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+        start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
+        browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
+        vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
+        bridge:'puente', you:'tú', tool:'herramienta', thinking:'pensando…', stop:'Detener', plan:'Plan', build:'Ejecutar', addToChat:'al chat', planEmpty:'Aún no hay plan: active el modo Plan y describa la tarea.',
+        limit:'Límite de pasos alcanzado. Escriba «continúa» y seguiré.',
+        workspaces:'Espacios de trabajo', noWorkspaces:'Aún no hay espacios — pulse ＋.', newDialogHint:'Nuevo diálogo. Haga una pregunta o describa la tarea.', rename:'renombrar',
+        approvalTitle:'Confirmar acción', approve:'Ejecutar', reject:'Cancelar', rejected:'cancelado por el usuario',
+        wouldDelete:'elemento(s) se eliminarían', willAffect:'elemento(s) afectados',
+        modeAsk:'Preguntar', modePlan:'Plan', modeAgent:'Agente',
+        noKey:'No hay clave API. Abra Ajustes, pegue la clave y pulse Guardar.',
+        welcome:'Listo. Pregunte en cualquier idioma: el catálogo se busca en EN/ES/DE/RU.' },
+  de: { projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+        start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
+        browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
+        vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
+        bridge:'Brücke', you:'Sie', tool:'Werkzeug', thinking:'denke…', stop:'Stopp', plan:'Plan', build:'Ausführen', addToChat:'in den Chat', planEmpty:'Noch kein Plan — Plan-Modus aktivieren und Aufgabe beschreiben.',
+        limit:'Schrittlimit erreicht. Schreiben Sie „weiter“ und ich mache weiter.',
+        workspaces:'Arbeitsbereiche', noWorkspaces:'Noch keine Arbeitsbereiche — ＋ drücken.', newDialogHint:'Neuer Dialog. Frage stellen oder Aufgabe beschreiben.', rename:'umbenennen',
+        approvalTitle:'Aktion bestätigen', approve:'Ausführen', reject:'Abbrechen', rejected:'vom Benutzer abgebrochen',
+        wouldDelete:'Element(e) würden gelöscht', willAffect:'Element(e) betroffen',
+        modeAsk:'Fragen', modePlan:'Plan', modeAgent:'Agent',
+        noKey:'Kein API-Schlüssel. Einstellungen öffnen, Schlüssel einfügen, Speichern.',
+        welcome:'Bereit. Fragen Sie in jeder Sprache — der Katalog ist EN/ES/DE/RU durchsuchbar.' },
+};
+let LANG = 'en';
+const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+const modeName = (mode) => t('mode' + String(mode || 'Ask'));
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+}
+function setLang(lang, persist) {
+  LANG = I18N[lang] ? lang : 'en';
+  document.documentElement.lang = LANG;
+  applyI18n();
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === LANG));
+  const activeMode = document.querySelector('.mode.active')?.dataset.mode || 'Ask';
+  const badge = document.getElementById('modeBadge');
+  if (badge) badge.textContent = modeName(activeMode);
+  if (persist && window.NordLab) {
+    settings.lang = LANG;
+    try { NordLab.settingsSave(JSON.stringify(settings)).catch(() => {}); } catch (e) {}
+  }
+}
+
+// ------------------------------------------------------------- helpers ----
+const $ = (s) => document.querySelector(s);
+const chat = $('#chat');
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function waitBridge(ms = 3000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (window.NordLab) return true; await sleep(50); }
+  return !!window.NordLab;
+}
+
+// --- async plumbing ---------------------------------------------------------
+// Long requests run on a worker thread inside the add-on, so Archicad stays
+// responsive; the page polls the finished ones and resolves its promises.
+// Payloads are base64-encoded: raw JSON through the bridge lost characters.
+const pendingCalls = new Map();
+let callSeq = 0;
+
+function toBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function callAsync(startFn, payload, turn) {
+  return new Promise((resolve, reject) => {
+    if (turn && turn.aborted) { resolve({ ok: false, aborted: true, error: 'aborted' }); return; }
+
+    const id = startFn + ':' + (++callSeq) + ':' + Date.now();
+    const wire = { id };
+    for (const [k, v] of Object.entries(payload)) wire[k + 'B64'] = toBase64(String(v));
+
+    pendingCalls.set(id, { resolve, reject, turn });
+    if (turn) turn.ids.push(id);
+
+    try {
+      NordLab[startFn](JSON.stringify(wire)).catch((e) => {
+        pendingCalls.delete(id);
+        reject(e);
+      });
+    } catch (e) {
+      pendingCalls.delete(id);
+      reject(e);
+    }
+  });
+}
+
+// --- busy state and cancellation -------------------------------------------
+let currentTurn = null;
+
+function setBusy(busy) {
+  const sendBtn = $('#send');
+  const stopBtn = $('#stop');
+  if (sendBtn) sendBtn.disabled = busy;
+  if (stopBtn) stopBtn.hidden = !busy;
+}
+
+function abortTurn(turn) {
+  if (!turn || turn.aborted) return;
+  turn.aborted = true;
+  // Resolve everything this turn is waiting for, so the agent loop unblocks
+  // immediately instead of waiting for the provider.
+  for (const id of turn.ids.slice()) {
+    const p = pendingCalls.get(id);
+    if (p) {
+      pendingCalls.delete(id);
+      p.resolve({ ok: false, aborted: true, error: 'aborted' });
+    }
+  }
+}
+
+let pumping = false;
+async function pumpEvents() {
+  if (!window.NordLab || pumping) return;
+  pumping = true;
+  try {
+    // Every bridge call returns a Promise — pollEvents() must be awaited,
+    // otherwise JSON.parse gets "[object Promise]" and results never arrive.
+    const raw = await NordLab.pollEvents();
+    const events = JSON.parse(raw || '[]');
+    if (Array.isArray(events)) {
+      for (const ev of events) {
+        const p = pendingCalls.get(ev.id);
+        if (!p) continue;
+        pendingCalls.delete(ev.id);
+        p.resolve(ev);
+      }
+    }
+  } catch (e) {
+    /* transient bridge/parse error: the next tick retries */
+  } finally {
+    pumping = false;
+  }
+}
+setInterval(pumpEvents, 120);
+
+// --- message helpers --------------------------------------------------------
+const nowHHMM = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+function copyToClipboard(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+function messageShell(cls) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.innerHTML = '<div class="who"><span class="whoText"></span><span class="meta">' +
+                '<span class="ts"></span>' +
+                '<button class="copy" title="copy">⧉</button></span></div>' +
+                '<div class="body"></div>';
+  return d;
+}
+
+function attachMessage(el, who, text) {
+  el.querySelector('.whoText').textContent = who;
+  el.querySelector('.ts').textContent = nowHHMM();
+  el.querySelector('.body').textContent = text;
+  el.querySelector('.copy').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const ok = copyToClipboard(text);
+    btn.textContent = ok ? '✓' : '✗';
+    btn.classList.toggle('done', ok);
+    setTimeout(() => { btn.textContent = '⧉'; btn.classList.remove('done'); }, 1200);
+  });
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+
+function addMsg(who, text, mine) {
+  return attachMessage(messageShell('msg' + (mine ? ' user' : '')), who, text);
+}
+function toolLine(text, err) {
+  return attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text);
+}
+
+// ------------------------------------------------- multilingual search ----
+let INDEX = null, GLOSS = null, ALIAS = null;
+
+async function loadSearchData() {
+  if (INDEX) return true;
+  const raw = await NordLab.catalogIndex();
+  if (!raw) return false;
+  INDEX = JSON.parse(raw);
+  try { GLOSS = JSON.parse(await NordLab.catalogGlossary() || '{}'); } catch (e) { GLOSS = {}; }
+  ALIAS = {};                                  // surface form -> canonical English
+  for (const term of (GLOSS.terms || [])) {
+    const canon = term.en.toLowerCase();
+    ALIAS[canon] = canon;
+    for (const lang of ['ru', 'es', 'de']) for (const w of (term[lang] || [])) ALIAS[w.toLowerCase()] = canon;
+  }
+  for (const [canon, forms] of Object.entries(GLOSS.imperatives || {}))
+    for (const w of forms) ALIAS[String(w).toLowerCase()] = canon;
+  return INDEX.length > 0;
+}
+
+function expandQuery(query, lang) {
+  const g = GLOSS || {};
+  const stop = new Set(((g.stopwords || {})[lang] || []).concat((g.stopwords || {}).en || []));
+  const words = String(query || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const out = [];
+
+  // Inflected languages (ru/es/de) rarely match a dictionary form exactly,
+  // so a word also resolves through a shared prefix with a known alias.
+  const byPrefix = (w) => {
+    if (w.length < 4) return null;
+    const head = w.slice(0, 4);
+    for (const key of Object.keys(ALIAS)) {
+      if (key.length >= 4 && key.slice(0, 4) === head) return ALIAS[key];
+    }
+    return null;
+  };
+
+  for (const w of words) {
+    if (stop.has(w)) continue;
+    out.push(w);
+    const canon = ALIAS[w] || byPrefix(w);
+    if (canon && canon !== w) out.push(canon);
+    if (w.length > 4) out.push(w.replace(/(s|es|en|n|e|er|ungen|ami|ов|ы|и|ей)$/u, ''));
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+
+async function toolList(args) {
+  if (!await loadSearchData()) return '{"error":"command catalog not found next to the .axp (catalog folder)"}';
+  const words = expandQuery(args.query, LANG);
+  const limit = Math.min(Number(args.limit) || 20, 50);
+
+  const scored = [];
+  for (const c of INDEX) {
+    const name = c.n.toLowerCase(), desc = (c.d || '').toLowerCase();
+    let s = 0;
+    for (const w of words) {
+      if (name === w) s += 120;
+      else if (name.startsWith(w)) s += 50;
+      else if (name.includes(w)) s += 22;
+      if (desc.includes(w)) s += 6;
+    }
+    if (s) scored.push([s, c]);
+  }
+  scored.sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n));
+  const lines = scored.slice(0, limit).map(([, c]) => `${c.n} — ${c.d || ''} (params: ${c.i ? 'yes' : 'no'})`);
+  return lines.length ? lines.join('\n') : 'no matches for: ' + args.query;
+}
+
+async function toolSchema(args) {
+  const raw = await NordLab.catalogCommand(String(args.command || ''));
+  if (!raw) return '{"error":"command not found in catalog: ' + args.command + '"}';
+  const e = JSON.parse(raw);
+  return JSON.stringify({ name: e.name, description: e.description, inputSchema: e.inputSchema, example: e.example });
+}
+
+// ------------------------------------------------------------- tools ------
+const TOOLS = [
+  { type: 'function', function: {
+      name: 'tapir_list',
+      description: 'Search the Tapir command catalog. The catalog is English, but the query may be in any ' +
+                   'language (EN/ES/DE/RU): a multilingual thesaurus maps the terms. Returns "Name — description (params: yes/no)".',
+      parameters: { type: 'object', properties: {
+        query: { type: 'string', description: 'What to do, in any supported language' },
+        limit: { type: 'number', description: 'Max results, default 20' } }, required: ['query'] } } },
+  { type: 'function', function: {
+      name: 'tapir_schema',
+      description: 'Exact JSON schema of one Tapir command. Call before tapir() when unsure about parameters.',
+      parameters: { type: 'object', properties: {
+        command: { type: 'string', description: 'Exact command name, e.g. DeleteElements' } }, required: ['command'] } } },
+  { type: 'function', function: {
+      name: 'tapir',
+      description: 'Run an Archicad command through Tapir (namespace TapirCommand). Parameters are validated ' +
+                   'against the shipped catalog schema before the call: unknown keys and missing required ' +
+                   'fields are rejected with the list of allowed names. When in doubt call tapir_schema first.',
+      parameters: { type: 'object', properties: {
+        command: { type: 'string', description: 'Command name without prefix' },
+        params: { type: 'object', description: 'addOnCommandParameters, {} when none' } }, required: ['command'] } } },
+  { type: 'function', function: {
+      name: 'web_search',
+      description: 'Search the web with Brave. Use it for documentation, standards, product data and anything ' +
+                   'not present in the project. Returns the top 5 results: title, URL, snippet.',
+      parameters: { type: 'object', properties: {
+        query: { type: 'string', description: 'Search query, any language' } }, required: ['query'] } } },
+];
+
+// --- workspaces and dialogs -------------------------------------------------
+let WS = [];                                    // [{id,name,path,exists}]
+const CUR = { wsId: null, dlgId: null };
+
+async function persist(msg) {
+  if (!CUR.wsId || !CUR.dlgId) return;
+  const record = Object.assign({ type: 'msg', ts: nowHHMM() }, msg);
+  try {
+    await NordLab.dlgAppend(JSON.stringify({
+      ws: CUR.wsId, id: CUR.dlgId, msgB64: toBase64(JSON.stringify(record))
+    }));
+  } catch (e) { /* history write must never break the chat */ }
+}
+
+async function reloadWorkspaces() {
+  try { WS = JSON.parse(await NordLab.wsList()); } catch (e) { WS = []; }
+  renderTree();
+}
+
+async function createWorkspace(name) {
+  const res = await NordLab.wsCreate(JSON.stringify({ name }));
+  if (!res) return;
+  const ws = JSON.parse(res);
+  CUR.wsId = ws.id;
+  CUR.dlgId = null;
+  await reloadWorkspaces();
+  await createDialog('New dialog');
+}
+
+async function maybeRetitle(text) {
+  if (!CUR.wsId || !CUR.dlgId) return;
+  const generic = !CUR.dlgTitle || /^(dialog|new dialog)$/i.test(String(CUR.dlgTitle).trim());
+  if (!generic) return;
+
+  const title = String(text).replace(/\s+/g, ' ').trim().slice(0, 48);
+  if (!title) return;
+
+  try {
+    await NordLab.dlgRename(JSON.stringify({ ws: CUR.wsId, id: CUR.dlgId, titleB64: toBase64(title) }));
+    CUR.dlgTitle = title;
+    renderDialogsFor(CUR.wsId);
+  } catch (e) {}
+}
+
+async function createDialog(title) {
+  if (!CUR.wsId) return;
+  const res = await NordLab.dlgCreate(JSON.stringify({ ws: CUR.wsId, title: title || 'Dialog' }));
+  if (!res) return;
+  const dlg = JSON.parse(res);
+  CUR.dlgId = dlg.id;
+  CUR.dlgTitle = dlg.title || 'Dialog';
+  history.length = 0;
+  chat.innerHTML = '';
+  renderTree();
+  addMsg('NordLabAI', t('newDialogHint'), false);
+}
+
+async function openDialog(wsId, dlgId) {
+  CUR.wsId = wsId;
+  CUR.dlgId = dlgId;
+  let data;
+  try { data = JSON.parse(await NordLab.dlgLoad(JSON.stringify({ ws: wsId, id: dlgId })) || 'null'); }
+  catch (e) { data = null; }
+
+  chat.innerHTML = '';
+  history.length = 0;
+  renderTree();
+  if (!data) return;
+  CUR.dlgTitle = data.title || null;
+
+  for (const m of (data.messages || [])) {
+    if (m.role === 'user') { addMsg(t('you'), m.content || '', true); history.push({ role: 'user', content: m.content || '' }); }
+    else if (m.role === 'assistant') {
+      if (m.content) addMsg('NordLabAI', m.content, false);
+      history.push({ role: 'assistant', content: m.content || null, tool_calls: m.tool_calls });
+    } else if (m.role === 'tool') {
+      toolLine(String(m.content || '').slice(0, 300));
+      history.push({ role: 'tool', tool_call_id: m.tool_call_id, content: m.content || '' });
+    }
+  }
+}
+
+function renderTree() {
+  const box = document.getElementById('tree');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (!WS.length) {
+    const note = document.createElement('div');
+    note.className = 'note';
+    note.textContent = t('noWorkspaces');
+    box.appendChild(note);
+    return;
+  }
+
+  // Two rows for one folder look like a bug to the user: dedupe by path.
+  const seenPaths = new Set();
+  for (const ws of WS) {
+    const key = String(ws.path || ws.id).toLowerCase();
+    if (seenPaths.has(key)) continue;
+    seenPaths.add(key);
+
+    const row = document.createElement('div');
+    row.className = 'proj' + (ws.id === CUR.wsId ? ' active' : '');
+    row.textContent = (ws.id === CUR.wsId ? '▾ ' : '▸ ') + ws.name;
+    if (!ws.exists) {
+      const bad = document.createElement('span');
+      bad.className = 'bad';
+      bad.textContent = ' (!)';
+      row.appendChild(bad);
+    }
+    row.title = ws.path;
+    row.addEventListener('click', async () => {
+      CUR.wsId = ws.id;
+      CUR.dlgId = null;
+      await renderDialogsFor(ws.id);
+    });
+    box.appendChild(row);
+
+    if (ws.id === CUR.wsId) {
+      const holder = document.createElement('div');
+      holder.id = 'dlgHolder';
+      box.appendChild(holder);
+      renderDialogsFor(ws.id);
+    }
+  }
+}
+
+async function renderDialogsFor(wsId) {
+  const holder = document.getElementById('dlgHolder');
+  if (!holder) return;
+  holder.innerHTML = '';
+
+  let list = [];
+  try { list = JSON.parse(await NordLab.dlgList(wsId)); } catch (e) { list = []; }
+
+  for (const d of list) {
+    const row = document.createElement('div');
+    row.className = 'dlg' + (d.id === CUR.dlgId ? ' active' : '');
+
+    const title = document.createElement('span');
+    title.className = 'ttl';
+    title.textContent = d.title;
+
+    const cnt = document.createElement('span');
+    cnt.className = 'cnt';
+    cnt.textContent = d.messages ? String(d.messages) : '';
+
+    const pen = document.createElement('button');
+    pen.className = 'add pencil';
+    pen.textContent = '✎';
+    pen.title = t('rename');
+    pen.addEventListener('click', (e) => {
+      e.stopPropagation();
+
+      const input = document.createElement('input');
+      input.value = d.title;
+      row.textContent = '';
+      row.appendChild(input);
+      input.focus();
+      input.select();
+
+      let committed = false;
+      const commit = async () => {
+        if (committed) return;
+        committed = true;
+        const value = input.value.trim();
+        if (value) {
+          try {
+            await NordLab.dlgRename(JSON.stringify({ ws: wsId, id: d.id, titleB64: toBase64(value) }));
+          } catch (err) {}
+          if (d.id === CUR.dlgId) CUR.dlgTitle = value;
+        }
+        renderDialogsFor(wsId);
+      };
+
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+        if (ev.key === 'Escape') { committed = true; renderDialogsFor(wsId); }
+      });
+      input.addEventListener('blur', commit);
+      return;
+    });
+
+    row.append(title, cnt, pen);
+    row.addEventListener('click', () => openDialog(wsId, d.id));
+    holder.appendChild(row);
+  }
+
+  const add = document.createElement('div');
+  add.className = 'dlg';
+  add.style.color = 'var(--accent-d)';
+  add.textContent = '＋ ' + t('newDlg');
+  add.addEventListener('click', () => createDialog('Dialog'));
+  holder.appendChild(add);
+}
+// Plan mode has one writable artefact: %APPDATA%\NordLabAI\plan.json
+const PLAN_WRITE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'plan_write',
+    description: 'Записать (полностью заменить) план работы. Вызывай, когда план готов. ' +
+                 'Шаги: короткий заголовок + необязательная деталь. Максимум 20 шагов.',
+    parameters: {
+      type: 'object',
+      properties: {
+        steps: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              title:  { type: 'string', description: 'Короткий шаг, на языке пользователя' },
+              detail: { type: 'string', description: 'Уточнение: команды, слои, условия' }
+            },
+            required: ['title']
+          }
+        }
+      },
+      required: ['steps']
+    }
+  }
+};
+
+let PLAN = { steps: [] };
+
+function planText() {
+  return PLAN.steps
+    .map((s, i) => (i + 1) + '. ' + s.title + (s.detail ? '\n   ' + s.detail : ''))
+    .join('\n');
+}
+
+function renderPlan() {
+  const box = document.getElementById('planBox');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const actions = document.createElement('div');
+  actions.className = 'plan-actions';
+  const build = document.createElement('button');
+  build.className = 'build';
+  build.textContent = t('build');
+  build.disabled = !PLAN.steps.length;
+  build.addEventListener('click', buildPlan);
+  actions.appendChild(build);
+  box.appendChild(actions);
+
+  if (!PLAN.steps.length) {
+    const note = document.createElement('div');
+    note.className = 'note';
+    note.textContent = t('planEmpty');
+    box.appendChild(note);
+    return;
+  }
+
+  PLAN.steps.forEach((step, i) => {
+    const row = document.createElement('div');
+    row.className = 'plan-step';
+
+    const idx = document.createElement('span');
+    idx.className = 'idx';
+    idx.textContent = (i + 1) + '.';
+
+    const txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.textContent = step.title;
+    if (step.detail) {
+      const d = document.createElement('span');
+      d.className = 'd';
+      d.textContent = step.detail;
+      txt.appendChild(d);
+    }
+
+    const add = document.createElement('button');
+    add.className = 'add';
+    add.textContent = '＋';
+    add.title = t('addToChat');
+    add.addEventListener('click', () => {
+      const input = document.getElementById('input');
+      const piece = (i + 1) + '. ' + step.title + (step.detail ? '\n' + step.detail : '');
+      input.value = input.value ? input.value + '\n' + piece : piece;
+      input.focus();
+    });
+
+    row.append(idx, txt, add);
+    box.appendChild(row);
+  });
+}
+
+async function savePlan() {
+  PLAN.updatedAt = Date.now();
+  try { await NordLab.planSave(JSON.stringify(PLAN)); } catch (e) {}
+}
+
+function buildPlan() {
+  if (!PLAN.steps.length || currentTurn) return;
+  const agentBtn = document.querySelector('.mode[data-mode="Agent"]');
+  if (agentBtn) {
+    document.querySelectorAll('.mode').forEach(m => m.classList.remove('active'));
+    agentBtn.classList.add('active');
+    const badge = document.getElementById('modeBadge');
+    if (badge) badge.textContent = modeName('Agent');
+  }
+  const input = document.getElementById('input');
+  input.value = 'Implement the plan step by step. Ask before anything destructive.\n\n' + planText();
+  send();
+}
+
+async function toolPlanWrite(args) {
+  const steps = Array.isArray(args.steps) ? args.steps : [];
+  PLAN = {
+    steps: steps
+      .map(s => ({ title: String(s.title || '').trim(), detail: s.detail ? String(s.detail).trim() : '' }))
+      .filter(s => s.title)
+      .slice(0, 20)
+  };
+  await savePlan();
+  renderPlan();
+  toolLine(t('plan') + ': ' + PLAN.steps.length);
+  return 'plan saved: ' + PLAN.steps.length + ' step(s)';
+}
+
+// --- schema validation before calling Tapir ---------------------------------
+// The catalog already ships exact schemas, so a wrong parameter name can be
+// answered with "allowed keys are ..." instead of a raw Archicad error.
+const SCHEMA_CACHE = new Map();
+
+async function commandSchema(name) {
+  if (SCHEMA_CACHE.has(name)) return SCHEMA_CACHE.get(name);
+  let entry = null;
+  try {
+    const raw = await NordLab.catalogCommand(String(name || ''));
+    if (raw) entry = JSON.parse(raw);
+  } catch (e) { entry = null; }
+  SCHEMA_CACHE.set(name, entry);
+  return entry;
+}
+
+async function validateParams(command, params) {
+  const entry = await commandSchema(command);
+  if (!entry || !entry.inputSchema) return null;
+
+  const schema = entry.inputSchema;
+  const p = (params && typeof params === 'object') ? params : {};
+
+  if (schema.additionalProperties === false && schema.properties) {
+    const allowed = Object.keys(schema.properties);
+    const extra = Object.keys(p).filter(k => !allowed.includes(k));
+    if (extra.length) {
+      return 'unknown parameter(s): ' + extra.join(', ') + '. Allowed: ' + allowed.join(', ');
+    }
+  }
+
+  const missing = (schema.required || []).filter(k => p[k] === undefined);
+  if (missing.length) return 'missing required parameter(s): ' + missing.join(', ');
+
+  for (const [key, val] of Object.entries(p)) {
+    const prop = (schema.properties || {})[key];
+    if (!prop) continue;
+    const variants = [prop].concat(prop.anyOf || prop.oneOf || []);
+    const enums = variants.map(v => v && v.enum).filter(Boolean);
+    if (enums.length && !enums.some(list => list.includes(val))) {
+      return 'invalid value for "' + key + '": ' + JSON.stringify(val) +
+             '. Allowed: ' + enums[0].slice(0, 12).join(', ');
+    }
+  }
+  return null;
+}
+
+// --- approval gate for destructive commands ---------------------------------
+const APPROVE_RE = /^(Delete|Create|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Update|Remove|Import|Publish|Reindex|Consolidate|Purge|Add)/i;
+
+function summarizeDryRun(text) {
+  try {
+    const d = JSON.parse(text);
+    const r = (d.result && d.result.addOnCommandResponse) || {};
+    const list = r.executionResults || [];
+    const would = list.filter(x => x && x.wouldDelete).length;
+    if (would) return would + ' — ' + t('wouldDelete');
+    if (list.length) return list.length + ' — ' + t('willAffect');
+    return '';
+  } catch (e) { return ''; }
+}
+
+function requestApproval(command, detail) {
+  return new Promise((resolve) => {
+    const box = document.createElement('div');
+    box.className = 'msg approval';
+    box.innerHTML = '<div class="who"></div><div class="body"></div><div class="acts"></div>';
+    box.querySelector('.who').textContent = t('approvalTitle') + ': ' + command;
+    box.querySelector('.body').textContent = detail;
+
+    const yes = document.createElement('button');
+    yes.className = 'primary';
+    yes.textContent = t('approve');
+    const no = document.createElement('button');
+    no.textContent = t('reject');
+
+    const acts = box.querySelector('.acts');
+    acts.append(yes, no);
+
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      yes.disabled = no.disabled = true;
+      box.classList.add(ok ? 'ok' : 'no');
+      resolve(ok);
+    };
+    yes.addEventListener('click', () => finish(true));
+    no.addEventListener('click', () => finish(false));
+
+    // Aborting the turn also counts as "no".
+    if (currentTurn) {
+      const id = setInterval(() => {
+        if (currentTurn && currentTurn.aborted) { clearInterval(id); finish(false); }
+      }, 150);
+      setTimeout(() => clearInterval(id), 300000);
+    }
+
+    chat.appendChild(box);
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+async function webSearch(query, turn) {
+  const ev = await callAsync('webStart', { q: encodeURIComponent(String(query || '')) }, turn);
+  if (ev.aborted) return JSON.stringify({ nordlabError: 'aborted' });
+  if (!ev.ok) return JSON.stringify({ nordlabError: ev.error || ('HTTP ' + ev.status) });
+
+  let data;
+  try { data = JSON.parse(ev.body); } catch (e) { return 'search returned non-JSON'; }
+  const items = (data.web && data.web.results) || [];
+  if (!items.length) return 'no results for: ' + query;
+
+  return items.slice(0, 5).map((r, i) =>
+    (i + 1) + '. ' + (r.title || '') + '\n   ' + (r.url || '') + '\n   ' +
+    String(r.description || '').replace(/\s+/g, ' ').slice(0, 300)
+  ).join('\n');
+}
+
+async function tapirRun(command, params, turn) {  const envelope = JSON.stringify({
+    command: 'API.ExecuteAddOnCommand',
+    parameters: {
+      addOnCommandId: { commandNamespace: 'TapirCommand', commandName: command },
+      addOnCommandParameters: params || {}
+    }
+  });
+  const ev = await callAsync('tapirStart', { env: envelope }, turn);
+  if (ev.aborted) return JSON.stringify({ nordlabError: 'aborted' });
+  return ev.ok ? ev.body : JSON.stringify({ nordlabError: ev.error || ('HTTP ' + ev.status) });
+}
+
+async function chatRaw(body, turn) {
+  const ev = await callAsync('chatStart', { body: JSON.stringify(body) }, turn);
+  if (ev.aborted) return ev;
+  if (!ev.ok) return ev;
+  try { ev.data = JSON.parse(ev.body); }
+  catch (e) {
+    ev.ok = false;
+    ev.error = 'bad JSON from provider: ' + String(ev.body || '(empty)').slice(0, 140);
+  }
+  return ev;
+}
+
+// -------------------------------------------------------------- chat ------
+const history = [];
+let settings = { model: 'deepseek-chat', lang: 'auto' };
+
+async function loadSettings() {
+  if (!window.NordLab) return;
+  try { Object.assign(settings, JSON.parse(await NordLab.settingsLoad())); } catch (e) {}
+  const want = (settings.lang && settings.lang !== 'auto') ? settings.lang : (navigator.language || 'en').slice(0, 2);
+  setLang(want, false);
+}
+
+const SYSTEM = {
+  Ask: 'You are an Archicad assistant. Answer the question, do not modify the model.',
+  Plan: 'You are an Archicad planning assistant. Research the project with read-only Tapir commands ' +
+        '(GetSelectedElements, GetElementsByType, GetDetailsOfElements, GetStories, GetGridElements, ' +
+        'GetAttributesByType, ResolveNames...). Never change the model in this mode: no Create*, ' +
+        'Modify*/Set*, Delete*, Move*, Rotate* commands. When the plan is ready, call plan_write once ' +
+        'with 3-12 concrete steps, then summarise it briefly for the user.',
+  Agent: 'You are an agent inside Archicad with the Tapir command catalog (789 commands) and tools: ' +
+         'tapir_list (search, any language), tapir_schema (exact parameters), tapir (execute). ' +
+         'Workflow: search if the name is unclear, read the schema if parameters are unclear, then execute. ' +
+         'Read the model state first (GetSelectedElements, GetDetailsOfElements...); never invent GUIDs. ' +
+         'Destructive actions only when the user explicitly asked; prefer dryRun:true first when supported.'
+};
+
+const LANG_NAME = { ru: 'Russian', es: 'Spanish', de: 'German', en: 'English' };
+
+function systemPrompt(mode) {
+  const lang = LANG_NAME[LANG] || 'English';
+  return SYSTEM[mode] + '\n\n' +
+    'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +
+    'progress notes between tool calls. Do not switch to English unless the user writes in English. ' +
+    'Keep tool names and JSON field names unchanged.';
+}
+
+async function send() {
+  if (currentTurn) return;                    // one turn at a time
+
+  const text = $('#input').value.trim();
+  if (!text) return;
+  addMsg(t('you'), text, true);
+  $('#input').value = '';
+  history.push({ role: 'user', content: text });
+
+  if (!await waitBridge()) { toolLine('bridge unavailable', true); return; }
+  await loadSettings();                       // pick up a key saved in Settings after start
+
+  // History lives in the workspace: create a dialog on demand.
+  if (!CUR.wsId && WS.length) { CUR.wsId = WS[0].id; }
+  if (CUR.wsId && !CUR.dlgId) await createDialog(text.slice(0, 40));
+  await persist({ role: 'user', content: text });
+  await maybeRetitle(text);
+  renderTree(); if (CUR.wsId) renderDialogsFor(CUR.wsId);
+
+  if (!settings.apiKey) { addMsg('NordLabAI', t('noKey'), false); return; }
+
+  const mode = document.querySelector('.mode.active')?.dataset.mode || 'Ask';
+  // Ask is a single exchange. Plan needs room to research, then write the plan;
+  // Agent needs room for read-act-observe loops. One iteration was a bug: the
+  // loop ended right after the first batch of tool calls.
+  const maxIter = mode === 'Ask' ? 1 : (mode === 'Plan' ? 25 : 20);
+
+  const turn = { aborted: false, ids: [] };
+  currentTurn = turn;
+  setBusy(true);
+
+  const stopNotice = () => toolLine('⏹ ' + t('stop'), true);
+
+  try {
+    for (let i = 0; i < maxIter; i++) {
+      if (turn.aborted) { stopNotice(); return; }
+
+      const wait = document.createElement('div');
+      wait.className = 'msg';
+      wait.innerHTML = '<div class="who"></div><div></div>';
+      wait.querySelector('.who').textContent = 'NordLabAI';
+      wait.querySelector('.who').appendChild(document.createTextNode(''));
+      const waitBody = wait.querySelector('div:last-child');
+      waitBody.textContent = t('thinking');
+      chat.appendChild(wait); chat.scrollTop = chat.scrollHeight;
+
+      const body = { model: settings.model || 'deepseek-chat',
+                     messages: [{ role: 'system', content: systemPrompt(mode) }, ...history], stream: false };
+      if (mode === 'Agent') body.tools = TOOLS.concat([PLAN_WRITE_TOOL]);
+      else if (mode === 'Plan') body.tools = TOOLS.concat([PLAN_WRITE_TOOL]);
+
+      let r;
+      try { r = await chatRaw(body, turn); }
+      catch (e) { wait.remove(); if (!turn.aborted) addMsg('NordLabAI', 'Error: ' + e, false); return; }
+      wait.remove();
+
+      if (turn.aborted) { stopNotice(); return; }
+      if (!r.ok) {
+        if (!r.aborted) addMsg('NordLabAI', 'Error: ' + (r.error || ('HTTP ' + r.status)), false);
+        return;
+      }
+
+      const msg = r.data.choices?.[0]?.message;
+      if (!msg) { addMsg('NordLabAI', '(empty)', false); return; }
+      if (msg.content) addMsg('NordLabAI', msg.content, false);
+      history.push({ role: 'assistant', content: msg.content || null, tool_calls: msg.tool_calls });
+      await persist({ role: 'assistant', content: msg.content || null, tool_calls: msg.tool_calls });
+
+      const calls = msg.tool_calls || [];
+      if (!calls.length) return;
+
+      for (const call of calls) {
+        if (turn.aborted) { stopNotice(); return; }
+
+        const fn = call.function.name;
+        let args = {};
+        try { args = JSON.parse(call.function.arguments || '{}'); } catch (e) {}
+        let out;
+        try {
+          if (fn === 'tapir_list') {
+            if (!INDEX) await loadSearchData();
+            toolLine('tapir_list «' + (args.query || '') + '» → ' + expandQuery(args.query, LANG).join(' '));
+            out = await toolList(args);
+          } else if (fn === 'tapir_schema') {
+            toolLine('tapir_schema ' + args.command);
+            out = await toolSchema(args);
+          } else if (fn === 'plan_write') {
+            out = await toolPlanWrite(args);
+          } else if (fn === 'web_search') {
+            toolLine('web_search «' + (args.query || '') + '»');
+            out = await webSearch(args.query, turn);
+          } else {
+            // Plan mode is read-only by construction, not just by prompt.
+            const WRITE_CMD = /^(Create|Delete|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Reindex|Consolidate|Update|Purge|Remove|Add|Import|Save|Open|Close|New|Rename|Publish|Print)/i;
+            if (mode === 'Plan' && WRITE_CMD.test(String(args.command || ''))) {
+              out = JSON.stringify({ nordlabError: 'blocked in Plan mode (read-only): ' + args.command });
+              toolLine(out, true);
+            } else {
+              const problem = await validateParams(args.command, args.params);
+              if (problem) {
+                out = JSON.stringify({ nordlabError: 'schema check failed for ' + args.command + ': ' + problem });
+                toolLine(out, true);
+              } else if (mode === 'Agent' && APPROVE_RE.test(String(args.command || ''))) {
+                // 1. show what would happen (dryRun when the command supports it)
+                const entry = await commandSchema(args.command);
+                const supportsDryRun = !!(entry && entry.inputSchema && entry.inputSchema.properties &&
+                                          entry.inputSchema.properties.dryRun);
+                let preview = '';
+                if (supportsDryRun) {
+                  const dry = await tapirRun(args.command, Object.assign({}, args.params, { dryRun: true }), turn);
+                  preview = summarizeDryRun(dry);
+                  if (preview) toolLine('dryRun: ' + preview);
+                }
+
+                // 2. ask the user
+                const summary = (args.command + ' ' + JSON.stringify(args.params || {})).slice(0, 500);
+                const ok = await requestApproval(args.command, summary + (preview ? '\n' + preview : ''));
+                if (!ok || turn.aborted) {
+                  out = JSON.stringify({ nordlabError: 'rejected by user' });
+                  toolLine(t('rejected'), true);
+                  turn.aborted = true;
+                } else {
+                  out = await tapirRun(args.command, args.params, turn);
+                }
+              } else {
+                toolLine((args.command || fn) + ' ' + JSON.stringify(args.params || {}).slice(0, 150));
+                out = await tapirRun(args.command, args.params, turn);
+              }
+            }
+          }
+        } catch (e) { out = JSON.stringify({ nordlabError: String(e) }); }
+
+        if (turn.aborted) { stopNotice(); return; }
+
+        try {
+          const p = JSON.parse(out);
+          if (p.nordlabError && !turn.aborted) toolLine(p.nordlabError, true);
+          else if (p.succeeded === false && p.error) toolLine('Tapir: ' + (p.error.message || JSON.stringify(p.error)), true);
+        } catch (e) {}
+
+        const stored = out.length > 20000 ? out.slice(0, 20000) + '…' : out;
+        history.push({ role: 'tool', tool_call_id: call.id, content: stored });
+        await persist({ role: 'tool', tool_call_id: call.id, content: stored });
+      }
+    }
+
+    // Reaching this point means every iteration produced tool calls and the
+    // budget ran out: say so instead of going silent.
+    if (!turn.aborted) addMsg('NordLabAI', t('limit'), false);
+  } finally {
+    currentTurn = null;
+    setBusy(false);
+  }
+}
+
+// -------------------------------------------------------------- wiring ----
+window.addEventListener('load', async () => {
+  // The CEF bridge is registered after the page loads, so wait for it first:
+  // loadSettings() reads window.NordLab and silently no-ops without it.
+  const bridged = await waitBridge();
+  await loadSettings();
+  try { PLAN = Object.assign({ steps: [] }, JSON.parse(await NordLab.planLoad())); } catch (e) { PLAN = { steps: [] }; }
+  renderPlan();
+  await reloadWorkspaces();
+  if (WS.length) {
+    CUR.wsId = WS[WS.length - 1].id;
+    renderTree();
+    try {
+      const list = JSON.parse(await NordLab.dlgList(CUR.wsId) || '[]');
+      if (list.length) await openDialog(CUR.wsId, list[0].id);
+    } catch (e) {}
+  }
+  addMsg('NordLabAI', t('welcome'), false);
+  if (!bridged) { $('#bridge').textContent = t('bridge') + ': no'; $('#bridge').className = 'err'; return; }
+  try {
+    $('#bridge').textContent = t('bridge') + ': ' + await NordLab.ping();
+    $('#bridge').className = 'ok';
+  } catch (e) { $('#bridge').textContent = t('bridge') + ': ' + e; $('#bridge').className = 'err'; }
+});
+
+$('#togglePanel').addEventListener('click', () => $('#panel').classList.toggle('collapsed'));
+$('#wsNew').addEventListener('click', () => {
+  const box = document.getElementById('tree');
+  if (!box || document.getElementById('wsInput')) return;
+
+  const input = document.createElement('input');
+  input.id = 'wsInput';
+  input.placeholder = t('workspaces');
+  box.prepend(input);
+  input.focus();
+
+  let committed = false;
+  const commit = async () => {
+    if (committed) return;
+    committed = true;
+    const name = input.value.trim();
+    input.remove();
+    if (name) await createWorkspace(name);
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { input.remove(); }
+  });
+  input.addEventListener('blur', commit);
+});
+$('#langSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('.lang-btn');
+  if (b) setLang(b.dataset.lang, true);
+});
+$('#closePanel').addEventListener('click', () => $('#panel').classList.add('collapsed'));
+$('#send').addEventListener('click', send);
+$('#stop').addEventListener('click', () => {
+  if (currentTurn) abortTurn(currentTurn);
+});
+$('#input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!currentTurn) send();
+  }
+});
+$('#modes').addEventListener('click', (e) => {
+  const b = e.target.closest('.mode'); if (!b) return;
+  document.querySelectorAll('.mode').forEach(m => m.classList.remove('active'));
+  b.classList.add('active');
+  $('#modeBadge').textContent = modeName(b.dataset.mode);
+});
+
+$('#cardFiles').addEventListener('click', async () => {
+  const box = $('#files'), note = $('#filesNote');
+  box.style.display = ''; note.textContent = '…';
+  if (!await waitBridge()) { note.textContent = 'no bridge'; return; }
+  let data;
+  try { data = JSON.parse(await NordLab.fsList('')); } catch (e) { note.textContent = String(e); return; }
+  box.innerHTML = '';
+  const p = document.createElement('div'); p.className = 'path'; p.textContent = data.path; box.appendChild(p);
+  for (const it of data.entries) {
+    const r = document.createElement('div'); r.className = 'row2';
+    r.textContent = (it.dir ? '📁 ' : '📄 ') + it.name; box.appendChild(r);
+  }
+  note.textContent = data.entries.length + ' item(s)';
+});
+
+$('#cardBrowser').addEventListener('click', () => addMsg('NordLabAI', 'Browser: separate palette in a later step.', false));
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/* *****************************************************************************
+// Resource description
+// ****************************************************************************/
+
+#include "NordLabAI.grc.rc2"
+#include "NordLabAIFix.grc.rc2"
+
+1	ICON    LOADONCALL MOVEABLE IMPURE  ACAP.ico

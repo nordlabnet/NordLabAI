@@ -1,0 +1,129 @@
+"""Build the Tapir command catalog shipped inside the plugin folder.
+
+    python tools/fetch_catalog.py --tag 2.0.0
+
+Produces under catalog/:
+    meta.json              version info of the catalog
+    index.json             [{n,g,d,i}] name/group/description/hasInput - for search
+    commands/<Name>.json   resolved input schema + example for one command
+"""
+
+import argparse
+import json
+import os
+import re
+import urllib.request
+
+REPO = "ENZYME-APD/tapir-archicad-automation"
+RAW = "https://raw.githubusercontent.com/%s/%s/docs/commands.json"
+
+
+def resolve_refs(schema, defs, seen=None):
+    """Inline definition references so a single command file is self-contained.
+
+    The published document uses two spellings:
+        {"$ref": "#/$defs/Name"}   and   {"$ref": "#/Name"}
+    Both point into schemaDefinitions.
+    """
+    if seen is None:
+        seen = set()
+
+    if isinstance(schema, dict):
+        ref = schema.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/"):
+            name = ref[2:]
+            if name.startswith("$defs/"):
+                name = name[len("$defs/"):]
+            if "/" in name:
+                name = name.rsplit("/", 1)[-1]
+
+            if name in seen or name not in defs:
+                return {}
+            return resolve_refs(defs[name], defs, seen | {name})
+
+        return {k: resolve_refs(v, defs, seen) for k, v in schema.items()}
+
+    if isinstance(schema, list):
+        return [resolve_refs(v, defs, seen) for v in schema]
+
+    return schema
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="2.0.0", help="Tapir release tag, e.g. 2.0.0")
+    ap.add_argument("--out", default=None, help="output folder (default: <repo>/catalog)")
+    args = ap.parse_args()
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = args.out or os.path.join(root, "catalog")
+    cmds_dir = os.path.join(out_dir, "commands")
+    os.makedirs(cmds_dir, exist_ok=True)
+
+    url = RAW % (REPO, args.tag)
+    print("fetching", url)
+    req = urllib.request.Request(url, headers={"User-Agent": "nordlab"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        doc = json.loads(resp.read().decode("utf-8"))
+
+    commands = doc.get("commands") or []
+    defs = doc.get("schemaDefinitions") or {}
+    print("commands:", len(commands), "definitions:", len(defs))
+
+    index = []
+    written = 0
+    skipped = []
+
+    for cmd in commands:
+        name = cmd.get("name") or ""
+        if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+            skipped.append(name)
+            continue
+
+        input_schema = cmd.get("inputSchema")
+        resolved = resolve_refs(input_schema, defs) if input_schema else None
+
+        entry = {
+            "name": name,
+            "group": cmd.get("group"),
+            "description": cmd.get("description"),
+            "tapirVersion": cmd.get("version"),
+            "inputSchema": resolved,
+            "example": (cmd.get("example") or {}).get("code"),
+            "docsUrl": cmd.get("docsUrl"),
+        }
+
+        with open(os.path.join(cmds_dir, name + ".json"), "w", encoding="utf-8") as fh:
+            json.dump(entry, fh, ensure_ascii=False, indent=1)
+        written += 1
+
+        index.append({
+            "n": name,
+            "g": cmd.get("group") or "",
+            "d": (cmd.get("description") or "").strip(),
+            "i": 1 if resolved else 0,
+        })
+
+    with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
+
+    meta = {
+        "tapirTag": args.tag,
+        "catalogVersion": doc.get("version"),
+        "archicadVersions": doc.get("archicadVersions"),
+        "howToCall": doc.get("howToCall"),
+        "commandCount": written,
+    }
+    with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, ensure_ascii=False, indent=1)
+
+    total = sum(
+        os.path.getsize(os.path.join(cmds_dir, f)) for f in os.listdir(cmds_dir)
+    )
+    print("written commands:", written, "skipped:", skipped[:5])
+    print("index.json:", os.path.getsize(os.path.join(out_dir, "index.json")), "bytes")
+    print("commands/:", total, "bytes in", len(os.listdir(cmds_dir)), "files")
+
+
+if __name__ == "__main__":
+    main()

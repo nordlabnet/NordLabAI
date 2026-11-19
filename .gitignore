@@ -1,0 +1,31 @@
+# ---- build output -----------------------------------------------------------
+build/
+out/
+*.apx
+*.lib
+*.exp
+*.obj
+*.ilk
+*.pdb
+
+# ---- generated data ---------------------------------------------------------
+# catalog/ is produced by:  python tools/fetch_catalog.py --tag 2.0.0
+# Regenerate it after cloning; it is ~3 MB of machine-generated JSON.
+catalog/
+plugins/
+
+# ---- local tooling ----------------------------------------------------------
+.vs/
+.vscode/
+*.user
+*.suo
+CMakeCache.txt
+CMakeFiles/
+
+# ---- scratch ----------------------------------------------------------------
+*.log
+*.tmp
+out_*.txt
+_tapir/
+__pycache__/
+*.pyc

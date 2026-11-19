@@ -1,0 +1,23 @@
+/* *****************************************************************************
+// Non-localizable resource description
+// NordLabAI - Add-On Identifier and embedded palette pages
+// Developer ID: 947022919
+// MDID (local):  3866840139
+// ****************************************************************************/
+
+'MDID' 32500 "Add-On Identifier" {
+	947022919
+	3866840139
+}
+
+'DATA' 100 "Application Html" {
+	"app.html"
+}
+
+'DATA' 101 "Settings Html" {
+	"settings.html"
+}
+
+'DATA' 102 "Commands Html" {
+	"commands.html"
+}

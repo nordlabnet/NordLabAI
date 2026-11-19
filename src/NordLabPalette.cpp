@@ -1,0 +1,517 @@
+// *****************************************************************************
+// NordLabAI - palette implementation
+// *****************************************************************************
+
+#include	"NordLabPalette.hpp"
+#include	"NordLabSettings.hpp"
+#include "NordLabHttp.hpp"
+#include "NordLabCatalog.hpp"
+#include "NordLabAsync.hpp"
+#include "NordLabBase64.hpp"
+#include "NordLabWorkspace.hpp"
+
+#include	<filesystem>
+#include	<string>
+#include	<cstdlib>
+
+namespace fs = std::filesystem;
+
+// --- Static data -------------------------------------------------------------
+
+const short	NordLabPalette::kDialogResIds[NordLabPalette::KindCount] = { 32500, 32501, 32502 };
+const short	NordLabPalette::kDataResIds[NordLabPalette::KindCount]   = { 100, 101, 102 };
+
+const GS::Guid	NordLabPalette::kGuids[NordLabPalette::KindCount] = {
+	GS::Guid ("{A1111111-1111-4111-8111-111111111111}"),
+	GS::Guid ("{A2222222-2222-4222-8222-222222222222}"),
+	GS::Guid ("{A3333333-3333-4333-8333-333333333333}")
+};
+
+GS::Ref<NordLabPalette>	NordLabPalette::instances[NordLabPalette::KindCount];
+
+// --- Helpers -----------------------------------------------------------------
+
+static GS::UniString	LoadHtmlFromResource (short resId)
+{
+	GS::UniString	content;
+	GSHandle		data = RSLoadResource ('DATA', ACAPI_GetOwnResModule (), resId);
+	if (data != nullptr) {
+		content.Append (*data, BMhGetSize (data));
+		BMhKill (&data);
+	}
+	return content;
+}
+
+static Int32	GetKindOfPaletteId (Int32 paletteId)
+{
+	for (Int32 i = 0; i < NordLabPalette::KindCount; ++i) {
+		if (paletteId == (Int32) GS::CalculateHashValue (NordLabPalette::kGuids[i]))
+			return i;
+	}
+	return -1;
+}
+
+// --- Filesystem helpers for the "Start" panel --------------------------------
+
+static std::string	DefaultWorkspaceFolder ()
+{
+	const char*	profile = std::getenv ("USERPROFILE");
+	if (profile != nullptr)
+		return std::string (profile) + "\\Documents";
+	return std::string (".");
+}
+
+static std::string	JsonEscape (const std::string& in)
+{
+	return nordlab::JsonEscape (in);
+}
+
+// Reads a single string argument passed from the page.
+static std::string	JSString (const GS::Ref<JS::Base>& param)
+{
+	GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+	if (value != nullptr && value->GetType () == JS::Value::STRING)
+		return value->GetString ().ToCStr ().Get ();
+	return std::string ();
+}
+
+// Returns {"path":"...","entries":[{"name":"...","dir":true},...]}
+static GS::UniString	ListFolderJson (const GS::UniString& requested)
+{
+	fs::path	dir;
+	if (requested.IsEmpty ())
+		dir = fs::path (DefaultWorkspaceFolder ());
+	else
+		dir = fs::path (requested.ToCStr ().Get ());
+
+	std::string	json = "{\"path\":\"" + JsonEscape (dir.string ()) + "\",\"entries\":[";
+	bool		first = true;
+
+	try {
+		if (fs::exists (dir) && fs::is_directory (dir)) {
+			for (const auto& entry : fs::directory_iterator (dir)) {
+				const bool isDir = entry.is_directory ();
+				std::string name = entry.path ().filename ().u8string ();
+				if (name.empty ())
+					continue;
+				if (!first)
+					json += ",";
+				first = false;
+				json += "{\"name\":\"" + JsonEscape (name) + "\",\"dir\":";
+				json += isDir ? "true" : "false";
+				json += "}";
+			}
+		}
+	} catch (...) {
+		// unreadable folder: report it empty rather than failing the page
+	}
+
+	json += "]}";
+	return GS::UniString (json.c_str ());
+}
+
+// --- Palette class -----------------------------------------------------------
+
+NordLabPalette::NordLabPalette (Kind kind_) :
+	DG::Palette (ACAPI_GetOwnResModule (), kDialogResIds[kind_], ACAPI_GetOwnResModule (), kGuids[kind_]),
+	kind (kind_),
+	browser (GetReference (), BrowserId)
+{
+	Attach (*this);
+	BeginEventProcessing ();
+	InitBrowserControl ();
+}
+
+NordLabPalette::~NordLabPalette ()
+{
+	EndEventProcessing ();
+}
+
+bool	NordLabPalette::HasInstance (Kind kind)
+{
+	return instances[kind] != nullptr;
+}
+
+void	NordLabPalette::CreateInstance (Kind kind)
+{
+	DBASSERT (!HasInstance (kind));
+	instances[kind] = new NordLabPalette (kind);
+	ACAPI_KeepInMemory (true);
+}
+
+NordLabPalette&	NordLabPalette::GetInstance (Kind kind)
+{
+	DBASSERT (HasInstance (kind));
+	return *instances[kind];
+}
+
+void	NordLabPalette::DestroyInstance (Kind kind)
+{
+	instances[kind] = nullptr;
+}
+
+void	NordLabPalette::DestroyAll ()
+{
+	for (Int32 i = 0; i < KindCount; ++i)
+		instances[i] = nullptr;
+}
+
+void	NordLabPalette::ShowOrHide (Kind kind)
+{
+	if (HasInstance (kind) && GetInstance (kind).IsVisible ())
+		GetInstance (kind).Hide ();
+	else
+		ShowKind (kind);
+}
+
+void	NordLabPalette::ShowKind (Kind kind)
+{
+	if (!HasInstance (kind))
+		CreateInstance (kind);
+	GetInstance (kind).Show ();
+}
+
+void	NordLabPalette::InitBrowserControl ()
+{
+	browser.LoadHTML (LoadHtmlFromResource (kDataResIds[kind]));
+	RegisterBridge ();
+}
+
+// --- JS bridge ---------------------------------------------------------------
+// The page reaches C++ through window.NordLab.
+// M0 exposes diagnostics only; real commands arrive with the recipe engine.
+
+void	NordLabPalette::RegisterBridge ()
+{
+	JS::Object*	js = new JS::Object ("NordLab");
+	const Kind	paletteKind = kind;
+
+	js->AddItem (new JS::Function ("ping", [paletteKind] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		GS::UniString	answer ("pong from palette ");
+		answer.Append (GS::UniString::Printf ("%d", (Int32) paletteKind));
+		return new JS::Value (answer);
+	}));
+
+	js->AddItem (new JS::Function ("identity", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		GS::UniString	info (NORDLABAI_NAME);
+		info.Append (" dev=");
+		info.Append (GS::UniString::Printf ("%u", (UInt32) NORDLABAI_DEVELOPER_ID));
+		info.Append (" mdid=");
+		info.Append (GS::UniString::Printf ("%u", (UInt32) NORDLABAI_MDID));
+		return new JS::Value (info);
+	}));
+
+	// --- "Start" panel: workspace files -------------------------------------
+	js->AddItem (new JS::Function ("fsList", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString	path;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			path = value->GetString ();
+		return new JS::Value (ListFolderJson (path));
+	}));
+
+	js->AddItem (new JS::Function ("workspacePath", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (DefaultWorkspaceFolder ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataDir", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DataDir ().c_str ()));
+	}));
+
+	// --- settings -----------------------------------------------------------
+	js->AddItem (new JS::Function ("settingsLoad", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::LoadSettings ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("settingsSave", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string json;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			json = value->GetString ().ToCStr ().Get ();
+		return new JS::Value (GS::UniString (nordlab::SaveSettings (json).c_str ()));
+	}));
+
+	// --- DeepSeek chat (non-streaming) --------------------------------------
+	js->AddItem (new JS::Function ("chatSend", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string body;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			body = value->GetString ().ToCStr ().Get ();
+
+		if (body.empty ())
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"empty request body\"}"));
+
+		const std::string	settings = nordlab::LoadSettings ();
+		std::string			baseUrl = nordlab::GetJsonString (settings, "url", "https://api.deepseek.com");
+		const std::string	apiKey = nordlab::GetJsonString (settings, "apiKey", "");
+
+		while (!baseUrl.empty () && (baseUrl.back () == '/' || baseUrl.back () == ' '))
+			baseUrl.pop_back ();
+
+		if (apiKey.empty ())
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"API key is not set in Settings\"}"));
+
+		const nordlab::HttpResult	result = nordlab::PostJson (baseUrl + "/chat/completions", apiKey, body, 180000);
+
+		std::string	out = "{\"ok\":";
+		out += result.ok ? "true" : "false";
+		out += ",\"status\":";
+		out += std::to_string (result.status);
+		if (result.ok)
+			out += ",\"body\":\"" + nordlab::JsonEscape (result.body) + "\"";
+		else
+			out += ",\"error\":\"" + nordlab::JsonEscape (result.error) + "\"";
+		out += "}";
+
+		return new JS::Value (GS::UniString (out.c_str ()));
+	}));
+
+	// --- Tapir bridge: the model's hands ------------------------------------
+	// JS builds the full Tapir envelope, C++ only transports it to the local
+	// Archicad JSON server (127.0.0.1:19723, the first running instance).
+	js->AddItem (new JS::Function ("tapirCall", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string envelope;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			envelope = value->GetString ().ToCStr ().Get ();
+
+		if (envelope.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty tapir envelope\"}"));
+
+		const nordlab::HttpResult result = nordlab::PostJson ("http://127.0.0.1:19723/", "", envelope, 120000);
+		if (!result.ok) {
+			const std::string out = "{\"nordlabError\":\"" + nordlab::JsonEscape (result.error) + "\"}";
+			return new JS::Value (GS::UniString (out.c_str ()));
+		}
+		return new JS::Value (GS::UniString (result.body.c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("tapirPing", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		const char* envelope =
+			"{\"command\":\"API.ExecuteAddOnCommand\",\"parameters\":{\"addOnCommandId\":"
+			"{\"commandNamespace\":\"TapirCommand\",\"commandName\":\"GetAddOnVersion\"},"
+			"\"addOnCommandParameters\":{}}}";
+
+		const nordlab::HttpResult result = nordlab::PostJson ("http://127.0.0.1:19723/", "", envelope, 20000);
+		const std::string out = result.ok ? result.body
+										  : ("{\"nordlabError\":\"" + nordlab::JsonEscape (result.error) + "\"}");
+		return new JS::Value (GS::UniString (out.c_str ()));
+	}));
+
+	// --- Tapir command catalog (shipped in the plugin folder) ----------------
+	js->AddItem (new JS::Function ("catalogIndex", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogIndex ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("catalogMeta", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogMeta ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("catalogGlossary", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogGlossary ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("catalogStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogStatus ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("catalogCommand", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string name;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			name = value->GetString ().ToCStr ().Get ();
+		return new JS::Value (GS::UniString (nordlab::CatalogCommand (name).c_str ()));
+	}));
+
+	// --- asynchronous requests (keep Archicad responsive) --------------------
+	// Payloads travel base64-encoded: the bridge gives us one plain string, and
+	// hand-written JSON unescaping used to corrupt request bodies.
+	js->AddItem (new JS::Function ("chatStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
+
+		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	body = nordlab::Base64Decode (nordlab::GetJsonString (raw, "bodyB64", ""));
+		nordlab::StartChat (id.empty () ? std::string ("chat") : id, body);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("tapirStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
+
+		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	envelope = nordlab::Base64Decode (nordlab::GetJsonString (raw, "envB64", ""));
+		nordlab::StartTapir (id.empty () ? std::string ("tapir") : id, envelope);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("pollEvents", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::PollEvents ().c_str ()));
+	}));
+
+	// --- Plan mode: the only artefact the model may write --------------------
+	js->AddItem (new JS::Function ("planLoad", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::LoadPlan ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("planSave", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string json;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			json = value->GetString ().ToCStr ().Get ();
+		return new JS::Value (GS::UniString (nordlab::SavePlan (json).c_str ()));
+	}));
+
+	// --- workspaces and dialog history --------------------------------------
+	js->AddItem (new JS::Function ("wsList", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::Workspaces ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("wsCreate", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::CreateWorkspace (
+			nordlab::GetJsonString (raw, "name", ""),
+			nordlab::GetJsonString (raw, "path", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgList", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::Dialogs (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgCreate", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::NewDialog (
+			nordlab::GetJsonString (raw, "ws", ""),
+			nordlab::GetJsonString (raw, "title", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgLoad", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::LoadDialog (
+			nordlab::GetJsonString (raw, "ws", ""),
+			nordlab::GetJsonString (raw, "id", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgAppend", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::AppendMessage (
+			nordlab::GetJsonString (raw, "ws", ""),
+			nordlab::GetJsonString (raw, "id", ""),
+			nordlab::Base64Decode (nordlab::GetJsonString (raw, "msgB64", ""))).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgDelete", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::DeleteDialog (
+			nordlab::GetJsonString (raw, "ws", ""),
+			nordlab::GetJsonString (raw, "id", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dlgRename", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::RenameDialog (
+			nordlab::GetJsonString (raw, "ws", ""),
+			nordlab::GetJsonString (raw, "id", ""),
+			nordlab::Base64Decode (nordlab::GetJsonString (raw, "titleB64", ""))).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("webStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		const std::string id = nordlab::GetJsonString (raw, "id", "");
+		const std::string query = nordlab::Base64Decode (nordlab::GetJsonString (raw, "qB64", ""));
+		nordlab::StartWebSearch (id.empty () ? std::string ("web") : id, query);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	browser.RegisterAsynchJSObject (js);
+}
+
+// --- Events ------------------------------------------------------------------
+
+void	NordLabPalette::PanelResized (const DG::PanelResizeEvent& ev)
+{
+	BeginMoveResizeItems ();
+	browser.Resize (ev.GetHorizontalChange (), ev.GetVerticalChange ());
+	EndMoveResizeItems ();
+}
+
+void	NordLabPalette::PanelCloseRequested (const DG::PanelCloseRequestEvent&, bool* accepted)
+{
+	Hide ();
+	*accepted = true;
+}
+
+GSErrCode __ACENV_CALL	NordLabPalette::SelectionChangeHandler (const API_Neig*)
+{
+	// Reserved for pushing selection changes into the palettes (M1).
+	return NoError;
+}
+
+// --- Palette callback --------------------------------------------------------
+
+GSErrCode __ACENV_CALL	NordLabPalette::PaletteControlCallBack (Int32 paletteId, API_PaletteMessageID messageID, GS::IntPtr param)
+{
+	const Int32 idx = GetKindOfPaletteId (paletteId);
+	if (idx < 0)
+		return NoError;
+
+	const Kind kind = (Kind) idx;
+
+	switch (messageID) {
+		case APIPalMsg_OpenPalette:
+			ShowKind (kind);
+			break;
+
+		case APIPalMsg_ClosePalette:
+			if (HasInstance (kind))
+				GetInstance (kind).Hide ();
+			break;
+
+		case APIPalMsg_HidePalette_Begin:
+			if (HasInstance (kind) && GetInstance (kind).IsVisible ())
+				GetInstance (kind).Hide ();
+			break;
+
+		case APIPalMsg_HidePalette_End:
+			if (HasInstance (kind) && !GetInstance (kind).IsVisible ())
+				GetInstance (kind).Show ();
+			break;
+
+		case APIPalMsg_IsPaletteVisible:
+			*(reinterpret_cast<bool*> (param)) = HasInstance (kind) && GetInstance (kind).IsVisible ();
+			break;
+
+		default:
+			break;
+	}
+
+	return NoError;
+}
+
+GSErrCode	NordLabPalette::RegisterPaletteControlCallBack ()
+{
+	GSErrCode err = NoError;
+	const GSFlags paletteMask = API_PalEnabled_FloorPlan + API_PalEnabled_Section + API_PalEnabled_Elevation +
+								API_PalEnabled_InteriorElevation + API_PalEnabled_3D + API_PalEnabled_Detail +
+								API_PalEnabled_Worksheet + API_PalEnabled_Layout + API_PalEnabled_DocumentFrom3D;
+
+	for (Int32 i = 0; i < KindCount; ++i) {
+		err |= ACAPI_RegisterModelessWindow (GS::CalculateHashValue (kGuids[i]),
+											 PaletteControlCallBack,
+											 paletteMask,
+											 GSGuid2APIGuid (kGuids[i]));
+	}
+	return err;
+}
+
+
+
+
+

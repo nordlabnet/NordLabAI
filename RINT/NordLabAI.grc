@@ -1,0 +1,47 @@
+/* *****************************************************************************
+// Localizable resource description
+// NordLabAI — menu + three dockable palettes, each hosting a DG::Browser
+// ****************************************************************************/
+
+'STR#' 32000 "Add-on Name and Description" {
+/* [  1] */		"NordLab AI"
+/* [  2] */		"AI scenarios and commands for Archicad"
+}
+
+'STR#' 32500 "Strings for the Menu" {
+/* [   ] */		"NordLab"
+/* [   ] */		"NordLabAI"
+/* [  1] */			"Application"
+/* [  2] */			"Settings"
+/* [  3] */			"Commands"
+}
+
+/* --- 1. Application palette ------------------------------------------------*/
+
+'GDLG'  32500    Palette | topCaption | close | grow   0   0  900  620  "NordLabAI - Application"  {
+/* [  1] */ Browser			0   0  900  620
+}
+
+'DLGH'  32500  DLG_32500_Application_Palette {
+1	"Application"		Browser_0
+}
+
+/* --- 2. Settings palette ---------------------------------------------------*/
+
+'GDLG'  32501    Palette | topCaption | close | grow   0   0  560  460  "NordLabAI - Settings"  {
+/* [  1] */ Browser			0   0  560  460
+}
+
+'DLGH'  32501  DLG_32501_Settings_Palette {
+1	"Settings"		Browser_0
+}
+
+/* --- 3. Commands palette ---------------------------------------------------*/
+
+'GDLG'  32502    Palette | topCaption | close | grow   0   0  620  520  "NordLabAI - Commands"  {
+/* [  1] */ Browser			0   0  620  520
+}
+
+'DLGH'  32502  DLG_32502_Commands_Palette {
+1	"Commands"		Browser_0
+}
