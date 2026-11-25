@@ -9,9 +9,9 @@
 
 ## 0. Что есть сейчас (as-is)
 
-- `NordLabAI.apx` собирается из исходников ([tools/build.ps1](tools/build.ps1)),
+- `NordLabAI.apx` собирается из исходников ([tools/build.ps1](../tools/build.ps1)),
   своих команд в Archicad не регистрирует; весь функционал ходит HTTP-ом на `127.0.0.1:19723`
-  ([NordLabAsync.cpp:80](src/NordLabAsync.cpp)).
+  ([NordLabAsync.cpp:80](../src/NordLabAsync.cpp)).
 - Команды на 19723 даёт отдельный `TapirAddOn_AC27_Win.apx` (12 МБ), лежит в
   `C:\Program Files\Graphisoft\Archicad 27\Расширения Archicad\Custom`.
 - Каталог 789 схем лежит рядом с `.apx` в `plugins\catalog`.
@@ -116,7 +116,7 @@ cmake --build build-ac30 --config RelWithDebInfo
 - Артефакт: `build-ac27\RelWithDebInfo\TapirAddOn_AC27_Win.apx` (~12 МБ).
 - Если CMake 4 упрётся в старую политику DevKit — добавить `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`.
 - Первый запуск собрать **без правок** и прогнать 5–10 команд через
-  [tapir_client.py](tools/tapir_client.py) — это проверка, что toolchain рабочий.
+  [tapir_client.py](../tools/tapir_client.py) — это проверка, что toolchain рабочий.
 
 ### 3.2. Правки в исходниках (0,5 дня)
 
