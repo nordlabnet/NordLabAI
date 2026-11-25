@@ -216,6 +216,10 @@ NordLabAI/
 ├─ catalog/commands/*.json       789 команд Tapir
 ├─ docs/
 │  ├─ knowledge.md               основной журнал знаний
+│  ├─ architecture-v2.md         архитектура v2: движок, cad-слой, AC27–30
+│  ├─ plan-engine-and-installer.md  план движка, установки, MCP
+│  ├─ api-coverage-27.6003.md    покрытие API Archicad и что добавить
+│  ├─ data/api-coverage-2026-11-11.json  снимок отчёта покрытия (вход скриптов)
 │  ├─ spec-palettes.md
 │  ├─ spec-ai-documents.md
 │  ├─ spec-scenario-palette.md
@@ -223,7 +227,11 @@ NordLabAI/
 │  ├─ ui-kit.md
 │  ├─ app-preview.png
 │  └─ ui-preview.png
-├─ tools/build.ps1
+├─ tools/
+│  ├─ build.ps1
+│  ├─ api_coverage.py            сверка покрытия API по установленному DevKit
+│  ├─ api_blindspots.py          символы DevKit, которых нет в снимке покрытия
+│  └─ tapir_client.py            минимальный JSON-клиент к 127.0.0.1:19723
 ├─ build/Release/NordLabAI.apx
 └─ plugins/NordLabAI.apx
 ```
