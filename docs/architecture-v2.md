@@ -45,7 +45,7 @@
 | Endpoint | `CadEndpoint{host="127.0.0.1", port, namespace="NordLabAICommand"}` — один объект, конфигурируемый, не литералы |
 | Discovery | диапазон `19723…19743` (как у `multiconn`), выбор инстанса — **по совпадению PID**, не «первый отвечающий» (см. §2.1) |
 | Вызов | `{command: "API.ExecuteAddOnCommand", parameters: {addOnCommandId: {commandNamespace, commandName}, addOnCommandParameters}}` |
-| Своя команда | `NordLabAI.GetEngineInfo` → `{engineVersion, apiVersion, catalogVersion, acVersion, processId, projectPath}` |
+| Своя команда | `NordLabAI.GetEngineInfo` → `{engineVersion, apiVersion, catalogVersion, acVersion, processId, projectId, projectPath}` |
 | Каталог | 789 json рядом с `.apx`; `catalogVersion` сверяется с движком |
 | Ошибки | единый `CadError{code, message, command, raw}`, в UI — без сырых строк Tapir |
 | Совместимость | ядро требует минимальный `apiVersion`; несовпадение → баннер «обновите движок», не тихий отказ |
@@ -64,14 +64,35 @@ Archicad, у второго порт будет `19724` и дальше.
 
 1. **Основной способ — PID.** `GetEngineInfo` возвращает `processId` (свой `GetCurrentProcessId()`
    в Windows, `getpid()` на Mac). Ядро знает свой PID и выбирает порт, у которого `processId` совпал.
-2. **Фолбэк — проект.** Если движок старый и PID не отдаёт: сравнить `projectPath` из `GetProjectInfo`
-   с проектом, открытым в этом процессе (`ACAPI_ProjectOperation_*`).
-3. **Fail closed.** Нет совпадений или их больше одного → ошибка «не удалось определить свой экземпляр
+2. **Второй ключ — `projectId`** (см. §2.2), если движок старый и PID не отдаёт: сравнить `projectId`
+   инстанса с проектом, открытым в этом процессе. Только вместе с путём/сервером: один и тот же проект
+   может быть открыт в двух инстансах, и тогда `projectId` у них совпадает.
+3. **Третий ключ — путь** (`projectPath`, для Teamwork — сервер + имя проекта).
+4. **Fail closed.** Нет совпадений или их больше одного → ошибка «не удалось определить свой экземпляр
    Archicad» и **никаких** команд. Запрещено откатываться на «первый отвечающий порт».
-4. **Кэш и инвалидация.** Порт кэшируется; сбрасывается при ошибке соединения, смене проекта
+5. **Кэш и инвалидация.** Порт кэшируется; сбрасывается при ошибке соединения, смене проекта
    (project event) и по кнопке «Переподключиться» в health-check.
-5. **MCP** живёт отдельно: `multiconn` сканирует весь диапазон и позволяет адресовать инстанс по порту —
+6. **MCP** живёт отдельно: `multiconn` сканирует весь диапазон и позволяет адресовать инстанс по порту —
    это нормально для внешнего клиента, но палитра всегда работает только со своим процессом.
+
+### 2.2. Идентичность проекта (`projectId`)
+
+В API Archicad **нет** GUID проекта: `API_ProjectInfo` отдаёт `untitled`, `teamwork`, `userId`,
+`location`, `location_team`, `modiStamp`, `projectPath`, `projectName` — и всё. `ACAPI_Teamwork_GetTeamworkProjectDetails`
+тоже даёт только сервер, имя проекта и пользователя. Поэтому идентификатор синтезируем сами.
+
+1. Движок держит в проектных данных уникальный объект `NordLabAI.ProjectId`:
+   `ACAPI_AddOnObject_GetUniqueObjectGuidFromName` читает, `CreateUniqueObject` (или батч
+   `CreateUniqueObjectMore`) создаёт при первом обращении. GUID объекта и есть `projectId`.
+2. **Создаётся лениво и только на записи** (первый `Agent`-шаг, сохранение сценария, явная привязка),
+   не на чтении: чтение проекта не должно менять файл.
+3. **Offline Teamwork**: создание уникальных объектов запрещено (`APIERR_NOTEAMWORKPROJECT`). Тогда
+   `projectId = hash(serverUrl | projectName)` с пометкой `derived: true` — стабилен в пределах сервера,
+   но не переживает переименование проекта.
+4. Свойства, на которые опираемся: `projectId` переживает переименование и перенос файла, различает
+   проекты с одинаковым именем, и одинаков у всех, кто открыл один и тот же проект.
+5. **Где используется**: ключи `values.json`, рабочих областей и диалогов, привязка сценариев —
+   всё, что сейчас держится на пути. Путь остаётся отображаемым значением, а не ключом.
 
 ## 3. Что даёт свой форк движка (кроме namespace)
 
