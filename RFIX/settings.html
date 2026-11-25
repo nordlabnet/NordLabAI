@@ -1,15 +1,16 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>NordLabAI - Settings</title>
 <style>
   :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
-        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b}
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;
        padding:14px 16px}
   h2{margin:0 0 4px;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  h3{margin:0 0 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
   .sub{color:var(--dim);font-size:12px;margin-bottom:16px}
   .field{margin-bottom:12px}
   label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:4px}
@@ -18,7 +19,7 @@
   input:focus,select:focus{outline:none;border-color:var(--accent)}
   .hint{font-size:11px;color:var(--dim);margin-top:4px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .actions{display:flex;gap:8px;align-items:center;margin-top:16px}
+  .actions{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
   button{border-radius:2px;padding:6px 12px;font:inherit;cursor:pointer;background:#e0ddd8;
          color:var(--txt);border:1px solid var(--line2)}
   button:hover{background:#e8e6e3}
@@ -26,12 +27,19 @@
   button.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
   #status{font-size:11px;color:var(--dim)}
   #status.ok{color:var(--ok)}
+  #status.err{color:#c0392b}
   .sect{background:#fff;border:1px solid var(--line2);border-radius:2px;padding:12px;margin-bottom:12px}
+  .toggle{display:flex;align-items:flex-start;gap:8px}
+  .toggle input{width:auto;margin-top:2px}
+  .toggle label{text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px;margin:0}
+  .toggle .hint{margin-top:2px}
+  .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  #rootStatus{font-size:11px;color:var(--dim);margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <h2>NordLab AI - Settings</h2>
-<div class="sub">Provider, key and defaults. The key is stored in %APPDATA%\NordLabAI\settings.json (DPAPI comes later).</div>
+<div class="sub">Provider, key, the single NordLabAI folder and document reading. Settings live in %APPDATA%\NordLabAI\settings.json (DPAPI comes later).</div>
 
 <div class="sect">
   <div class="field">
@@ -93,22 +101,85 @@
 </div>
 
 <div class="sect">
+  <h3>Folders</h3>
   <div class="field">
-    <label>Data folder</label>
+    <label>NordLabAI root folder</label>
+    <input id="root" placeholder="Leave empty for Documents\NordLabAI">
+    <div class="hint">The only folder the AI can access: scenarios\, data\in (read), data\out (write), data\tmp (write), trash\.
+      Leave empty to use the default shown below.</div>
+  </div>
+  <div class="btnrow">
+    <button id="checkRoot">Check / create</button>
+    <button id="selfTest">Run self-test</button>
+    <button id="openRoot">Open root</button>
+    <button id="openIn">Open in</button>
+    <button id="openOut">Open out</button>
+    <button id="openScenarios">Open scenarios</button>
+  </div>
+  <div id="rootStatus">root: …</div>
+</div>
+
+<div class="sect">
+  <h3>Documents (AI reading)</h3>
+  <div class="toggle field">
+    <input type="checkbox" id="cloud">
+    <div>
+      <label for="cloud">Allow sending documents to the cloud</label>
+      <div class="hint">PDF and Excel are read with the DeepSeek Files/OCR APIs. Off by default: nothing is uploaded until you turn this on.</div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="field">
+      <label>Document model</label>
+      <input id="docmodel" value="deepseek-flash">
+      <div class="hint">The model that reads uploaded documents (deepseek-flash).</div>
+    </div>
+    <div class="field">
+      <label>CSV delimiter</label>
+      <select id="delim">
+        <option value=";">; (semicolon)</option>
+        <option value=",">, (comma)</option>
+        <option value="&#9;">Tab</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>CSV BOM for Excel</label>
+      <select id="bom">
+        <option value="true" selected>On</option>
+        <option value="false">Off</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Document cache, days</label>
+      <input id="cache" value="7">
+    </div>
+  </div>
+  <div id="docStatus" class="hint">documents: …</div>
+</div>
+
+<div class="sect">
+  <div class="field">
+    <label>Service folder (internal)</label>
     <input id="data" readonly>
-    <div class="hint">Dialogs, recipes and command registry live here.</div>
+    <div class="hint">Settings, plan and the dialog registry live here. Dialogs themselves are stored in their workspaces.</div>
   </div>
 </div>
 
 <div class="actions">
   <button class="primary" id="save">Save</button>
   <button id="test">Test connection</button>
+  <button id="export">Export settings…</button>
+  <button id="import">Import settings…</button>
   <span id="status"></span>
 </div>
 
 <script>
 const $ = (s) => document.querySelector(s);
-const status = (text, ok) => { $('#status').textContent = text; $('#status').className = ok ? 'ok' : ''; };
+const status = (text, kind) => {
+  const el = $('#status');
+  el.textContent = text;
+  el.className = kind === 'ok' ? 'ok' : (kind === 'err' ? 'err' : '');
+};
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function waitBridge(ms = 3000) {
   const t0 = Date.now();
@@ -116,9 +187,33 @@ async function waitBridge(ms = 3000) {
   return !!window.NordLab;
 }
 
-let settings = { lang: 'auto', provider: 'deepseek', url: 'https://api.deepseek.com',
-                 apiKey: '', braveKey: '', model: 'deepseek-chat', mode: 'Agent',
-                 temperature: '0.2', maxTokens: '8192' };
+const DEFAULTS = {
+  lang: 'auto', provider: 'deepseek', url: 'https://api.deepseek.com',
+  apiKey: '', braveKey: '', model: 'deepseek-chat', mode: 'Agent',
+  temperature: '0.2', maxTokens: '8192',
+  rootDir: '', cloudDocs: false, docModel: 'deepseek-flash',
+  csvDelimiter: ';', csvBom: true, cacheTtlDays: '7'
+};
+
+let settings = Object.assign({}, DEFAULTS);
+
+function fillForm() {
+  $('#lang').value = settings.lang || 'auto';
+  $('#provider').value = settings.provider || 'deepseek';
+  $('#base').value = settings.url || 'https://api.deepseek.com';
+  $('#key').value = settings.apiKey || '';
+  $('#brave').value = settings.braveKey || '';
+  $('#model').value = settings.model || 'deepseek-chat';
+  $('#mode').value = settings.mode || 'Agent';
+  $('#temp').value = settings.temperature || '0.2';
+  $('#maxtok').value = settings.maxTokens || '8192';
+  $('#root').value = settings.rootDir || '';
+  $('#cloud').checked = settings.cloudDocs === true;
+  $('#docmodel').value = settings.docModel || 'deepseek-flash';
+  $('#delim').value = settings.csvDelimiter || ';';
+  $('#bom').value = (settings.csvBom === false) ? 'false' : 'true';
+  $('#cache').value = settings.cacheTtlDays || '7';
+}
 
 function readForm() {
   return {
@@ -130,40 +225,98 @@ function readForm() {
     model:       $('#model').value,
     mode:        $('#mode').value,
     temperature: $('#temp').value.trim(),
-    maxTokens:   $('#maxtok').value.trim()
+    maxTokens:   $('#maxtok').value.trim(),
+    rootDir:     $('#root').value.trim(),
+    cloudDocs:   $('#cloud').checked,
+    docModel:    $('#docmodel').value.trim() || 'deepseek-flash',
+    csvDelimiter:$('#delim').value,
+    csvBom:      $('#bom').value === 'true',
+    cacheTtlDays:Number($('#cache').value) || 7
   };
 }
 
-window.addEventListener('load', async () => {
-  if (!await waitBridge()) { status('bridge: none', false); return; }
+async function saveSettings(silent) {
+  settings = readForm();
+  const res = await NordLab.settingsSave(JSON.stringify(settings));
+  if (!silent) status(res === 'ok' ? 'saved' : 'error: ' + res, res === 'ok' ? 'ok' : 'err');
+  return res === 'ok';
+}
+
+async function refreshRoot() {
+  const raw = await NordLab.dataEnsure();
+  let st;
+  try { st = JSON.parse(raw); } catch (e) { $('#rootStatus').textContent = 'root: ' + raw; return; }
+  const folders = st.folders || {};
+  const lines = [
+    'root: ' + (st.root || '?'),
+    'writable: ' + (st.writable ? 'yes' : 'no'),
+    'scenarios: ' + (folders.scenarios ? 'ok' : 'missing') +
+    ' · in: ' + (folders.in ? 'ok' : 'missing') +
+    ' · out: ' + (folders.out ? 'ok' : 'missing') +
+    ' · tmp: ' + (folders.tmp ? 'ok' : 'missing') +
+    ' · trash: ' + (folders.trash ? 'ok' : 'missing')
+  ];
+  if (st.error) lines.push('error: ' + st.error);
+  $('#rootStatus').textContent = lines.join('\n');
+}
+
+async function refreshDocs() {
   try {
-    settings = Object.assign(settings, JSON.parse(await NordLab.settingsLoad()));
-    $('#lang').value = settings.lang || 'auto';
-    $('#provider').value = settings.provider || 'deepseek';
-    $('#base').value = settings.url || 'https://api.deepseek.com';
-    $('#key').value = settings.apiKey || '';
-    $('#brave').value = settings.braveKey || '';
-    $('#model').value = settings.model || 'deepseek-chat';
-    $('#mode').value = settings.mode || 'Agent';
-    $('#temp').value = settings.temperature || '0.2';
-    $('#maxtok').value = settings.maxTokens || '8192';
+    const s = JSON.parse(await NordLab.docStatus());
+    $('#docStatus').textContent = 'documents: cloud ' + (s.cloudDocs ? 'on' : 'off') +
+      ' · provider ' + s.provider + ' · model ' + s.docModel +
+      ' · cache ' + s.cacheEntries + ' file(s), ' + s.cacheTtlDays + ' day(s)';
+  } catch (e) { $('#docStatus').textContent = 'documents: ' + e; }
+}
+
+window.addEventListener('load', async () => {
+  if (!await waitBridge()) { status('bridge: none', 'err'); return; }
+  try {
+    settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
+    fillForm();
     $('#data').value = await NordLab.dataDir();
-    status('bridge: ' + await NordLab.ping(), true);
-  } catch (e) { status('load error: ' + e, false); }
+    await refreshRoot();
+    await refreshDocs();
+    status('bridge: ' + await NordLab.ping(), 'ok');
+  } catch (e) { status('load error: ' + e, 'err'); }
 });
 
 $('#save').addEventListener('click', async () => {
-  if (!window.NordLab) { status('bridge: none', false); return; }
-  settings = readForm();
-  const res = await NordLab.settingsSave(JSON.stringify(settings));
-  status(res === 'ok' ? 'saved' : 'error: ' + res, res === 'ok');
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  if (await saveSettings(false)) { await refreshRoot(); await refreshDocs(); }
 });
 
+$('#checkRoot').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  await saveSettings(true);
+  await refreshRoot();
+  await refreshDocs();
+  status('root checked', 'ok');
+});
+
+$('#selfTest').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  status('self-test...', '');
+  const raw = await NordLab.dataSelfTest();
+  let r;
+  try { r = JSON.parse(raw); } catch (e) { status('self-test: ' + raw, 'err'); return; }
+  const failed = (r.cases || []).filter(c => !c.ok);
+  const lines = ['self-test: passed ' + (r.passed || 0) + ', failed ' + (r.failed || 0)];
+  failed.forEach(c => lines.push('FAILED: ' + c.name + ' — ' + c.detail));
+  $('#rootStatus').textContent = lines.join('\n');
+  status(failed.length ? 'self-test: ' + failed.length + ' failed' : 'self-test: all passed',
+         failed.length ? 'err' : 'ok');
+});
+
+$('#openRoot').addEventListener('click', () => NordLab.openFolder('root'));
+$('#openIn').addEventListener('click', () => NordLab.openFolder('in'));
+$('#openOut').addEventListener('click', () => NordLab.openFolder('out'));
+$('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenarios'));
+
 $('#test').addEventListener('click', async () => {
-  if (!window.NordLab) { status('bridge: none', false); return; }
-  status('testing...', false);
-  settings = readForm();
-  await NordLab.settingsSave(JSON.stringify(settings));
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  status('testing...', '');
+  await saveSettings(true);
 
   const body = JSON.stringify({
     model: settings.model,
@@ -172,13 +325,35 @@ $('#test').addEventListener('click', async () => {
   });
   try {
     const r = JSON.parse(await NordLab.chatSend(body));
-    if (!r.ok) { status('error: ' + (r.error || r.status), false); return; }
+    if (!r.ok) { status('error: ' + (r.error || r.status), 'err'); return; }
     const d = JSON.parse(r.body);
     const text = d.choices?.[0]?.message?.content || '(no text)';
-    status('OK В· HTTP ' + r.status + ' В· ' + String(text).slice(0, 40), true);
-  } catch (e) { status('error: ' + e, false); }
+    status('OK · HTTP ' + r.status + ' · ' + String(text).slice(0, 40), 'ok');
+  } catch (e) { status('error: ' + e, 'err'); }
+});
+
+$('#export').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  await saveSettings(true);
+  const res = await NordLab.settingsExport();
+  status(res === 'ok' ? 'settings exported' : (res === 'cancelled' ? 'export cancelled' : 'export error: ' + res),
+         res === 'ok' ? 'ok' : (res === 'cancelled' ? '' : 'err'));
+});
+
+$('#import').addEventListener('click', async () => {
+  if (!window.NordLab) { status('bridge: none', 'err'); return; }
+  const res = await NordLab.settingsImport();
+  if (res === 'ok') {
+    settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
+    fillForm();
+    await refreshRoot();
+    await refreshDocs();
+    status('settings imported', 'ok');
+  } else {
+    status(res === 'cancelled' ? 'import cancelled' : 'import error: ' + res,
+           res === 'cancelled' ? '' : 'err');
+  }
 });
 </script>
 </body>
 </html>
-

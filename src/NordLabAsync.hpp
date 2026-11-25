@@ -24,6 +24,11 @@ void	StartTapir (const std::string& requestId, const std::string& envelope);
 // token stored in settings ("braveKey").
 void	StartWebSearch (const std::string& requestId, const std::string& encodedQuery);
 
+// Upload/OCR requests (Files API / OCR API) on a worker thread: the payload is
+// the JSON object the page sends to docRead/docOcr.
+void	StartDocRead (const std::string& requestId, const std::string& payloadJson);
+void	StartDocOcr (const std::string& requestId, const std::string& payloadJson);
+
 // Drains finished requests as a JSON array:
 //   [{"id":"..","ok":true,"status":200,"body":".."}, {"id":"..","ok":false,"error":".."}]
 std::string	PollEvents ();

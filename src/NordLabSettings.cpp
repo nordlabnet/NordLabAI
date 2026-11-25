@@ -3,11 +3,17 @@
 // *****************************************************************************
 
 #include "NordLabSettings.hpp"
+#include "NordLabHttp.hpp"		// FromWide / ToWide
+
+#include <windows.h>
+#include <shlobj.h>
 
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+
+#pragma comment (lib, "shell32.lib")
 
 namespace fs = std::filesystem;
 
@@ -27,6 +33,39 @@ std::string	DataDir ()
 static std::string	SettingsPath ()
 {
 	return (fs::path (DataDir ()) / "settings.json").string ();
+}
+
+std::string	DefaultRootDir ()
+{
+	// The Documents folder can be redirected (OneDrive); the known folder is
+	// more reliable than a hard-coded %USERPROFILE%\Documents.
+	wchar_t	docs[MAX_PATH] = { 0 };
+	if (SUCCEEDED (::SHGetFolderPathW (nullptr, CSIDL_PERSONAL, nullptr, SHGFP_TYPE_CURRENT, docs))) {
+		std::wstring dir = docs;
+		if (!dir.empty ()) {
+			dir += L"\\NordLabAI";
+			return FromWide (dir.c_str (), (int) dir.size ());
+		}
+	}
+
+	wchar_t		profile[32768] = { 0 };
+	const DWORD	len = ::GetEnvironmentVariableW (L"USERPROFILE", profile, (DWORD) _countof (profile));
+	if (len > 0 && len < _countof (profile)) {
+		std::wstring dir = profile;
+		dir += L"\\Documents\\NordLabAI";
+		return FromWide (dir.c_str (), (int) dir.size ());
+	}
+
+	return (fs::path (DataDir ()) / "root").string ();
+}
+
+std::string	RootDir ()
+{
+	const std::string	json = LoadSettings ();
+	const std::string	configured = GetJsonString (json, "rootDir", "");
+	if (!configured.empty ())
+		return configured;
+	return DefaultRootDir ();
 }
 
 std::string	LoadSettings ()
@@ -145,6 +184,84 @@ std::string	JsonEscape (const std::string& in)
 		}
 	}
 	return out;
+}
+
+static void	SkipSpaces (const std::string& json, size_t& pos)
+{
+	while (pos < json.size () && (json[pos] == ' ' || json[pos] == '\t' ||
+								   json[pos] == '\r' || json[pos] == '\n'))
+		++pos;
+}
+
+bool	GetJsonBool (const std::string& json, const std::string& key, bool fallback)
+{
+	const std::string	needle = "\"" + key + "\"";
+	size_t				pos = json.find (needle);
+	if (pos == std::string::npos)
+		return fallback;
+	pos = json.find (':', pos + needle.size ());
+	if (pos == std::string::npos)
+		return fallback;
+	SkipSpaces (json, ++pos);
+
+	if (json.compare (pos, 4, "true") == 0)
+		return true;
+	if (json.compare (pos, 5, "false") == 0)
+		return false;
+
+	// Tolerate the string form ("true" / "false").
+	if (pos < json.size () && json[pos] == '"') {
+		++pos;
+		if (json.compare (pos, 4, "true") == 0)
+			return true;
+		if (json.compare (pos, 5, "false") == 0)
+			return false;
+	}
+	return fallback;
+}
+
+int	GetJsonInt (const std::string& json, const std::string& key, int fallback)
+{
+	const long long value = GetJsonInt64 (json, key, (long long) fallback);
+	if (value > 2147483647LL)
+		return fallback;
+	if (value < -2147483648LL)
+		return fallback;
+	return (int) value;
+}
+
+long long	GetJsonInt64 (const std::string& json, const std::string& key, long long fallback)
+{
+	const std::string	needle = "\"" + key + "\"";
+	size_t				pos = json.find (needle);
+	if (pos == std::string::npos)
+		return fallback;
+	pos = json.find (':', pos + needle.size ());
+	if (pos == std::string::npos)
+		return fallback;
+	SkipSpaces (json, ++pos);
+
+	// The settings page may store numbers as strings ("cacheTtlDays":"7").
+	if (pos < json.size () && json[pos] == '"')
+		++pos;
+
+	bool	negative = false;
+	if (pos < json.size () && json[pos] == '-') {
+		negative = true;
+		++pos;
+	}
+
+	if (pos >= json.size () || json[pos] < '0' || json[pos] > '9')
+		return fallback;
+
+	long long value = 0;
+	while (pos < json.size () && json[pos] >= '0' && json[pos] <= '9') {
+		if (value > 900000000000000000LL)
+			return fallback;
+		value = value * 10 + (json[pos] - '0');
+		++pos;
+	}
+	return negative ? -value : value;
 }
 
 } // namespace nordlab

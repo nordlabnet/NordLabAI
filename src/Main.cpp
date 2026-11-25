@@ -6,6 +6,8 @@
 #include	"APIEnvir.h"
 #include	"ACAPinc.h"		// also includes APIdefs.h
 #include	"NordLabPalette.hpp"
+#include	"NordLabScenarioPalette.hpp"
+#include	"NordLabLocalization.hpp"
 
 // -----------------------------------------------------------------------------
 // MenuCommandHandler
@@ -34,6 +36,7 @@ static GSErrCode __ACENV_CALL	NotificationHandler (API_NotifyEventID notifID, In
 {
 	switch (notifID) {
 		case APINotify_Quit:
+			NordLabScenarioPalette::DestroyAll ();
 			NordLabPalette::DestroyAll ();
 			break;
 		default:
@@ -49,8 +52,21 @@ static GSErrCode __ACENV_CALL	NotificationHandler (API_NotifyEventID notifID, In
 
 API_AddonType	__ACDLL_CALL	CheckEnvironment (API_EnvirParams* envir)
 {
-	RSGetIndString (&envir->addOnInfo.name, 32000, 1, ACAPI_GetOwnResModule ());
-	RSGetIndString (&envir->addOnInfo.description, 32000, 2, ACAPI_GetOwnResModule ());
+	const std::string archicadLanguage = envir->serverInfo.language.ToCStr ().Get ();
+	nordlab::SetArchicadLanguage (archicadLanguage);
+
+	const std::string addOnName = nordlab::AddOnName ();
+	const std::string addOnDescription = nordlab::AddOnDescription ();
+
+	if (!addOnName.empty ())
+		envir->addOnInfo.name = GS::UniString (addOnName.c_str (), CC_UTF8);
+	else
+		RSGetIndString (&envir->addOnInfo.name, 32000, 1, ACAPI_GetOwnResModule ());
+
+	if (!addOnDescription.empty ())
+		envir->addOnInfo.description = GS::UniString (addOnDescription.c_str (), CC_UTF8);
+	else
+		RSGetIndString (&envir->addOnInfo.description, 32000, 2, ACAPI_GetOwnResModule ());
 
 	return APIAddon_Preload;
 }
@@ -70,6 +86,8 @@ GSErrCode	__ACENV_CALL	Initialize (void)
 	if (DBERROR (err != NoError))
 		return err;
 
+	nordlab::ApplyMenuTexts ();
+
 	err = ACAPI_ProjectOperation_CatchProjectEvent (APINotify_Quit, NotificationHandler);
 	if (DBERROR (err != NoError))
 		return err;
@@ -82,11 +100,16 @@ GSErrCode	__ACENV_CALL	Initialize (void)
 	if (DBERROR (err != NoError))
 		return err;
 
+	err = NordLabScenarioPalette::RegisterPaletteControlCallBack ();
+	if (DBERROR (err != NoError))
+		return err;
+
 	return NoError;
 }
 
 GSErrCode	__ACENV_CALL	FreeData (void)
 {
+	NordLabScenarioPalette::DestroyAll ();
 	NordLabPalette::DestroyAll ();
 	return NoError;
 }

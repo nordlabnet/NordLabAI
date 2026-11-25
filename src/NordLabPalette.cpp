@@ -9,6 +9,11 @@
 #include "NordLabAsync.hpp"
 #include "NordLabBase64.hpp"
 #include "NordLabWorkspace.hpp"
+#include "NordLabFiles.hpp"
+#include "NordLabDocs.hpp"
+#include "NordLabScenarios.hpp"
+#include "NordLabScenarioPalette.hpp"
+#include "NordLabLocalization.hpp"
 
 #include	<filesystem>
 #include	<string>
@@ -119,6 +124,7 @@ NordLabPalette::NordLabPalette (Kind kind_) :
 {
 	Attach (*this);
 	BeginEventProcessing ();
+	SetTitle (GS::UniString (nordlab::PaletteTitle ((int) kind_).c_str (), CC_UTF8));
 	InitBrowserControl ();
 }
 
@@ -171,6 +177,11 @@ void	NordLabPalette::ShowKind (Kind kind)
 	GetInstance (kind).Show ();
 }
 
+bool	NordLabPalette::ExecuteScript (const GS::UniString& js)
+{
+	return browser.ExecuteJS (js);
+}
+
 void	NordLabPalette::InitBrowserControl ()
 {
 	browser.LoadHTML (LoadHtmlFromResource (kDataResIds[kind]));
@@ -216,6 +227,150 @@ void	NordLabPalette::RegisterBridge ()
 
 	js->AddItem (new JS::Function ("dataDir", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::DataDir ().c_str ()));
+	}));
+
+	// --- single root folder: the only place the AI and scenarios may touch ---
+	js->AddItem (new JS::Function ("dataRoot", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::RootDir ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataEnsure", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::EnsureRoot ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataList", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ListDir (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataMkdir", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::MakeDir (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataTrash", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::TrashEntry (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("dataSelfTest", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::SelfTest ().c_str ()));
+	}));
+
+	// --- AI document reading (DeepSeek Files API / OCR) ---------------------
+	js->AddItem (new JS::Function ("docRead", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ReadDocument (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("docOcr", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::OcrDocument (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("docInfo", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DocInfo (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("docCleanup", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DocCleanup (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("docStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DocsStatus ().c_str ()));
+	}));
+
+	// --- scenario packages and the scenario palette -------------------------
+	js->AddItem (new JS::Function ("scenarioList", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioList ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioRead", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioRead (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioWrite", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioWrite (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioUiWrite", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioUiWrite (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioSave", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioSave (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioValuesLoad", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioValuesLoad (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioValuesSave", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ScenarioValuesSave (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioOpen", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		const std::string id = nordlab::GetJsonString (raw, "id", "");
+		const std::string context = nordlab::GetJsonString (raw, "context", "");
+		return new JS::Value (GS::UniString (NordLabScenarioPalette::Open (id, context).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("scenarioEvent", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		const std::string id = nordlab::GetJsonString (raw, "id", "");
+		const std::string eventJson = nordlab::GetJsonString (raw, "eventJson", "");
+		NordLabScenarioPalette::DeliverEvent (id, eventJson);
+		return new JS::Value (GS::UniString ("ok"));
+	}));
+
+	js->AddItem (new JS::Function ("showPalette", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string which = JSString (param);
+		if (which == "settings")
+			NordLabPalette::ShowKind (NordLabPalette::Settings);
+		else if (which == "commands")
+			NordLabPalette::ShowKind (NordLabPalette::Commands);
+		else if (which == "application")
+			NordLabPalette::ShowKind (NordLabPalette::Application);
+		return new JS::Value (GS::UniString ("ok"));
+	}));
+
+	// Upload/OCR run on a worker thread: the page polls pollEvents() for the result.
+	js->AddItem (new JS::Function ("docStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
+
+		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	json = nordlab::Base64Decode (nordlab::GetJsonString (raw, "jsonB64", ""));
+		nordlab::StartDocRead (id.empty () ? std::string ("doc") : id, json);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("docOcrStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
+
+		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	json = nordlab::Base64Decode (nordlab::GetJsonString (raw, "jsonB64", ""));
+		nordlab::StartDocOcr (id.empty () ? std::string ("ocr") : id, json);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("csvWrite", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::WriteCsv (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("openFolder", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::OpenFolder (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("settingsExport", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ExportSettings ().c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("settingsImport", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::ImportSettings ().c_str ()));
 	}));
 
 	// --- settings -----------------------------------------------------------

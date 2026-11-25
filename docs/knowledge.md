@@ -346,7 +346,9 @@ for (;;) { query(&available); if (available == 0) break; while (available > 0) {
 
 ### Бюджет итераций агентского цикла
 
-`maxIter` зависит от режима: **Ask = 1**, **Plan = 12**, **Agent = 8**.
+`maxIter` зависит от режима: **Ask = 8**, **Plan = 25**, **Agent = 20**. Ask держит несколько
+итераций с тех пор, как ему разрешили читать проект и интернет: одного обмена не хватало даже
+на пару «запрос → ответ».
 
 Первая версия ставила `Ask ? 1 : 8` по условию `mode === 'Agent' ? 8 : 1`, то есть в режиме
 «План» было **одна** итерация: модель вызывала два `tapir_list`, результаты возвращались в
@@ -355,6 +357,20 @@ for (;;) { query(&available); if (available == 0) break; while (available > 0) {
 Дополнительно: если бюджет исчерпан, в чат пишется `t('limit')`
 («Достигнут лимит шагов. Напишите «продолжай»…») — молчание вместо сообщения было вторым
 дефектом того же места.
+
+## Режим «Спросить» (Ask) — реализовано
+
+Ask отвечает на вопросы, а не планирует и не меняет модель. Контракт режима:
+
+| Что можно | Что нельзя |
+|---|---|
+| Читать проект: `tapir_list` / `tapir_schema` / `tapir` с read-only командами (`Get*`, `Resolve*`, `Find*`…) | Любые пишущие команды Tapir — жёсткий фильтр в коде, как в Plan |
+| Искать в интернете: `web_search` | `plan_write` — инструмент в Ask не передаётся вовсе, а вызов всё равно блокируется |
+| Отвечать по существу, опираясь на прочитанное | Команды, ждущие действия пользователя (`GetElementFromUser`, `Pick*`, `Show*`, `QuitArchicad`) — они бы подвесили панель |
+| | Предлагать план шагами: на просьбу что-то изменить Ask отвечает, что режим read-only, и отправляет в Plan/Agent |
+
+Инструменты Ask получает (`body.tools = TOOLS`), но без `PLAN_WRITE_TOOL`; на запрос изменения
+модели отвечает отказ + указание на Plan или Agent.
 
 ## Режим «План» (реализовано)
 
@@ -367,7 +383,7 @@ for (;;) { query(&available); if (available == 0) break; while (available > 0) {
 | Показ | правая панель, блок «План»: нумерованные шаги + деталь; кнопка **＋** у шага дописывает его в поле ввода («в диалог»); план дублируется в чат |
 | Запуск | кнопка **Реализовать / Build**: переключает режим на Агента, кладёт в ввод `Implement the plan step by step…` + текст плана и вызывает `send()` |
 | Исследование | в Plan-режиме доступны `tapir_list` / `tapir_schema` / `tapir` — можно читать проект |
-| Защита | **жёсткий фильтр в коде**: в Plan-режиме команды, начинающиеся с `Create|Delete|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Reindex|Consolidate|Update|Purge|Remove|Add|Import|Save|Open|Close|New|Rename|Publish|Print`, не выполняются и возвращают `blocked in Plan mode (read-only)` |
+| Защита | **жёсткий фильтр в коде** (одинаковый для Ask и Plan): в этих режимах команды, начинающиеся с `Create|Delete|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Reindex|Consolidate|Update|Purge|Remove|Add|Import|Save|Open|Close|New|Rename|Publish|Print`, не выполняются и возвращают `blocked in <режим> mode (read-only)` |
 
 Почему фильтр в коде, а не в промпте: модель может «передумать», а песочница должна держать.
 
@@ -411,7 +427,16 @@ for (;;) { query(&available); if (available == 0) break; while (available > 0) {
   правит имя вручную.
 - **Внешний вид**: заголовок диалога обрезается с многоточием, счётчик сообщений приглушён
   и выровнен вправо, карандаш появляется только при наведении — как в DSH.
-- **Лимит шагов** поднят: Ask = 1, **Plan = 25**, **Agent = 20** (было 12/8 — пользователю
+- **Переполнение текста в пузыре.** `white-space:pre-wrap` без переноса длинных токенов пускал
+  URL и JSON за границу пузыря. Лечение: `overflow-wrap:anywhere` + `word-break:break-word` +
+  `min-width:0` на `.msg` (и на `.msg .body`), плюс `min-width:0` у `section.center`.
+  Отдельно `.msg .body a` и `code` тоже переносятся.
+- **Разметка ответа.** Модель отвечает в Markdown, поэтому `.body` заполняется через `renderRich`,
+  а не `textContent`: экранирование `& < > " '`, затем `**жирный**`, `` `код` ``, ссылки
+  `[текст](url)`. Ссылка рисуется как `<a data-url>`; клик **копирует URL** в буфер, потому что
+  настоящий переход заменил бы страницу панели внутри CEF. Кнопка копирования по-прежнему отдаёт
+  исходный текст сообщения.
+- **Лимит шагов**: **Ask = 8**, **Plan = 25**, **Agent = 20** (было 12/8 — пользователю
   надоело писать «продолжай»).
 
 ## Кодировка HTML-ресурсов (ещё раз)
@@ -423,7 +448,7 @@ Python-скриптом, который читает и пишет UTF-8 явн�
 
 ## Веб-поиск (Brave Search) — реализовано
 
-Инструмент `web_search {query}` доступен в режимах **План** и **Агент**.
+Инструмент `web_search {query}` доступен в режимах **Ask**, **План** и **Агент**.
 
 ```
 JS  → NordLab.webStart({id, qB64: encodeURIComponent(query)})
@@ -547,3 +572,147 @@ Tapir работает поверх HTTP на `127.0.0.1:19723` и даёт ~789
 `ShowScriptUI` (HTML в палитре, но мост всего из 4 функций: `SubmitResult`, `ClosePalette`,
 `ReportContentHeight`, `NotifyPageLoaded`; CORS на его HTTP закрыт).
 **Свой аддон сильнее:** любой JS-мост, push через `ExecuteJS`, прямой доступ к ACAPI, никакого CORS.
+
+## Ф0: единая папка и права (2026-11-23, реализовано)
+
+Решение: одна папка (`root`), настраивается в «Настройках»; по умолчанию `Documents\NordLabAI`.
+Внутри: `scenarios\`, `data\in\` (только чтение), `data\out\`, `data\tmp\`, `trash\`.
+
+- `NordLabSettings`: `RootDir()` / `DefaultRootDir()`; `GetJsonBool` / `GetJsonInt` для настроек.
+  Корень по умолчанию — известная папка Documents (`SHGetFolderPathW(CSIDL_PERSONAL)`) с
+  fallback на `%USERPROFILE%\Documents` (папка может быть перенаправлена в OneDrive).
+- `NordLabFiles`: `EnsureRoot`, `ListDir`, `MakeDir`, `TrashEntry`, `WriteCsv`, `OpenFolder`,
+  `ExportSettings`, `ImportSettings`, `SelfTest`.
+- Права: чтение — весь root; запись — `scenarios\`, `data\out\`, `data\tmp\`, `trash\`;
+  `data\in\` только чтение; удаление — только `move` в `trash\<YYYY-MM-DD>\<относительный путь>`
+  (при коллизии — суффикс `.1`, `.2`).
+- Path guard: принимаются только относительные пути; запрещены `..`, абсолютные пути, диски,
+  `:` в компонентах; путь канонизируется `weakly_canonical`, затем проверяется префикс корня
+  (без учёта регистра) — симлинк наружу отсекается.
+- `WriteCsv`: только `data/out` или `data/tmp`, только `.csv`; BOM (`EF BB BF`) добавляется по
+  настройке `csvBom`; текст CSV приходит готовым, разделитель задаёт `csvDelimiter`.
+- Аудит: `data\tmp\audit.jsonl` — `{ts, op, path, detail}` для mkdir/trash/csvWrite/selfTest/
+  settingsImport/settingsExport.
+- Мост (регистрируется во всех палитрах): `dataRoot`, `dataEnsure`, `dataList`, `dataMkdir`,
+  `dataTrash`, `dataSelfTest`, `csvWrite`, `openFolder`, `settingsExport`, `settingsImport`.
+  Новые настройки: `rootDir`, `cloudDocs`, `docModel`, `csvDelimiter`, `csvBom`, `cacheTtlDays`.
+- `settings.html`: блоки **Folders** (root + Check/Open/Open in/out/scenarios + Run self-test) и
+  **Documents** (тумблер облака, модель документов, CSV, кэш); стартовая папка `%APPDATA%`
+  осталась служебной (settings/plan/реестр диалогов).
+- Рабочие области по умолчанию вынесены из корня: `Documents\NordLabAI Workspaces\<имя>` —
+  иначе их `.nordlab\dialogs` попадали бы в папку, доступную ИИ.
+- Self-test (10 проверок: корень, CSV, листинг, отказ записи в `data/in`, `..`, абсолютный путь,
+  mkdir, перемещение в trash) прогнан отдельным бинарником на временном `APPDATA`:
+  **10/10**, BOM на месте, файлы ушли в `trash\2026-11-23\data\tmp\...`.
+- Сборка `tools\build.ps1` — OK (620 032 байта), обновлённый `settings.html` внутри ресурсов.
+- Осталось: живая проверка в Archicad 27 (перезапуск, палитра «Настройки» → Check/self-test),
+  затем этап 1 (ИИ-документы).
+
+## Ф1: ИИ-документы (2026-11-23, реализовано)
+
+- API DeepSeek: `POST {url}/files` (multipart, `purpose` **до** `file`, `expires_after[anchor]`
+  + `expires_after[seconds]`), `GET/DELETE {url}/files/{id}`, `POST {url}/v1/tools/ocr`.
+- `src/NordLabHttp.cpp`: `PostMultipart` — стриминг файла через `WinHttpWriteData`
+  (Content-Length считается заранее), а также `HttpGet`/`HttpDelete`.
+- `src/NordLabDocs.cpp`: `ReadDocument` (гейты `provider==deepseek` и `cloudDocs`, allowlist
+  расширений, лимиты 100/32/64 MiB по типу, SHA-256 через BCrypt, кэш
+  `data\tmp\docs-cache.jsonl` с TTL `cacheTtlDays` 1–30 дней), `OcrDocument` (диапазон страниц,
+  не более 20k символов на страницу и 200k суммарно), `DocInfo`, `DocCleanup`, `DocsStatus`.
+- Асинхронность: `StartDocRead`/`StartDocOcr` в `NordLabAsync` (воркер + `pollEvents`),
+  мост `docStart`/`docOcrStart` — загрузка/парсинг не блокируют Archicad.
+- `app.html`: инструменты `docs_list`, `doc_read`, `doc_ocr`, `doc_info`, `doc_cleanup`,
+  `csv_write`, `data_mkdir`, `data_trash`; карточка документа; document-блок
+  `{"type":"file","file_id":...}` добавляется user-сообщением **после** всех tool-результатов
+  текущего ответа. `doc_cleanup`/`csv_write`/`data_mkdir`/`data_trash` — только Agent,
+  Plan/Ask остаются read-only. При наличии документа запрос идёт на `docModel`
+  (`deepseek-flash`), иначе — на основной модели.
+- CSV: JS собирает строки с экранированием и `csvDelimiter`; BOM добавляет C++ по `csvBom`.
+- Проверено на mock-сервере (без реального ключа): multipart `purpose`→`file`, кэш
+  (повторный `doc_read` — `cached:true`, второго `/files` нет), OCR с диапазоном страниц,
+  `docInfo`/`docCleanup`, гейты «тумблер выключен» / «провайдер не DeepSeek». Сборка OK
+  (`plugins\NordLabAI.apx`, 734 720 байт). Осталось: живой ключ DeepSeek и Archicad 27,
+  затем Ф2 (палитра сценария).
+
+## Ф2: палитра сценария и режим «Создать» (2026-11-24, реализовано)
+
+- `src/NordLabScenarios.cpp`: пакет `<root>\scenarios\<id>\scenario.json` (+ `ui.html`,
+  `README.md`), версии в `versions\<epoch>\` при Save, значения в
+  `data\tmp\values\<id>.json` по `projectKey` (путь/GUID проекта), кэш контекста в
+  `data\tmp\contexts\<id>.json`; список, чтение/запись, минимальный контекст.
+- Палитра: `GDLG 32503` + `DATA 103` (`scenario.html`), **8 GUID-слотов**, окна ленивые;
+  `NordLabScenarioPalette` открывает сценарий в своём слоте, грузит кастомный `ui.html` или
+  универсальный шаблон, мост `NordLabScenario` (`context/submit/dryRun/run/cancel/close/reload/
+  poll/save`), очередь событий; `Save` в палитре делает снимок версии.
+- `scenario.html`: автоформа по схеме (`text/number/int/length/bool/enum/story/layer/attribute/
+  file`), живые списки (этажи/слои/файлы) из контекста, пресеты (`compact`/`comfortable`,
+  две колонки, accent, showHelp/showPreview), валидация, Dry-run/Run/Stop/Save/Reload/Close,
+  лог событий, баннер черновика, бейдж AI.
+- Режим **«Создать»** в `app.html`: промпт сценариста, панель «Сценарий» справа, кнопка
+  «Из диалога», инструменты `scenario_write`, `scenario_ui_write`, `scenario_preview`,
+  `scenario_save`, `scenario_test`; изменяющие Tapir-команды в Create заблокированы (как в
+  Plan), dry-run разрешён.
+- Исполнение MVP в `app.html`: `resolve` Story/Layer/Attribute и `call` с подстановкой
+  `{{переменные}}`, валидация параметров по каталогу до вызова; Dry-run использует Tapir
+  `dryRun` там, где он есть; показывается число undo-шагов (каждая изменяющая команда Tapir —
+  отдельный undo-scope); `expect`/`foreach` пока только логируются/не поддерживаются.
+- Палитра «Команды»: список из `scenarioList` с бейджами draft/saved/AI/effects, клик открывает
+  сценарий через `scenarioOpen` (кэш контекста, если он есть).
+- Проверено: отдельный harness C++ хранилища — write/read/list/ui/save/versions/values/context/
+  minimal context (все ок); сборка `plugins\NordLabAI.apx` 920 064 байт; JS app/scenario/commands
+  — синтаксис OK. Осталось: живой прогон в Archicad (создать сценарий, открыть палитру,
+  Dry-run/Run, Save, открыть из «Команд»). Ограничения: запуск требует открытой палитры
+  «Приложение» (C++-исполнитель — позже), `foreach`/`expect` и списки атрибутов — Ф3.
+
+## Ф3: ИИ-шаги Excel → CSV (2026-11-24, частично)
+
+- Решение заказчика: **PDF/OCR в сценариях пока не делаем**, достаточно чтения Excel и записи
+  CSV. `doc_ocr`/PDF-инструменты остаются в чате, но в сценарии не задействованы.
+- Новые операции DSL: `{"op":"ai.extractTable","file":"{{file}}","as":"rows","prompt":"..."}`
+  и `{"op":"csv.write","path":"data/out/x.csv","rows":"{{rows}}"}`.
+- `ai.extractTable`: `readDocRaw` (асинхронный `docStart`, Excel → Files API `user_data`) →
+  `aiExtractRows` (chat-запрос с document-блоком на `docModel`, системный промпт «только JSON
+  array of arrays») → `parseRowsJson` (снимает ```-обёртку, понимает `{rows:[...]}` и массив
+  объектов). Ошибки облака/ключа/JSON возвращаются событием `error`.
+- `csv.write`: `writeCsvRows` собирает CSV с `csvDelimiter`, C++ добавляет BOM; только
+  `data/out`/`data/tmp`, только `.csv`.
+- Dry-run сценария: AI и запись CSV пропускаются с логом «would read/write …», чтобы не тратить
+  токены и не писать файлы.
+- Проверено Node-тестом исполнителя: Excel→CSV (2 шага), dry-run без вызовов, парсинг
+  fenced/object JSON — 14/14. Сборка и живой прогон — после перезапуска AC.
+- Ограничения: `aiSteps` в манифесте нужен для бейджа AI (иначе предупреждение в логе);
+  Excel читается через облако (тумблер + ключ); PDF отложен; `foreach`/`expect` — позже.
+- UI-кит: `RFIX/nordlab-ui.css` (ресурс `DATA 104`) — компактный Archicad-style набор
+  (`nl-header/card/field/input/btn/badge/log/table`); C++ `InjectKitCss` вставляет его в `<head>`
+  и для шаблона `scenario.html`, и для кастомного `ui.html` (свои стили страницы идут после и
+  переопределяют кит). `scenario.html` переведён на кит; документация и пример кастомной
+  страницы — `docs/ui-kit.md`, скриншот — `docs/ui-preview.png`. Сборка 920 064 байт, JS OK.
+
+## Редизайн Application-палитры (2026-11-24)
+
+Скриншот: `docs/app-preview.png`.
+
+- Шапка 46 px: логотип, название, статус-точка моста, иконки Settings / Commands / Files /
+  «сценарий из диалога», выбор языка (select), тоггл панели. Больше нет четырёх текстовых
+  кнопок языка, бейджа режима и подписи «мост».
+- Левая колонка 220 px, спокойные рабочие области и диалоги; активный диалог — белая карточка.
+- Чат: контент с отступами `clamp(18px,4vw,42px)`, сообщения ограничены 720 px, крупнее
+  типографика (13 px), мягкие карточки; тул-строки — тонкая полоса с акцентной линией.
+- Композер: сегментированный переключатель режимов, большое поле, круглая кнопка отправки,
+  отдельная Stop; всё в колонке 760 px.
+- Правая панель **свёрнута по умолчанию** (270 px), «Context»: план/сценарий/файлы показываются
+  только когда они есть; у плана есть «×» очистки. Убраны постоянные карточки Start/MCP/
+  AI-rendering/Browser.
+- Старый план больше не «горит»: `plan.json` помнит `dialogId`; план показывается только если
+  он принадлежит текущему диалогу (или в режиме Plan для старых планов без `dialogId`), а панель
+  по умолчанию закрыта. `planClear` стирает план.
+- Мост `NordLab.showPalette('settings'|'commands'|'application')` открывает нужную палитру из
+  иконок шапки.
+- Иконки — **Lucide** (ISC), инлайн-SVG-спрайт в `app.html`: settings, layout-grid, folder,
+  sparkles, panel-right, send, square, x, plus, pencil, copy, check, file-text. Без CDN и
+  внешних шрифтов.
+- Локализация меню по языку Archicad: в `CheckEnvironment` читается `serverInfo.language`
+  (`RUS`, `GER`/`DEU`, `ESP`/`SPA`, иначе `EN`); `NordLabLocalization::ApplyMenuTexts` меняет
+  три пункта меню через `ACAPI_MenuItem_SetMenuItemText`, а также локализует имя/описание
+  аддона и заголовки палитр. Язык веб-интерфейса по-прежнему выбирается в «Настройках»;
+  неподдерживаемый язык Archicad → английское меню. В CMake добавлен `/utf-8` для русских
+  строковых литералов (и `/wd4828` для варнингов заголовков DevKit).

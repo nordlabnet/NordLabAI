@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI - Scenario</title>
+</head>
+<body class="nl-app">
+<header class="nl-header">
+  <div class="nl-title">
+    <span class="nl-avatar">◆</span>
+    <div style="min-width:0">
+      <h1 id="title">Scenario</h1>
+      <div class="nl-sub" id="desc"></div>
+    </div>
+  </div>
+  <div class="nl-badges">
+    <span class="nl-badge" id="badge">…</span>
+    <span class="nl-badge nl-badge--ai nl-hidden" id="aiBadge">AI</span>
+  </div>
+</header>
+
+<main class="nl-body">
+  <div class="nl-banner nl-hidden" id="draft">Draft — press Save to keep this scenario.</div>
+
+  <div class="nl-card">
+    <div class="nl-grid" id="form"></div>
+    <div class="nl-errors" id="errors"></div>
+  </div>
+
+  <div class="nl-actions">
+    <button class="nl-btn nl-btn--primary" id="run">Run</button>
+    <button class="nl-btn" id="dry">Dry-run</button>
+    <button class="nl-btn nl-btn--danger nl-hidden" id="stop">Stop</button>
+    <span class="nl-spacer"></span>
+    <button class="nl-btn" id="save">Save</button>
+    <button class="nl-btn nl-btn--ghost" id="reload">Reload</button>
+    <button class="nl-btn nl-btn--ghost" id="close">Close</button>
+  </div>
+
+  <div class="nl-card nl-log-card">
+    <div class="nl-log-head"><span>Log</span><span class="nl-spacer"></span><span class="nl-muted" id="logCount"></span></div>
+    <div class="nl-log" id="log"></div>
+  </div>
+</main>
+
+<footer class="nl-footer" id="status">scenario palette</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let ctx = null;
+let running = false;
+let pollTimer = null;
+
+async function waitBridge(ms = 4000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (window.NordLabScenario) return true;
+    await sleep(50);
+  }
+  return !!window.NordLabScenario;
+}
+
+function setStatus(text, kind) {
+  const el = $('#status');
+  el.textContent = text;
+  el.style.color = kind === 'err' ? 'var(--nl-err)' : (kind === 'ok' ? 'var(--nl-ok)' : 'var(--nl-dim)');
+}
+
+function logLine(text, kind) {
+  const container = $('#log');
+  const d = document.createElement('div');
+  d.className = 'nl-log-line' + (kind === 'ok' ? ' nl-log-line--ok' : (kind === 'err' ? ' nl-log-line--err' : ''));
+  d.textContent = String(text || '');
+  container.prepend(d);
+  const count = container.children.length;
+  $('#logCount').textContent = count ? count + ' line(s)' : '';
+}
+
+function applyDesign(design) {
+  const d = design || {};
+  document.documentElement.style.setProperty('--nl-accent', d.accent || '#00a0d1');
+  document.body.style.setProperty('--nl-pad', d.preset === 'comfortable' ? '16px' : '12px');
+  document.body.style.setProperty('--nl-gap', d.preset === 'comfortable' ? '14px' : '10px');
+  $('#form').classList.toggle('nl-grid--2', d.layout === 'two-column');
+}
+
+function listOptions(list, valueKey, labelKey) {
+  return (Array.isArray(list) ? list : []).map(item => {
+    if (item === null || item === undefined) return null;
+    if (typeof item !== 'object') return { value: String(item), label: String(item) };
+    const value = item[valueKey];
+    const label = item[labelKey] || item.name || item.label || String(value);
+    return { value: value === undefined ? String(item) : String(value), label: String(label), raw: item };
+  }).filter(Boolean);
+}
+
+function makeField(param) {
+  const field = document.createElement('div');
+  field.className = 'nl-field';
+  field.dataset.key = param.key;
+
+  const type = String(param.type || 'text');
+  const value = (ctx.values && Object.prototype.hasOwnProperty.call(ctx.values, param.key))
+    ? ctx.values[param.key] : param.default;
+
+  if (type === 'bool') {
+    field.classList.add('nl-check');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = value === true || value === 'true';
+    input.dataset.kind = 'bool';
+    field.appendChild(input);
+
+    const text = document.createElement('div');
+    text.className = 'nl-check-text';
+    const label = document.createElement('div');
+    label.className = 'nl-label';
+    label.textContent = (param.label || param.key) + (param.required ? ' *' : '');
+    text.appendChild(label);
+    if (param.help) {
+      const hint = document.createElement('div');
+      hint.className = 'nl-hint';
+      hint.textContent = param.help;
+      text.appendChild(hint);
+    }
+    field.appendChild(text);
+    return field;
+  }
+
+  const label = document.createElement('div');
+  label.className = 'nl-label';
+  label.textContent = param.label || param.key;
+  if (param.required) {
+    const req = document.createElement('span');
+    req.className = 'nl-req';
+    req.textContent = ' *';
+    label.appendChild(req);
+  }
+  field.appendChild(label);
+
+  const row = document.createElement('div');
+  row.className = 'nl-input-group';
+
+  let input;
+  if (type === 'enum') {
+    input = document.createElement('select');
+    input.className = 'nl-select';
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = '—';
+    input.appendChild(empty);
+    for (const opt of listOptions(param.options || [], 'value', 'label')) {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      input.appendChild(o);
+    }
+    input.dataset.kind = 'string';
+  } else if (type === 'story' || type === 'layer' || type === 'attribute') {
+    input = document.createElement('select');
+    input.className = 'nl-select';
+    const listKey = type === 'story' ? 'stories' : (type === 'layer' ? 'layers' : 'attributes');
+    for (const opt of listOptions((ctx.lists || {})[listKey], 'name', 'name')) {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      input.appendChild(o);
+    }
+    input.dataset.kind = 'string';
+  } else if (type === 'file') {
+    input = document.createElement('select');
+    input.className = 'nl-select';
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = '— choose a file —';
+    input.appendChild(empty);
+    for (const f of ((ctx.lists || {}).files || [])) {
+      const o = document.createElement('option');
+      o.value = (f && f.path) || (f && f.name) || String(f);
+      o.textContent = (f && f.name) || String(o.value);
+      input.appendChild(o);
+    }
+    input.dataset.kind = 'string';
+  } else if (type === 'number' || type === 'int' || type === 'length') {
+    input = document.createElement('input');
+    input.className = 'nl-input';
+    input.type = 'number';
+    input.step = type === 'int' ? '1' : 'any';
+    if (param.min !== undefined) input.min = String(param.min);
+    if (param.max !== undefined) input.max = String(param.max);
+    input.dataset.kind = type === 'int' ? 'int' : 'number';
+  } else if (type === 'textarea') {
+    input = document.createElement('textarea');
+    input.className = 'nl-textarea';
+    input.dataset.kind = 'string';
+  } else {
+    input = document.createElement('input');
+    input.className = 'nl-input';
+    input.type = 'text';
+    input.dataset.kind = 'string';
+  }
+
+  input.id = 'param-' + param.key;
+  if (value !== undefined && value !== null) {
+    if (input.tagName === 'SELECT') {
+      const wanted = String(value);
+      let found = false;
+      for (const opt of input.options) {
+        if (opt.value === wanted) { opt.selected = true; found = true; break; }
+      }
+      if (!found) {
+        const listKey = type === 'story' ? 'stories' : (type === 'layer' ? 'layers' : 'attributes');
+        const opts = listOptions((ctx.lists || {})[listKey], 'index', 'name');
+        const hit = opts.find(o => String(o.raw && o.raw.index) === wanted);
+        if (hit) {
+          const wantedName = String((hit.raw && hit.raw.name) || '');
+          for (const opt of input.options) if (opt.value === wantedName) { opt.selected = true; break; }
+        }
+      }
+    } else {
+      input.value = String(value);
+    }
+  }
+
+  row.appendChild(input);
+  if (type === 'length') {
+    const unit = document.createElement('span');
+    unit.className = 'nl-unit';
+    unit.textContent = param.unit || 'mm';
+    row.appendChild(unit);
+  }
+  field.appendChild(row);
+
+  if (param.help) {
+    const help = document.createElement('div');
+    help.className = 'nl-hint';
+    help.textContent = param.help;
+    field.appendChild(help);
+  }
+
+  return field;
+}
+
+function readValues() {
+  const values = {};
+  for (const field of $('#form').querySelectorAll('.nl-field')) {
+    const key = field.dataset.key;
+    if (!key) continue;
+    const input = field.querySelector('input,select,textarea');
+    if (!input) continue;
+    const kind = input.dataset.kind || 'string';
+    if (kind === 'bool') values[key] = input.checked;
+    else if (kind === 'number' || kind === 'int') values[key] = input.value === '' ? null : Number(input.value);
+    else values[key] = input.value;
+  }
+  return values;
+}
+
+function validate(values) {
+  const errors = [];
+  for (const field of $('#form').querySelectorAll('.nl-field')) field.classList.remove('nl-field--invalid');
+  for (const param of (ctx.scenario.params || [])) {
+    const value = values[param.key];
+    const missing = value === undefined || value === null || value === '';
+    if (param.required && missing) {
+      errors.push((param.label || param.key) + ' is required');
+      const f = $('#form').querySelector('.nl-field[data-key="' + param.key + '"]');
+      if (f) f.classList.add('nl-field--invalid');
+      continue;
+    }
+    if (!missing && (param.min !== undefined || param.max !== undefined) && typeof value === 'number') {
+      if (param.min !== undefined && value < param.min) errors.push((param.label || param.key) + ' must be ≥ ' + param.min);
+      if (param.max !== undefined && value > param.max) errors.push((param.label || param.key) + ' must be ≤ ' + param.max);
+    }
+  }
+  const box = $('#errors');
+  box.textContent = errors.join('\n');
+  box.classList.toggle('is-visible', errors.length > 0);
+  return errors.length === 0;
+}
+
+function setRunning(value) {
+  running = value;
+  $('#run').disabled = value;
+  $('#dry').disabled = value;
+  $('#save').disabled = value;
+  $('#stop').classList.toggle('nl-hidden', !value);
+}
+
+function handleEvent(ev) {
+  if (!ev || typeof ev !== 'object') return;
+  const text = ev.text || ev.message || JSON.stringify(ev);
+  if (ev.type === 'done' || ev.type === 'error') {
+    logLine(text, ev.type === 'error' ? 'err' : 'ok');
+    setRunning(false);
+    setStatus(text, ev.type === 'error' ? 'err' : 'ok');
+  } else {
+    logLine(text);
+  }
+}
+
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(async () => {
+    try {
+      const raw = await NordLabScenario.poll();
+      const events = JSON.parse(raw || '[]');
+      for (const ev of events) handleEvent(ev);
+    } catch (e) { /* transient */ }
+  }, 500);
+}
+
+async function submitValues() {
+  const values = readValues();
+  if (!validate(values)) return false;
+  const res = await NordLabScenario.submit(JSON.stringify(values));
+  let parsed;
+  try { parsed = JSON.parse(res); } catch (e) { parsed = { ok: false, error: String(res) }; }
+  if (!parsed.ok) {
+    setStatus(parsed.error || 'cannot save values', 'err');
+    return false;
+  }
+  return true;
+}
+
+async function startRun(dry) {
+  if (running) return;
+  if (!await submitValues()) return;
+  setRunning(true);
+  setStatus(dry ? 'dry-run…' : 'running…');
+  logLine(dry ? 'dry-run requested' : 'run requested');
+  startPolling();
+  const res = await (dry ? NordLabScenario.dryRun() : NordLabScenario.run());
+  let parsed;
+  try { parsed = JSON.parse(res); } catch (e) { parsed = { started: false, error: String(res) }; }
+  if (!parsed.started) {
+    logLine(parsed.error || 'run did not start', 'err');
+    setRunning(false);
+    setStatus(parsed.error || 'run did not start', 'err');
+  }
+}
+
+async function init() {
+  if (!await waitBridge()) { setStatus('bridge: none', 'err'); return; }
+  let raw = '{}';
+  try { raw = await NordLabScenario.context(); } catch (e) { raw = '{}'; }
+  try { ctx = JSON.parse(raw); } catch (e) { ctx = {}; }
+  ctx.scenario = ctx.scenario || {};
+  ctx.values = ctx.values || {};
+  ctx.lists = ctx.lists || {};
+
+  const scenario = ctx.scenario;
+  $('#title').textContent = scenario.title || scenario.id || 'Scenario';
+  $('#desc').textContent = scenario.description || '';
+
+  const badge = $('#badge');
+  badge.textContent = scenario.status || 'draft';
+  badge.className = 'nl-badge ' + (scenario.status === 'saved' ? 'nl-badge--saved' : 'nl-badge--draft');
+  $('#draft').classList.toggle('nl-hidden', scenario.status === 'saved');
+  $('#aiBadge').classList.toggle('nl-hidden', !scenario.aiSteps);
+
+  applyDesign(scenario.design || ctx.design);
+
+  const form = $('#form');
+  form.innerHTML = '';
+  const params = scenario.params || [];
+  if (!params.length) {
+    const empty = document.createElement('div');
+    empty.className = 'nl-empty';
+    empty.textContent = 'This scenario has no parameters — press Run.';
+    form.appendChild(empty);
+  } else {
+    for (const param of params) form.appendChild(makeField(param));
+  }
+
+  if ((scenario.design || {}).showHelp === false)
+    $('#form').querySelectorAll('.nl-hint').forEach(el => el.classList.add('nl-hidden'));
+
+  setStatus('ready');
+  logLine('scenario loaded: ' + (scenario.id || ''));
+}
+
+$('#run').addEventListener('click', () => startRun(false));
+$('#dry').addEventListener('click', () => startRun(true));
+$('#stop').addEventListener('click', async () => {
+  await NordLabScenario.cancel();
+  setRunning(false);
+  setStatus('stopped');
+  logLine('stopped');
+});
+$('#save').addEventListener('click', async () => {
+  const res = await NordLabScenario.save();
+  let parsed;
+  try { parsed = JSON.parse(res); } catch (e) { parsed = { ok: false, error: String(res) }; }
+  if (parsed.ok) {
+    const badge = $('#badge');
+    badge.textContent = 'saved';
+    badge.className = 'nl-badge nl-badge--saved';
+    $('#draft').classList.add('nl-hidden');
+    setStatus('saved', 'ok');
+    logLine('scenario saved', 'ok');
+  } else {
+    setStatus(parsed.error || 'save failed', 'err');
+  }
+});
+$('#reload').addEventListener('click', async () => { await NordLabScenario.reload(); });
+$('#close').addEventListener('click', async () => { await NordLabScenario.close(); });
+
+init();
+</script>
+</body>
+</html>

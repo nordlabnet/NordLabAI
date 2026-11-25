@@ -64,6 +64,10 @@ public:
 	static void				ShowOrHide (Kind kind);
 	static void				ShowKind (Kind kind);
 
+	// Push JavaScript into the palette page (used to hand a scenario run request
+	// from the scenario palette to the chat page). False when the page is not ready.
+	bool					ExecuteScript (const GS::UniString& js);
+
 	static GSErrCode				RegisterPaletteControlCallBack ();
 	static GSErrCode __ACENV_CALL	SelectionChangeHandler (const API_Neig*);
 };

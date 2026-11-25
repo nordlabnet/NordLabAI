@@ -6,6 +6,10 @@
 #include "NordLabHttp.hpp"
 
 #include <winhttp.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <vector>
 
 #pragma comment (lib, "winhttp.lib")
@@ -204,6 +208,254 @@ HttpResult	HttpGetWithHeader (const std::string& url, const std::string& headerN
 	headers += ToWide (headerValue);
 	headers += L"\r\n";
 	return HttpDo (L"GET", url, headers, std::string (), timeoutMs);
+}
+
+namespace {
+
+std::wstring	AuthHeaders (const std::string& bearer)
+{
+	std::wstring headers = L"Accept: application/json\r\n";
+	if (!bearer.empty ()) {
+		headers += L"Authorization: Bearer ";
+		headers += ToWide (bearer);
+		headers += L"\r\n";
+	}
+	return headers;
+}
+
+std::string	NowNonce ()
+{
+	using namespace std::chrono;
+	static unsigned counter = 0;
+	++counter;
+	return std::to_string (duration_cast<milliseconds> (system_clock::now ().time_since_epoch ()).count ()) +
+		   "-" + std::to_string (counter);
+}
+
+// Header names and filenames must not break the quoted-string syntax.
+std::string	QuotePart (const std::string& in)
+{
+	std::string out;
+	out.reserve (in.size ());
+	for (const char c : in) {
+		if (c == '"')
+			out += '\'';
+		else if (c != '\r' && c != '\n' && c != '\0')
+			out += c;
+	}
+	return out;
+}
+
+bool	WriteAll (HINTERNET request, const char* data, size_t size)
+{
+	while (size > 0) {
+		const DWORD	chunk = (DWORD) (size > 65536 ? 65536 : size);
+		DWORD		written = 0;
+		if (!::WinHttpWriteData (request, (LPVOID) data, chunk, &written) || written == 0)
+			return false;
+		data += written;
+		size -= written;
+	}
+	return true;
+}
+
+} // namespace
+
+HttpResult	HttpGet (const std::string& url, const std::string& bearer, int timeoutMs)
+{
+	return HttpDo (L"GET", url, AuthHeaders (bearer), std::string (), timeoutMs);
+}
+
+HttpResult	HttpDelete (const std::string& url, const std::string& bearer, int timeoutMs)
+{
+	return HttpDo (L"DELETE", url, AuthHeaders (bearer), std::string (), timeoutMs);
+}
+
+HttpResult	PostMultipart (const std::string& url, const std::string& bearer,
+						   const std::vector<MultipartPart>& parts, int timeoutMs)
+{
+	HttpResult	res;
+
+	if (url.empty ()) {
+		res.error = "empty url";
+		return res;
+	}
+	if (parts.empty ()) {
+		res.error = "empty multipart body";
+		return res;
+	}
+
+	const std::string	boundary = "----NordLabBoundary" + NowNonce ();
+
+	// Pre-flight: file sizes and request body length (WinHTTP needs it up front).
+	struct PreparedPart {
+		std::string	head;
+		std::string	value;
+		std::string	filePath;
+		unsigned long long fileSize = 0;
+	};
+
+	std::vector<PreparedPart>	prepared;
+	unsigned long long			total = 0;
+
+	for (const MultipartPart& part : parts) {
+		PreparedPart p;
+		p.head = "--" + boundary + "\r\n";
+		p.head += "Content-Disposition: form-data; name=\"" + QuotePart (part.field) + "\"";
+		if (!part.filename.empty ())
+			p.head += "; filename=\"" + QuotePart (part.filename) + "\"";
+		p.head += "\r\n";
+		if (!part.filename.empty ()) {
+			p.head += "Content-Type: " + (part.contentType.empty () ? std::string ("application/octet-stream")
+																	 : part.contentType) + "\r\n";
+		}
+		p.head += "\r\n";
+
+		if (part.filename.empty ()) {
+			p.value = part.value;
+			total += p.head.size () + p.value.size () + 2;
+		} else {
+			std::error_code ec;
+			p.filePath = part.filePath;
+			p.fileSize = (unsigned long long) std::filesystem::file_size (
+				std::filesystem::path (ToWide (part.filePath)), ec);
+			if (ec) {
+				res.error = "cannot read file: " + part.filePath;
+				return res;
+			}
+			total += p.head.size () + p.fileSize + 2;
+		}
+		prepared.push_back (p);
+	}
+
+	const std::string	closing = "--" + boundary + "--\r\n";
+	total += closing.size ();
+
+	if (total > 0xFFFFFFFFull) {
+		res.error = "multipart body is too large";
+		return res;
+	}
+
+	const std::wstring	wurl = ToWide (url);
+
+	URL_COMPONENTS	uc;
+	::ZeroMemory (&uc, sizeof (uc));
+	uc.dwStructSize = sizeof (uc);
+
+	wchar_t	host[512] = { 0 };
+	wchar_t	path[4096] = { 0 };
+	uc.lpszHostName = host;
+	uc.dwHostNameLength = _countof (host);
+	uc.lpszUrlPath = path;
+	uc.dwUrlPathLength = _countof (path);
+
+	if (!::WinHttpCrackUrl (wurl.c_str (), 0, 0, &uc)) {
+		res.error = "cannot parse url";
+		return res;
+	}
+
+	const bool	secure = (uc.nScheme == INTERNET_SCHEME_HTTPS);
+
+	Handle session;
+	session.reset (::WinHttpOpen (L"NordLabAI/0.1", WINHTTP_ACCESS_TYPE_NO_PROXY,
+								  WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
+	if (!session.valid ()) {
+		res.error = "WinHttpOpen failed";
+		return res;
+	}
+	::WinHttpSetTimeouts (session, timeoutMs, timeoutMs, timeoutMs, timeoutMs);
+
+	Handle connection (::WinHttpConnect (session, uc.lpszHostName, uc.nPort, 0));
+	if (!connection.valid ()) {
+		res.error = "WinHttpConnect failed";
+		return res;
+	}
+
+	Handle request (::WinHttpOpenRequest (connection, L"POST", uc.lpszUrlPath, nullptr,
+										  WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+										  secure ? WINHTTP_FLAG_SECURE : 0));
+	if (!request.valid ()) {
+		res.error = "WinHttpOpenRequest failed";
+		return res;
+	}
+
+	std::wstring headers = L"Content-Type: multipart/form-data; boundary=" + ToWide (boundary) + L"\r\n";
+	if (!bearer.empty ()) {
+		headers += L"Authorization: Bearer ";
+		headers += ToWide (bearer);
+		headers += L"\r\n";
+	}
+
+	if (!::WinHttpSendRequest (request, headers.c_str (), (DWORD) -1L, nullptr, 0,
+							   (DWORD) total, 0)) {
+		res.error = "WinHttpSendRequest failed (" + std::to_string (::GetLastError ()) + ")";
+		return res;
+	}
+
+	for (const PreparedPart& p : prepared) {
+		if (!WriteAll (request, p.head.data (), p.head.size ()))
+			{ res.error = "multipart write failed"; return res; }
+
+		if (p.filePath.empty ()) {
+			if (!WriteAll (request, p.value.data (), p.value.size ()))
+				{ res.error = "multipart write failed"; return res; }
+		} else {
+			std::ifstream in (std::filesystem::path (ToWide (p.filePath)), std::ios::binary);
+			if (!in) {
+				res.error = "cannot open file: " + p.filePath;
+				return res;
+			}
+
+			std::vector<char> buffer (65536);
+			while (in) {
+				in.read (buffer.data (), (std::streamsize) buffer.size ());
+				const std::streamsize read = in.gcount ();
+				if (read <= 0)
+					break;
+				if (!WriteAll (request, buffer.data (), (size_t) read))
+					{ res.error = "multipart file write failed"; return res; }
+			}
+		}
+
+		const char crlf[2] = { '\r', '\n' };
+		if (!WriteAll (request, crlf, 2))
+			{ res.error = "multipart write failed"; return res; }
+	}
+
+	if (!WriteAll (request, closing.data (), closing.size ()))
+		{ res.error = "multipart write failed"; return res; }
+
+	if (!::WinHttpReceiveResponse (request, nullptr)) {
+		res.error = "WinHttpReceiveResponse failed (" + std::to_string (::GetLastError ()) + ")";
+		return res;
+	}
+
+	DWORD	statusCode = 0;
+	DWORD	statusSize = sizeof (statusCode);
+	::WinHttpQueryHeaders (request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+						   WINHTTP_HEADER_NAME_BY_INDEX, &statusCode, &statusSize, WINHTTP_NO_HEADER_INDEX);
+	res.status = (int) statusCode;
+
+	char	buffer[8192];
+	for (;;) {
+		DWORD available = 0;
+		if (!::WinHttpQueryDataAvailable (request, &available) || available == 0)
+			break;
+
+		while (available > 0) {
+			const DWORD chunk = available > (DWORD) sizeof (buffer) ? (DWORD) sizeof (buffer) : available;
+			DWORD		read = 0;
+			if (!::WinHttpReadData (request, buffer, chunk, &read) || read == 0)
+				break;
+			res.body.append (buffer, read);
+			available -= read;
+		}
+	}
+
+	res.ok = (res.status >= 200 && res.status < 300);
+	if (!res.ok && res.error.empty ())
+		res.error = "HTTP " + std::to_string (res.status);
+	return res;
 }
 
 } // namespace nordlab

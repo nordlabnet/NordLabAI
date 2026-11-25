@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>NordLabAI - Commands</title>
+<title>NordLabAI - Scenario library</title>
 <style>
   :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
         --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e}
@@ -15,56 +15,56 @@
   header .sub{font-size:11px;color:var(--dim)}
   #status{margin-left:auto;font-size:11px;color:var(--dim)}
   #status.ok{color:var(--ok)}
-  main{flex:1;overflow:auto;padding:14px}
-  .group{margin-bottom:18px}
-  .group h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
-            color:var(--dim);font-weight:600}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-  .cmd{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;
-       background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  #status.err{color:#b03a2e}
+  main{flex:1;overflow:auto;padding:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+  .cmd{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;
+       background:var(--panel);border:1px solid var(--line);border-radius:6px;
        padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;
-       transition:border-color .12s, transform .12s}
+       transition:border-color .12s, transform .12s;min-width:0}
   .cmd:hover{border-color:var(--accent);transform:translateY(-1px)}
-  .cmd .t{font-weight:600}
-  .cmd .d{font-size:11px;color:var(--dim)}
-  .cmd .tag{font-size:10px;color:var(--warn);border:1px solid var(--warn);
-            border-radius:8px;padding:0 6px;margin-top:4px}
-  footer{border-top:1px solid var(--line);background:var(--panel);padding:8px 14px;
-         font-size:11px;color:var(--dim);max-height:120px;overflow:auto}
-  footer .line{padding:1px 0}
-  footer .line.err{color:#e06c6c}
+  .cmd .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .cmd .d{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;
+          white-space:nowrap;max-width:100%}
+  .cmd .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+  .cmd .tag{font-size:9.5px;border:1px solid var(--line2);border-radius:8px;padding:0 6px;color:var(--dim)}
+  .cmd .tag.saved{border-color:var(--ok);color:var(--ok)}
+  .cmd .tag.draft{border-color:var(--warn);color:var(--warn)}
+  .cmd .tag.ai{border-color:var(--accent);color:var(--accent-d)}
+  .empty{color:var(--dim);font-size:12px;padding:6px 0}
+  .actions{display:flex;gap:6px;margin-top:12px}
+  button{border-radius:2px;padding:5px 10px;font:inherit;cursor:pointer;background:#e0ddd8;
+         color:var(--txt);border:1px solid var(--line2)}
+  button:hover{background:#e8e6e3}
+  footer{border-top:1px solid var(--line);background:var(--panel);padding:6px 12px;
+         font-size:11px;color:var(--dim)}
 </style>
 </head>
 <body>
 <header>
-  <h2>Commands</h2>
-  <span class="sub">M0: buttons are generated from the registry below</span>
+  <h2>Scenarios</h2>
+  <span class="sub">saved parameter palettes</span>
   <span id="status">bridge: …</span>
 </header>
 
-<main id="root"></main>
+<main>
+  <div id="root"><div class="empty">loading…</div></div>
+  <div class="actions">
+    <button id="refresh">Refresh</button>
+    <button id="openFolder">Open folder</button>
+  </div>
+</main>
 
-<footer id="log"><div class="line">log: —</div></footer>
+<footer id="log">log: —</footer>
 
 <script>
-// Registry shape is the future commands.json. In M0 it is inlined.
-const REGISTRY = [
-  { group: 'Axes', items: [
-      { id: 'axes.dimensions', title: 'Axis dimension chains',
-        desc: '1st floor · axes only · chains between axes', dryRun: true },
-      { id: 'axes.layers', title: 'Only axes layer',
-        desc: 'Create + activate a layer combination', dryRun: true }
-  ]},
-  { group: 'Elements', items: [
-      { id: 'elements.byLayer', title: 'Select by layer', desc: 'Highlight every element of a layer' },
-      { id: 'elements.info', title: 'Element info', desc: 'ID, type, layer, story' }
-  ]},
-  { group: 'Reports', items: [
-      { id: 'reports.list', title: 'Element list', desc: 'Export to CSV', dryRun: true }
-  ]}
-];
-
 const $ = (s) => document.querySelector(s);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const status = (text, ok) => {
+  const el = $('#status');
+  el.textContent = text;
+  el.className = ok === true ? 'ok' : (ok === false ? 'err' : '');
+};
 const log = (text, err) => {
   const d = document.createElement('div');
   d.className = 'line' + (err ? ' err' : '');
@@ -72,50 +72,97 @@ const log = (text, err) => {
   $('#log').prepend(d);
 };
 
+async function waitBridge(ms = 4000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (window.NordLab) return true; await sleep(50); }
+  return !!window.NordLab;
+}
+
+async function openScenario(id) {
+  try {
+    const raw = await NordLab.scenarioOpen(JSON.stringify({ id }));
+    let r;
+    try { r = JSON.parse(raw); } catch (e) { r = { ok: false, error: String(raw) }; }
+    if (!r.ok) { log(r.error || 'cannot open scenario', true); status(r.error || 'cannot open scenario', false); }
+    else { log('opened ' + id); status('opened ' + id, true); }
+  } catch (e) { log(String(e), true); }
+}
+
+async function render() {
+  const root = $('#root');
+  root.innerHTML = '<div class="empty">loading…</div>';
+
+  let list = [];
+  try { list = JSON.parse(await NordLab.scenarioList()) || []; }
+  catch (e) { status('cannot read scenarios: ' + e, false); root.innerHTML = ''; return; }
+
+  if (!list.length) {
+    root.innerHTML = '<div class="empty">No scenarios yet. Open the Application palette, switch to ' +
+                     'Create mode and ask the AI to create one.</div>';
+    status('empty', true);
+    return;
+  }
+
+  root.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  for (const s of list) {
+    const b = document.createElement('button');
+    b.className = 'cmd';
+    b.title = (s.title || s.id) + '\n' + (s.description || '');
+
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = s.title || s.id;
+
+    const d = document.createElement('span');
+    d.className = 'd';
+    d.textContent = s.description || s.id;
+
+    const tags = document.createElement('span');
+    tags.className = 'tags';
+
+    const statusTag = document.createElement('span');
+    statusTag.className = 'tag ' + (s.status === 'saved' ? 'saved' : 'draft');
+    statusTag.textContent = s.status || 'draft';
+    tags.appendChild(statusTag);
+
+    const countTag = document.createElement('span');
+    countTag.className = 'tag';
+    countTag.textContent = (s.params || 0) + 'p · ' + (s.steps || 0) + 's';
+    tags.appendChild(countTag);
+
+    if (s.effects) {
+      const eff = document.createElement('span');
+      eff.className = 'tag';
+      eff.textContent = s.effects;
+      tags.appendChild(eff);
+    }
+    if (s.aiSteps) {
+      const ai = document.createElement('span');
+      ai.className = 'tag ai';
+      ai.textContent = 'AI';
+      tags.appendChild(ai);
+    }
+
+    b.append(t, d, tags);
+    b.addEventListener('click', () => openScenario(s.id));
+    grid.appendChild(b);
+  }
+
+  root.appendChild(grid);
+  status(list.length + ' scenario(s)', true);
+}
+
 window.addEventListener('load', async () => {
-  const el = $('#status');
-  // CEF bridge: registered late, calls return Promises.
-  for (let i = 0; i < 60 && !window.NordLab; i++) await new Promise(r => setTimeout(r, 50));
-  if (!window.NordLab) { el.textContent = 'мост: нет'; return; }
-  try { el.textContent = 'мост: ' + await NordLab.ping(); el.className = 'ok'; }
-  catch (e) { el.textContent = 'мост: ' + e; }
+  if (!await waitBridge()) { status('bridge: none', false); return; }
+  try { status('bridge: ' + await NordLab.ping(), true); } catch (e) {}
+  await render();
 });
 
-// Buttons are created dynamically — no resource slots, any count.
-function render() {
-  const root = $('#root');
-  root.innerHTML = '';
-  for (const group of REGISTRY) {
-    const g = document.createElement('div');
-    g.className = 'group';
-    const h = document.createElement('h3');
-    h.textContent = group.group;
-    g.appendChild(h);
-
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    for (const cmd of group.items) {
-      const b = document.createElement('button');
-      b.className = 'cmd';
-      b.dataset.id = cmd.id;
-
-      const t = document.createElement('span'); t.className = 't'; t.textContent = cmd.title;
-      const d = document.createElement('span'); d.className = 'd'; d.textContent = cmd.desc;
-      b.append(t, d);
-
-      if (cmd.dryRun) {
-        const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'dry-run';
-        b.appendChild(tag);
-      }
-
-      b.addEventListener('click', () => log(cmd.id + ' — M0: runner not implemented yet', true));
-      grid.appendChild(b);
-    }
-    g.appendChild(grid);
-    root.appendChild(g);
-  }
-}
-render();
+$('#refresh').addEventListener('click', render);
+$('#openFolder').addEventListener('click', () => NordLab.openFolder('scenarios'));
 </script>
 </body>
 </html>

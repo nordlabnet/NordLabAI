@@ -1,10 +1,10 @@
-﻿cmake_minimum_required (VERSION 3.16)
+cmake_minimum_required (VERSION 3.16)
 
 function (SetCompilerOptions target)
 	target_compile_features (${target} PUBLIC cxx_std_17)
 	target_compile_options (${target} PUBLIC "$<$<CONFIG:Debug>:-DDEBUG>")
 	if (WIN32)
-		target_compile_options (${target} PUBLIC /W3 /wd4996 /Zc:wchar_t-)
+		target_compile_options (${target} PUBLIC /W3 /wd4996 /wd4828 /Zc:wchar_t- /utf-8)
 	else ()
 		target_compile_options (${target} PUBLIC -Wall -Werror -fvisibility=hidden
 			-Wno-multichar
@@ -101,12 +101,15 @@ if (WIN32)
 		${AddOnResourcesFolder}/R${AC_ADDON_LANGUAGE}/*.grc
 		${AddOnResourcesFolder}/RFIX/*.grc
 		${AddOnResourcesFolder}/RFIX/*.html
+		${AddOnResourcesFolder}/RFIX/*.css
 		${AddOnResourcesFolder}/RFIX.win/*.rc2
 	)
 else ()
 	file (GLOB AddOnResourceFiles
 		${AddOnResourcesFolder}/R${AC_ADDON_LANGUAGE}/*.grc
 		${AddOnResourcesFolder}/RFIX/*.grc
+		${AddOnResourcesFolder}/RFIX/*.html
+		${AddOnResourcesFolder}/RFIX/*.css
 		${AddOnResourcesFolder}/RFIX.mac/*.plist
 	)
 endif ()

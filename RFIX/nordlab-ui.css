@@ -1,0 +1,366 @@
+/* *****************************************************************************
+   NordLab UI kit - compact Archicad-style components for DG::Browser palettes.
+   Injected automatically into the scenario palette (template and custom ui.html).
+   Prefix: nl-*. Colors come from CSS variables so a scenario can re-theme itself.
+   *****************************************************************************/
+
+:root {
+	--nl-bg: #efefef;
+	--nl-bg-2: #f6f5f2;
+	--nl-panel: #e6e3de;
+	--nl-surface: #ffffff;
+	--nl-line: #d0ccc5;
+	--nl-line-2: #ada9a4;
+	--nl-text: #2f2f2f;
+	--nl-dim: #6f6b66;
+	--nl-accent: #00a0d1;
+	--nl-accent-d: #007aa3;
+	--nl-ok: #2e9e5b;
+	--nl-warn: #c07c1e;
+	--nl-err: #b03a2e;
+	--nl-radius: 4px;
+	--nl-gap: 10px;
+	--nl-pad: 12px;
+	--nl-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	--nl-font: "Segoe UI", "Segoe UI Variable", Arial, sans-serif;
+	--nl-mono: Consolas, "Cascadia Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body.nl-app {
+	margin: 0;
+	background: var(--nl-bg);
+	color: var(--nl-text);
+	font: 12px/1.4 var(--nl-font);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* --- Header ---------------------------------------------------------------- */
+
+.nl-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px var(--nl-pad);
+	background: linear-gradient(180deg, #f4f2ef, var(--nl-panel));
+	border-bottom: 1px solid var(--nl-line-2);
+	flex: 0 0 auto;
+}
+
+.nl-title {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+	flex: 1;
+}
+
+.nl-avatar {
+	width: 26px;
+	height: 26px;
+	border-radius: 6px;
+	background: var(--nl-accent);
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: 700;
+	flex: 0 0 auto;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.nl-header h1 {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.25;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.nl-sub {
+	color: var(--nl-dim);
+	font-size: 11px;
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.nl-badges { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+.nl-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-size: 10px;
+	line-height: 1;
+	padding: 3px 7px;
+	border: 1px solid var(--nl-line-2);
+	border-radius: 10px;
+	color: var(--nl-dim);
+	background: rgba(255, 255, 255, 0.55);
+	white-space: nowrap;
+}
+.nl-badge--draft { border-color: var(--nl-warn); color: var(--nl-warn); background: #fff8e6; }
+.nl-badge--saved { border-color: var(--nl-ok); color: var(--nl-ok); background: #eef7ef; }
+.nl-badge--ai { border-color: var(--nl-accent); color: var(--nl-accent-d); background: #eaf6fb; }
+.nl-badge--err { border-color: var(--nl-err); color: var(--nl-err); background: #fdecea; }
+
+/* --- Body ------------------------------------------------------------------ */
+
+.nl-body {
+	flex: 1;
+	overflow: auto;
+	padding: var(--nl-pad);
+	display: flex;
+	flex-direction: column;
+	gap: var(--nl-gap);
+	min-height: 0;
+}
+
+.nl-card {
+	background: var(--nl-surface);
+	border: 1px solid var(--nl-line);
+	border-radius: var(--nl-radius);
+	padding: var(--nl-pad);
+	box-shadow: var(--nl-shadow);
+}
+
+.nl-section-title {
+	margin: 0 0 8px;
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: var(--nl-dim);
+}
+
+/* --- Form ------------------------------------------------------------------ */
+
+.nl-grid { display: grid; grid-template-columns: 1fr; gap: var(--nl-gap); }
+.nl-grid--2 { grid-template-columns: 1fr 1fr; }
+@media (max-width: 430px) { .nl-grid--2 { grid-template-columns: 1fr; } }
+
+.nl-field { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+
+.nl-label {
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--nl-dim);
+}
+.nl-req { color: var(--nl-err); }
+
+.nl-input,
+.nl-select,
+.nl-textarea {
+	width: 100%;
+	min-height: 30px;
+	padding: 5px 8px;
+	background: #fff;
+	color: var(--nl-text);
+	border: 1px solid var(--nl-line-2);
+	border-radius: 3px;
+	font: inherit;
+	transition: border-color 0.12s, box-shadow 0.12s;
+}
+.nl-textarea { min-height: 64px; resize: vertical; }
+.nl-input:hover, .nl-select:hover, .nl-textarea:hover { border-color: #94908a; }
+.nl-input:focus, .nl-select:focus, .nl-textarea:focus {
+	outline: none;
+	border-color: var(--nl-accent);
+	box-shadow: 0 0 0 2px rgba(0, 160, 209, 0.18);
+}
+.nl-input:disabled, .nl-select:disabled { background: #f1efec; color: var(--nl-dim); }
+
+.nl-input-group { display: flex; align-items: stretch; }
+.nl-input-group .nl-input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.nl-input-group .nl-unit {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 8px;
+	border: 1px solid var(--nl-line-2);
+	border-left: 0;
+	border-radius: 0 3px 3px 0;
+	background: var(--nl-bg-2);
+	color: var(--nl-dim);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.nl-check { display: flex; align-items: flex-start; gap: 8px; min-height: 30px; }
+.nl-check input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--nl-accent); }
+.nl-check .nl-check-text { display: flex; flex-direction: column; gap: 2px; }
+
+.nl-hint { font-size: 10.5px; color: var(--nl-dim); line-height: 1.35; }
+
+.nl-field--invalid .nl-input,
+.nl-field--invalid .nl-select { border-color: var(--nl-err); box-shadow: 0 0 0 2px rgba(176, 58, 46, 0.14); }
+
+.nl-errors {
+	display: none;
+	margin-top: 10px;
+	padding: 7px 9px;
+	border: 1px solid #e6b3ac;
+	border-radius: 3px;
+	background: #fdecea;
+	color: var(--nl-err);
+	font-size: 11px;
+	white-space: pre-wrap;
+}
+.nl-errors.is-visible { display: block; }
+
+/* --- Buttons --------------------------------------------------------------- */
+
+.nl-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-top: 2px;
+}
+
+.nl-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-height: 28px;
+	padding: 5px 11px;
+	border: 1px solid var(--nl-line-2);
+	border-radius: 3px;
+	background: linear-gradient(180deg, #f4f2ef, #e3dfd9);
+	color: var(--nl-text);
+	font: inherit;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.nl-btn:hover { background: linear-gradient(180deg, #faf9f7, #eae6e0); border-color: #97928b; }
+.nl-btn:active { background: #ddd8d1; }
+.nl-btn:disabled { opacity: 0.5; cursor: default; }
+
+.nl-btn--primary {
+	background: linear-gradient(180deg, #16b0de, #0095c4);
+	border-color: var(--nl-accent-d);
+	color: #fff;
+	font-weight: 600;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.nl-btn--primary:hover { background: linear-gradient(180deg, #25bce7, #0085b0); border-color: #006c8f; }
+.nl-btn--primary:active { background: #0082ab; }
+
+.nl-btn--danger {
+	background: linear-gradient(180deg, #f6b0a8, #e58b81);
+	border-color: #c2685d;
+	color: #5c1d16;
+}
+.nl-btn--danger:hover { background: linear-gradient(180deg, #f8bcb4, #ea978d); }
+
+.nl-btn--ghost { background: transparent; border-color: transparent; color: var(--nl-dim); }
+.nl-btn--ghost:hover { background: rgba(0, 0, 0, 0.05); border-color: transparent; color: var(--nl-text); }
+
+.nl-spacer { flex: 1; }
+
+/* --- Callouts / banners ---------------------------------------------------- */
+
+.nl-banner {
+	padding: 7px 10px;
+	border: 1px solid #e6c86e;
+	border-radius: 3px;
+	background: #fff8e6;
+	color: #7a5b00;
+	font-size: 11px;
+}
+.nl-callout {
+	padding: 8px 10px;
+	border: 1px solid var(--nl-line);
+	border-left: 3px solid var(--nl-accent);
+	border-radius: 3px;
+	background: var(--nl-bg-2);
+	color: var(--nl-text);
+	font-size: 11px;
+}
+
+/* --- Log ------------------------------------------------------------------- */
+
+.nl-log-card { padding: 0; overflow: hidden; }
+.nl-log-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 12px;
+	border-bottom: 1px solid var(--nl-line);
+	background: var(--nl-bg-2);
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--nl-dim);
+}
+.nl-log {
+	max-height: 180px;
+	overflow: auto;
+	padding: 6px 12px 8px;
+	font-family: var(--nl-mono);
+	font-size: 11px;
+	line-height: 1.45;
+}
+.nl-log-line { padding: 1px 0; color: var(--nl-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nl-log-line--ok { color: var(--nl-ok); }
+.nl-log-line--err { color: var(--nl-err); }
+
+/* --- Tables / empty state (for custom UI pages) ----------------------------- */
+
+.nl-table { width: 100%; border-collapse: collapse; font-size: 11.5px; background: #fff; }
+.nl-table th, .nl-table td { padding: 5px 7px; border-bottom: 1px solid var(--nl-line); text-align: left; vertical-align: top; }
+.nl-table th { background: var(--nl-bg-2); font-weight: 600; color: var(--nl-dim); position: sticky; top: 0; }
+.nl-table tr:hover td { background: #faf9f7; }
+
+.nl-empty {
+	padding: 18px 12px;
+	text-align: center;
+	color: var(--nl-dim);
+	font-size: 11.5px;
+}
+
+/* --- Utilities ------------------------------------------------------------- */
+
+.nl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nl-muted { color: var(--nl-dim); }
+.nl-mono { font-family: var(--nl-mono); font-size: 11px; }
+.nl-nowrap { white-space: nowrap; }
+.nl-hidden { display: none !important; }
+
+/* --- Footer ---------------------------------------------------------------- */
+
+.nl-footer {
+	flex: 0 0 auto;
+	padding: 6px var(--nl-pad);
+	border-top: 1px solid var(--nl-line);
+	background: var(--nl-panel);
+	color: var(--nl-dim);
+	font-size: 10.5px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* --- Scrollbars ------------------------------------------------------------ */
+
+.nl-body::-webkit-scrollbar, .nl-log::-webkit-scrollbar { width: 10px; height: 10px; }
+.nl-body::-webkit-scrollbar-thumb, .nl-log::-webkit-scrollbar-thumb {
+	background: #c5c0b9;
+	border-radius: 5px;
+	border: 2px solid var(--nl-bg);
+}
+.nl-body::-webkit-scrollbar-track, .nl-log::-webkit-scrollbar-track { background: transparent; }

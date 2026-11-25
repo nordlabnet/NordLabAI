@@ -45,3 +45,13 @@
 'DLGH'  32502  DLG_32502_Commands_Palette {
 1	"Commands"		Browser_0
 }
+
+/* --- 4. Scenario palette (parameters / run / log) -------------------------*/
+
+'GDLG'  32503    Palette | topCaption | close | grow   0   0  520  640  "NordLabAI - Scenario"  {
+/* [  1] */ Browser			0   0  520  640
+}
+
+'DLGH'  32503  DLG_32503_Scenario_Palette {
+1	"Scenario"		Browser_0
+}

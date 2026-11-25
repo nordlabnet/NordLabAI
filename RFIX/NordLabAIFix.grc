@@ -21,3 +21,11 @@
 'DATA' 102 "Commands Html" {
 	"commands.html"
 }
+
+'DATA' 103 "Scenario Html" {
+	"scenario.html"
+}
+
+'DATA' 104 "NordLab UI CSS" {
+	"nordlab-ui.css"
+}

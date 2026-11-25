@@ -132,7 +132,9 @@ std::string	CreateWorkspace (const std::string& name, const std::string& path)
 
 	if (dir.empty ()) {
 		const char* home = std::getenv ("USERPROFILE");
-		dir = fs::path (home != nullptr ? home : ".") / "Documents" / "NordLabAI" / title;
+		// Workspaces are user-owned folders, not part of the AI root:
+		// keep them outside Documents\NordLabAI.
+		dir = fs::path (home != nullptr ? home : ".") / "Documents" / "NordLabAI Workspaces" / title;
 	}
 
 	std::error_code ec;

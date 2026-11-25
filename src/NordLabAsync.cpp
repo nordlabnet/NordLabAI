@@ -3,6 +3,7 @@
 // *****************************************************************************
 
 #include "NordLabAsync.hpp"
+#include "NordLabDocs.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabSettings.hpp"
 
@@ -104,9 +105,48 @@ void	StartWebSearch (const std::string& requestId, const std::string& encodedQue
 	}).detach ();
 }
 
-std::string	PollEvents ()
+namespace {
+
+// The document functions return their own JSON object; hand it to the page as
+// the event body. Transport-level success is always true, the application
+// result (ok/error) stays inside the body.
+void	PushDocumentResult (const std::string& requestId, const std::string& resultJson)
 {
-	std::vector<Event>	ready;
+	std::string event = "{\"id\":\"" + JsonEscape (requestId) + "\",\"ok\":true,\"status\":200";
+	event += ",\"body\":\"" + JsonEscape (resultJson) + "\"}";
+	Push (requestId, event);
+}
+
+} // namespace
+
+void	StartDocRead (const std::string& requestId, const std::string& payloadJson)
+{
+	std::thread ([requestId, payloadJson] () {
+		std::string result;
+		try {
+			result = ReadDocument (payloadJson);
+		} catch (...) {
+			result = "{\"ok\":false,\"error\":\"document request crashed\"}";
+		}
+		PushDocumentResult (requestId, result);
+	}).detach ();
+}
+
+void	StartDocOcr (const std::string& requestId, const std::string& payloadJson)
+{
+	std::thread ([requestId, payloadJson] () {
+		std::string result;
+		try {
+			result = OcrDocument (payloadJson);
+		} catch (...) {
+			result = "{\"ok\":false,\"error\":\"OCR request crashed\"}";
+		}
+		PushDocumentResult (requestId, result);
+	}).detach ();
+}
+
+std::string	PollEvents ()
+{	std::vector<Event>	ready;
 	{
 		std::lock_guard<std::mutex> lock (queueMutex);
 		ready.swap (queue);
