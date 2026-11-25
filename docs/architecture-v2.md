@@ -43,12 +43,35 @@
 | Элемент | Решение |
 |---|---|
 | Endpoint | `CadEndpoint{host="127.0.0.1", port, namespace="NordLabAICommand"}` — один объект, конфигурируемый, не литералы |
-| Discovery | 19723…19730, первый отвечающий; выбор инстанса — явный (при нескольких Archicad) |
+| Discovery | диапазон `19723…19743` (как у `multiconn`), выбор инстанса — **по совпадению PID**, не «первый отвечающий» (см. §2.1) |
 | Вызов | `{command: "API.ExecuteAddOnCommand", parameters: {addOnCommandId: {commandNamespace, commandName}, addOnCommandParameters}}` |
-| Своя команда | `NordLabAI.GetEngineInfo` → `{engineVersion, apiVersion, catalogVersion, acVersion}` |
+| Своя команда | `NordLabAI.GetEngineInfo` → `{engineVersion, apiVersion, catalogVersion, acVersion, processId, projectPath}` |
 | Каталог | 789 json рядом с `.apx`; `catalogVersion` сверяется с движком |
 | Ошибки | единый `CadError{code, message, command, raw}`, в UI — без сырых строк Tapir |
 | Совместимость | ядро требует минимальный `apiVersion`; несовпадение → баннер «обновите движок», не тихий отказ |
+
+### 2.1. Несколько запущенных Archicad
+
+Archicad поднимает JSON-сервер на первом свободном порту от `19723` (`CommandConnection\HTTPServerFirstPort`
+в реестре задаёт только старт, не фактический порт инстанса). Два открытых проекта — это два процесса
+Archicad, у второго порт будет `19724` и дальше.
+
+**Сегодня это баг:** порт `127.0.0.1:19723` захардкожен в трёх местах
+(`NordLabAsync.cpp:80`, `NordLabPalette.cpp:436` и `:450`), поэтому палитра во втором Archicad
+отправляет команды **в первый** — то есть правит чужой проект. Это не «неудобство», а риск порчи данных.
+
+Правило v2: `cad/` резолвит свой порт и кэширует его.
+
+1. **Основной способ — PID.** `GetEngineInfo` возвращает `processId` (свой `GetCurrentProcessId()`
+   в Windows, `getpid()` на Mac). Ядро знает свой PID и выбирает порт, у которого `processId` совпал.
+2. **Фолбэк — проект.** Если движок старый и PID не отдаёт: сравнить `projectPath` из `GetProjectInfo`
+   с проектом, открытым в этом процессе (`ACAPI_ProjectOperation_*`).
+3. **Fail closed.** Нет совпадений или их больше одного → ошибка «не удалось определить свой экземпляр
+   Archicad» и **никаких** команд. Запрещено откатываться на «первый отвечающий порт».
+4. **Кэш и инвалидация.** Порт кэшируется; сбрасывается при ошибке соединения, смене проекта
+   (project event) и по кнопке «Переподключиться» в health-check.
+5. **MCP** живёт отдельно: `multiconn` сканирует весь диапазон и позволяет адресовать инстанс по порту —
+   это нормально для внешнего клиента, но палитра всегда работает только со своим процессом.
 
 ## 3. Что даёт свой форк движка (кроме namespace)
 
@@ -191,7 +214,7 @@ MVP включает весь набор, поэтому переделка — 
 | Шаг | Что | Критерий готовности | Дни |
 |---|---|---|---|
 | S1 | Каркас: каталоги `cad/`, `ai/`, `scenario/`, `storage/`, `bridge/`, пустые интерфейсы, сборка зелёная | `.apx` собирается, палитры открываются | 1 |
-| S2 | `cad/`: `CadEndpoint`, discovery, `CadError`, `GetEngineInfo`; **все** вызовы Tapir переводятся сюда | grep по `19723`/`commandNamespace` находит только `cad/` | 1–2 |
+| S2 | `cad/`: `CadEndpoint`, discovery (PID-match по `19723…19743`, fail closed), `CadError`, `GetEngineInfo`; **все** вызовы Tapir переводятся сюда | grep по `19723`/`commandNamespace` находит только `cad/`; два Archicad не путаются | 1–2 |
 | S3 | `ai/`: провайдер и tool-loop вынести из `NordLabPalette` | палитра не содержит HTTP/JSON модели | 2 |
 | S4 | `scenario/`: executor поверх `cad/` | dry-run и run те же 14/14 | 1–2 |
 | S5 | `storage/` + `docs/` + `bridge/`: механика, без смены поведения | самотест папок 10/10 | 1–2 |
