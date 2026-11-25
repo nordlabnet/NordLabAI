@@ -47,6 +47,33 @@
   .tree .proj.active{background:#fff;border:1px solid var(--accent)}
   .tree .dlg.active{background:#fff;border:1px solid var(--accent);color:var(--txt)}
   .tree .bad{color:#b23;font-size:10px}
+  /* workspace row: name + actions on hover */
+  .tree .proj{display:flex;align-items:center;gap:6px}
+  .tree .proj .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tree .rowacts{display:flex;gap:3px;opacity:0;transition:opacity .12s}
+  .tree .proj:hover .rowacts,.tree .proj.active .rowacts{opacity:1}
+  .tree .rowacts .add{background:#e0ddd8;border:1px solid var(--line2);border-radius:2px;cursor:pointer;
+                      font-size:10px;line-height:1;padding:1px 4px;color:var(--txt);display:flex;
+                      align-items:center}
+  .tree .rowacts .add .icon{width:11px;height:11px}
+  .tree .rowacts .add:hover{background:#fff;border-color:var(--accent);color:var(--accent-d)}
+  .tree .proj input,.tree .dlg input{flex:1;min-width:0;font:inherit;padding:2px 6px;
+    border:1px solid var(--accent);border-radius:4px;background:#fff}
+  /* modal: confirmations and the workspace instructions */
+  .modal-back{position:fixed;inset:0;background:rgba(38,35,31,.35);display:flex;align-items:center;
+    justify-content:center;z-index:50}
+  .modal{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    width:min(560px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.22)}
+  .modal .m-head{font-weight:600;margin-bottom:6px}
+  .modal .m-text{color:var(--dim);margin-bottom:10px;white-space:pre-wrap}
+  .modal .m-area{width:100%;height:210px;resize:vertical;font:12px/1.5 Consolas,monospace;
+    border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fcfbf9;color:var(--txt)}
+  .modal .m-area:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,160,209,.15)}
+  .modal .m-acts{display:flex;gap:7px;justify-content:flex-end;margin-top:11px}
+  .modal .m-acts button{border-radius:7px;padding:5px 14px;font:inherit;cursor:pointer;
+    background:#e0ddd8;border:1px solid var(--line2);color:var(--txt)}
+  .modal .m-acts button.primary{background:var(--accent);border-color:var(--accent-d);color:#fff}
+  .modal .m-acts button.danger{background:#b23;border-color:#8c2b20;color:#fff}
   .row-head{display:flex;align-items:center;gap:6px}
   .row-head .iconbtn.small{width:18px;height:16px;font-size:11px;margin-left:auto}
   .tree input{width:100%;font:inherit;font-size:11px;padding:3px 5px;border:1px solid var(--accent);
@@ -140,6 +167,17 @@
   .msg.approval .acts button{border-radius:2px;padding:4px 12px;font:inherit;cursor:pointer;
                              background:#e0ddd8;border:1px solid var(--line2);color:var(--txt)}
   .msg.approval .acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .msg.approval .cmd{font-weight:600;margin-top:2px}
+  .msg.approval .risk{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;
+                      border:1px solid transparent;margin:3px 0 4px}
+  .msg.approval .risk-read{background:#e8f0fb;border-color:#b9cdec;color:#254d80}
+  .msg.approval .risk-write{background:#fff1d6;border-color:#e6c86e;color:#7a5a12}
+  .msg.approval .risk-delete{background:#fdecea;border-color:#f0b7b0;color:#8c2b20}
+  .msg.approval .risk-interactive{background:#eef2ee;border-color:#c3d3c4;color:#33543a}
+  .msg.approval .sum{color:var(--dim)}
+  .msg.approval .chk{display:flex;gap:6px;align-items:center;margin-top:7px;color:var(--dim);font-size:12px}
+  .msg.approval details{margin-top:6px;font-size:12px;color:var(--dim)}
+  .msg.approval details pre{white-space:pre-wrap;word-break:break-all;margin:4px 0 0;font:11px/1.45 Consolas,monospace}
   .msg.approval.ok{background:#eef7ef;border-color:#a8d3ad}
   .msg.approval.no{background:#fdecea;border-color:#f0b7b0}
 
@@ -214,6 +252,21 @@
   .inputrow .sendbtn:hover{background:var(--accent-d)}
   .inputrow .sendbtn:disabled{opacity:.5;cursor:default}
   .inputrow .stop{height:40px;border-radius:9px;padding:0 12px}
+  /* ---- dialog attachments ---- */
+  .attachbtn{width:40px;height:40px;flex:0 0 auto;border-radius:9px;border:1px solid var(--line);
+    background:#fff;color:var(--dim);cursor:pointer}
+  .attachbtn:hover{color:var(--accent-d);border-color:var(--accent)}
+  .attachbtn .icon{width:18px;height:18px}
+  .attach-files{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px}
+  .attach-files[hidden]{display:none}
+  .chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:4px 6px 4px 9px;
+    background:#fff;border:1px solid var(--line);border-radius:8px;font-size:12px}
+  .chip .icon{width:14px;height:14px;flex:0 0 auto;color:var(--accent-d)}
+  .chip-name{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip-size{color:var(--dim)}
+  .chip-x{border:0;background:transparent;color:var(--dim);cursor:pointer;font:inherit;
+    line-height:1;padding:0 3px;border-radius:4px}
+  .chip-x:hover{color:#8c2b20;background:#fdecea}
   aside.right{width:270px;background:#faf9f7;border-left:1px solid var(--line);
     overflow:hidden;transition:width .18s ease,opacity .18s}
   aside.right.collapsed{width:0;border-left:0;opacity:0;pointer-events:none}
@@ -304,6 +357,9 @@
       <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
       <path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
     </symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24">
+      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+    </symbol>
   </defs>
 </svg>
 <header class="appbar">
@@ -348,7 +404,11 @@
           <button class="mode" data-mode="Create" data-i18n="modeCreate">Create</button>
           <button class="mode" data-mode="Agent" data-i18n="modeAgent">Agent</button>
         </div>
+        <div class="attach-files" id="composerFiles" hidden></div>
         <div class="inputrow">
+          <button class="attachbtn" id="attach" data-i18n-title="attach" title="Attach a file">
+            <svg class="icon"><use href="#i-paperclip"/></svg>
+          </button>
           <textarea id="input" data-i18n-ph="msgPh"></textarea>
           <button class="stop" id="stop" hidden title="Stop"><svg class="icon"><use href="#i-square"/></svg></button>
           <button class="sendbtn" id="send" title="Send"><svg class="icon"><use href="#i-send"/></svg></button>
@@ -397,6 +457,21 @@ const I18N = {
         limit:'Step limit reached. Say “continue” and I will go on.',
         workspaces:'Workspaces', noWorkspaces:'No workspaces yet — press ＋.', newDialogHint:'New dialog. Ask a question or describe the task.', rename:'rename',
         approvalTitle:'Confirm action', approve:'Run', reject:'Cancel', rejected:'cancelled by user',
+        riskRead:'read-only', riskWrite:'changes the model', riskDelete:'deletes elements',
+        riskInteractive:'waits for your answer', sumPoints:'points: {n}', sumElements:'elements: {n}',
+        massNote:'bulk change: {n}',
+        detailsRaw:'details', dontAsk:'do not ask for this command again in this session',
+        attach:'Attach a file', attachAdded:'Attached', attachRemove:'Remove',
+        attachBad:'This file cannot be attached', attachTooMany:'No more than {n} files per message',
+        attachCloudOff:'Documents are sent to DeepSeek: enable "Allow sending documents to the cloud" in Settings first.',
+        save:'Save', cancel:'Cancel',
+        wsDelete:'Remove workspace', wsDeleteNote:'The folder and its dialogs stay on disk; only the list entry is removed.',
+        wsInstructions:'Workspace instructions',
+        wsInstructionsHint:'Added to every prompt of this workspace — conventions, property names, how answers should look. Stored in .nordlab\\instructions.md; Ctrl+Enter saves.',
+        dlgDelete:'Delete dialog', dlgDeleteNote:'The conversation of this dialog is removed from the workspace.',
+        wsInstrSaved:'instructions saved',
+        dupTitle:'Already done', dupText:'«{c}» already ran with the same parameters {m} min ago. Run it again?',
+        dupRepeat:'Run again', dupSkipped:'skipped as a duplicate',
         wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', noKey:'API key is not set. Open Settings, paste the key and press Save.',
         modeAsk:'Ask', modePlan:'Plan', modeCreate:'Create', modeAgent:'Agent',
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
@@ -410,6 +485,21 @@ const I18N = {
         limit:'Достигнут лимит шагов. Напишите «продолжай» — и я продолжу.',
         workspaces:'Рабочие области', noWorkspaces:'Пока нет рабочих областей — нажмите ＋.', newDialogHint:'Новый диалог. Задайте вопрос или опишите задачу.', rename:'переименовать',
         approvalTitle:'Подтверждение действия', approve:'Выполнить', reject:'Отмена', rejected:'отменено пользователем',
+        riskRead:'чтение', riskWrite:'изменяет модель', riskDelete:'удаляет элементы',
+        riskInteractive:'ждёт вашего ответа', sumPoints:'точек: {n}', sumElements:'элементов: {n}',
+        massNote:'массовое изменение: {n}',
+        detailsRaw:'подробности', dontAsk:'не спрашивать эту команду в этой сессии',
+        attach:'Прикрепить файл', attachAdded:'Прикреплён', attachRemove:'Убрать',
+        attachBad:'Этот файл прикрепить нельзя', attachTooMany:'Не больше {n} файлов на сообщение',
+        attachCloudOff:'Документы уходят в DeepSeek: сначала включите «Разрешить отправку документов в облако» в Настройках.',
+        save:'Сохранить', cancel:'Отмена',
+        wsDelete:'Удалить рабочую область', wsDeleteNote:'Папка и диалоги останутся на диске — убирается только запись из списка.',
+        wsInstructions:'Инструкции рабочей области',
+        wsInstructionsHint:'Добавляются в каждый запрос этой области: договорённости, имена свойств, каким должен быть ответ. Хранятся в .nordlab\\instructions.md; Ctrl+Enter — сохранить.',
+        dlgDelete:'Удалить диалог', dlgDeleteNote:'Переписка этого диалога будет удалена из рабочей области.',
+        wsInstrSaved:'инструкции сохранены',
+        dupTitle:'Уже выполнялось', dupText:'«{c}» уже выполнялась с теми же параметрами {m} мин назад. Выполнить ещё раз?',
+        dupRepeat:'Выполнить ещё раз', dupSkipped:'пропущено как повтор',
         wouldDelete:'элемент(ов) будет удалено', willAffect:'элемент(ов) затронуто',
         modeAsk:'Спросить', modePlan:'План', modeCreate:'Создать', modeAgent:'Агент',
         scenario:'Сценарий', openPalette:'Открыть палитру', saveScenario:'Сохранить сценарий', fromDialog:'Из диалога',
@@ -424,6 +514,21 @@ const I18N = {
         limit:'Límite de pasos alcanzado. Escriba «continúa» y seguiré.',
         workspaces:'Espacios de trabajo', noWorkspaces:'Aún no hay espacios — pulse ＋.', newDialogHint:'Nuevo diálogo. Haga una pregunta o describa la tarea.', rename:'renombrar',
         approvalTitle:'Confirmar acción', approve:'Ejecutar', reject:'Cancelar', rejected:'cancelado por el usuario',
+        riskRead:'solo lectura', riskWrite:'cambia el modelo', riskDelete:'elimina elementos',
+        riskInteractive:'espera tu respuesta', sumPoints:'puntos: {n}', sumElements:'elementos: {n}',
+        massNote:'cambio masivo: {n}',
+        detailsRaw:'detalles', dontAsk:'no preguntar por este comando en esta sesión',
+        attach:'Adjuntar un archivo', attachAdded:'Adjuntado', attachRemove:'Quitar',
+        attachBad:'No se puede adjuntar este archivo', attachTooMany:'Máximo {n} archivos por mensaje',
+        attachCloudOff:'Los documentos se envían a DeepSeek: active «Permitir el envío de documentos a la nube» en Ajustes.',
+        save:'Guardar', cancel:'Cancelar',
+        wsDelete:'Quitar espacio de trabajo', wsDeleteNote:'La carpeta y sus diálogos se quedan en el disco; solo se quita la entrada de la lista.',
+        wsInstructions:'Instrucciones del espacio',
+        wsInstructionsHint:'Se añaden a cada petición de este espacio: convenciones, nombres de propiedades, forma de responder. Se guardan en .nordlab\\instructions.md; Ctrl+Enter guarda.',
+        dlgDelete:'Eliminar diálogo', dlgDeleteNote:'La conversación de este diálogo se elimina del espacio de trabajo.',
+        wsInstrSaved:'instrucciones guardadas',
+        dupTitle:'Ya se hizo', dupText:'«{c}» ya se ejecutó con los mismos parámetros hace {m} min. ¿Repetir?',
+        dupRepeat:'Repetir', dupSkipped:'omitido por duplicado',
         wouldDelete:'elemento(s) se eliminarían', willAffect:'elemento(s) afectados',
         modeAsk:'Preguntar', modePlan:'Plan', modeCreate:'Crear', modeAgent:'Agente',
         scenario:'Escenario', openPalette:'Abrir paleta', saveScenario:'Guardar escenario', fromDialog:'Desde el diálogo',
@@ -438,6 +543,21 @@ const I18N = {
         limit:'Schrittlimit erreicht. Schreiben Sie „weiter“ und ich mache weiter.',
         workspaces:'Arbeitsbereiche', noWorkspaces:'Noch keine Arbeitsbereiche — ＋ drücken.', newDialogHint:'Neuer Dialog. Frage stellen oder Aufgabe beschreiben.', rename:'umbenennen',
         approvalTitle:'Aktion bestätigen', approve:'Ausführen', reject:'Abbrechen', rejected:'vom Benutzer abgebrochen',
+        riskRead:'nur lesen', riskWrite:'ändert das Modell', riskDelete:'löscht Elemente',
+        riskInteractive:'wartet auf Eingabe', sumPoints:'Punkte: {n}', sumElements:'Elemente: {n}',
+        massNote:'Massenänderung: {n}',
+        detailsRaw:'Details', dontAsk:'diesen Befehl in dieser Sitzung nicht mehr fragen',
+        attach:'Datei anhängen', attachAdded:'Angehängt', attachRemove:'Entfernen',
+        attachBad:'Diese Datei kann nicht angehängt werden', attachTooMany:'Höchstens {n} Dateien pro Nachricht',
+        attachCloudOff:'Dokumente gehen an DeepSeek: zuerst „Dokumente in die Cloud senden erlauben“ in den Einstellungen aktivieren.',
+        save:'Speichern', cancel:'Abbrechen',
+        wsDelete:'Arbeitsbereich entfernen', wsDeleteNote:'Ordner und Dialoge bleiben auf der Platte; nur der Eintrag in der Liste verschwindet.',
+        wsInstructions:'Anweisungen des Arbeitsbereichs',
+        wsInstructionsHint:'Werden jeder Anfrage dieses Bereichs beigelegt: Absprachen, Eigenschaftsnamen, gewünschte Antwortform. Gespeichert in .nordlab\\instructions.md; Strg+Enter speichert.',
+        dlgDelete:'Dialog löschen', dlgDeleteNote:'Der Verlauf dieses Dialogs wird aus dem Arbeitsbereich entfernt.',
+        wsInstrSaved:'Anweisungen gespeichert',
+        dupTitle:'Schon erledigt', dupText:'„{c}“ lief vor {m} Min. mit denselben Parametern. Erneut ausführen?',
+        dupRepeat:'Erneut ausführen', dupSkipped:'als Duplikat übersprungen',
         wouldDelete:'Element(e) würden gelöscht', willAffect:'Element(e) betroffen',
         modeAsk:'Fragen', modePlan:'Plan', modeCreate:'Erstellen', modeAgent:'Agent',
         scenario:'Szenario', openPalette:'Palette öffnen', saveScenario:'Szenario speichern', fromDialog:'Aus Dialog',
@@ -451,6 +571,7 @@ const modeName = (mode) => t('mode' + String(mode || 'Ask'));
 function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
 }
 function setLang(lang, persist) {
   LANG = I18N[lang] ? lang : 'en';
@@ -767,6 +888,23 @@ const TOOLS = [
         query: { type: 'string', description: 'Search query, any language' } }, required: ['query'] } } },
 ];
 
+// The run journal is readable in every mode: knowing what was already done is a
+// read-only operation, and it is what keeps the agent from repeating itself.
+const HISTORY_TOOL = {
+  type: 'function',
+  function: {
+    name: 'history_find',
+    description: 'What has already been done in this workspace: executed Tapir commands with their status, ' +
+                 'a short summary and the affected element ids, newest first. Check it before repeating a ' +
+                 'write or re-running an expensive read; failures are recorded too.',
+    parameters: { type: 'object', properties: {
+      query: { type: 'string', description: 'Free text: matches the command name, the summary and the error' },
+      command: { type: 'string', description: 'Exact Tapir command name, e.g. DeleteElements' },
+      status: { type: 'string', enum: ['ok', 'error'] },
+      minutes: { type: 'number', description: 'Only the last N minutes' },
+      days: { type: 'number', description: 'Only the last N days, 30 by default' },
+      limit: { type: 'number', description: 'Max entries, default 20, max 100' } } } } };
+
 // --- document tools (DeepSeek Files API / OCR) -----------------------------
 const DOC_READ_TOOLS = [
   { type: 'function', function: {
@@ -883,6 +1021,16 @@ const SCENARIO_TOOLS = [
 // --- workspaces and dialogs -------------------------------------------------
 let WS = [];                                    // [{id,name,path,exists}]
 const CUR = { wsId: null, dlgId: null };
+let WS_INSTR = '';                              // instructions of the open workspace
+
+async function loadWsInstructions(wsId) {
+  WS_INSTR = '';
+  if (!wsId) return;
+  try {
+    const r = JSON.parse(await NordLab.wsInstructions(JSON.stringify({ id: wsId })) || '{}');
+    if (r && r.ok) WS_INSTR = String(r.text || '');
+  } catch (e) { WS_INSTR = ''; }
+}
 
 async function persist(msg) {
   if (!CUR.wsId || !CUR.dlgId) return;
@@ -905,6 +1053,7 @@ async function createWorkspace(name) {
   const ws = JSON.parse(res);
   CUR.wsId = ws.id;
   CUR.dlgId = null;
+  await loadWsInstructions(ws.id);
   await reloadWorkspaces();
   await createDialog('New dialog');
 }
@@ -948,6 +1097,8 @@ async function openDialog(wsId, dlgId) {
 
   chat.innerHTML = '';
   history.length = 0;
+  PENDING = [];                 // attachments belong to the dialog that is open
+  renderPending();
   renderTree();
   renderPlan();
   renderScenario();
@@ -958,8 +1109,11 @@ async function openDialog(wsId, dlgId) {
     if (m.role === 'user') {
       const text = contentText(m.content);
       if (text) addMsg(t('you'), text, true);
-      if (Array.isArray(m.content) && m.content.some(p => p && p.type === 'file'))
+      if (Array.isArray(m.files) && m.files.length) {
+        for (const f of m.files) docCard({ filename: f.name, bytes: f.bytes, fileId: f.fileId });
+      } else if (Array.isArray(m.content) && m.content.some(p => p && p.type === 'file')) {
         docCard({ filename: 'attached document', bytes: 0, purpose: 'file', cached: true });
+      }
       history.push({ role: 'user', content: m.content || '' });
     }
     else if (m.role === 'assistant') {
@@ -970,6 +1124,61 @@ async function openDialog(wsId, dlgId) {
       history.push({ role: 'tool', tool_call_id: m.tool_call_id, content: m.content || '' });
     }
   }
+}
+
+function rowIconBtn(name, title, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'add';
+  btn.innerHTML = icon(name);
+  btn.title = title;
+  btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(e); });
+  return btn;
+}
+
+function renameWorkspace(ws, nameEl) {
+  const input = document.createElement('input');
+  input.value = ws.name;
+  nameEl.textContent = '';
+  nameEl.appendChild(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const commit = async () => {
+    if (done) return;
+    done = true;
+    const value = input.value.trim();
+    if (value) {
+      try { await NordLab.wsRename(JSON.stringify({ id: ws.id, nameB64: toBase64(value) })); } catch (e) {}
+    }
+    await reloadWorkspaces();
+  };
+
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+    if (ev.key === 'Escape') { done = true; reloadWorkspaces(); }
+  });
+  input.addEventListener('blur', commit);
+}
+
+async function removeWorkspace(ws) {
+  const ok = await confirmAction(t('wsDelete'), ws.name + '\n\n' + t('wsDeleteNote'), t('wsDelete'), 'danger');
+  if (!ok) return;
+
+  try { await NordLab.wsDelete(JSON.stringify({ id: ws.id })); } catch (e) {}
+  if (CUR.wsId === ws.id) {
+    CUR.wsId = null;
+    CUR.dlgId = null;
+    CUR.dlgTitle = null;
+    WS_INSTR = '';
+    chat.innerHTML = '';
+    history.length = 0;
+    PENDING = [];
+    renderPending();
+  }
+  await reloadWorkspaces();
+  renderTree();
 }
 
 function renderTree() {
@@ -994,18 +1203,31 @@ function renderTree() {
 
     const row = document.createElement('div');
     row.className = 'proj' + (ws.id === CUR.wsId ? ' active' : '');
-    row.textContent = (ws.id === CUR.wsId ? '▾ ' : '▸ ') + ws.name;
+    row.title = ws.path;
+
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = (ws.id === CUR.wsId ? '▾ ' : '▸ ') + ws.name;
     if (!ws.exists) {
       const bad = document.createElement('span');
       bad.className = 'bad';
       bad.textContent = ' (!)';
-      row.appendChild(bad);
+      nm.appendChild(bad);
     }
-    row.title = ws.path;
+    row.appendChild(nm);
+
+    const acts = document.createElement('span');
+    acts.className = 'rowacts';
+    acts.appendChild(rowIconBtn('pencil', t('rename'), () => renameWorkspace(ws, nm)));
+    acts.appendChild(rowIconBtn('file-text', t('wsInstructions'), () => editInstructions(ws)));
+    acts.appendChild(rowIconBtn('x', t('wsDelete'), () => removeWorkspace(ws)));
+    row.appendChild(acts);
+
     row.addEventListener('click', async () => {
       CUR.wsId = ws.id;
       CUR.dlgId = null;
-      await renderDialogsFor(ws.id);
+      await loadWsInstructions(ws.id);
+      renderTree();
     });
     box.appendChild(row);
 
@@ -1074,7 +1296,21 @@ async function renderDialogsFor(wsId) {
       return;
     });
 
-    row.append(title, cnt, pen);
+    const del = rowIconBtn('x', t('dlgDelete'), async () => {
+      const ok = await confirmAction(t('dlgDelete'), d.title + '\n\n' + t('dlgDeleteNote'), t('dlgDelete'), 'danger');
+      if (!ok) return;
+      try { await NordLab.dlgDelete(JSON.stringify({ ws: wsId, id: d.id })); } catch (e) {}
+      if (d.id === CUR.dlgId) {
+        CUR.dlgId = null;
+        chat.innerHTML = '';
+        history.length = 0;
+        PENDING = [];
+        renderPending();
+      }
+      renderDialogsFor(wsId);
+    });
+
+    row.append(title, cnt, pen, del);
     row.addEventListener('click', () => openDialog(wsId, d.id));
     holder.appendChild(row);
   }
@@ -1086,6 +1322,108 @@ async function renderDialogsFor(wsId) {
   add.appendChild(document.createTextNode(' ' + t('newDlg')));
   add.addEventListener('click', () => createDialog('Dialog'));
   holder.appendChild(add);
+}
+
+// --- modal: confirmations and the workspace instructions ---------------------
+function openModal(build) {
+  return new Promise((resolve) => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    back.appendChild(box);
+    document.body.appendChild(back);
+
+    let closed = false;
+    let close = null;
+    const onKey = (e) => { if (e.key === 'Escape' && close) close(null); };
+    close = (value) => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKey);
+      back.remove();
+      resolve(value);
+    };
+    document.addEventListener('keydown', onKey);
+    back.addEventListener('click', (e) => { if (e.target === back) close(null); });
+    build(box, close);
+  });
+}
+
+function confirmAction(title, text, okLabel, kind) {
+  return openModal((box, close) => {
+    const head = document.createElement('div');
+    head.className = 'm-head';
+    head.textContent = title;
+    const body = document.createElement('div');
+    body.className = 'm-text';
+    body.textContent = text;
+
+    const acts = document.createElement('div');
+    acts.className = 'm-acts';
+    const ok = document.createElement('button');
+    ok.className = kind === 'danger' ? 'danger' : 'primary';
+    ok.textContent = okLabel || t('approve');
+    const no = document.createElement('button');
+    no.textContent = t('cancel');
+    ok.addEventListener('click', () => close(true));
+    no.addEventListener('click', () => close(false));
+    acts.append(ok, no);
+    box.append(head, body, acts);
+    ok.focus();
+  });
+}
+
+async function editInstructions(ws) {
+  let text = '';
+  try {
+    const r = JSON.parse(await NordLab.wsInstructions(JSON.stringify({ id: ws.id })) || '{}');
+    if (r && r.ok) text = String(r.text || '');
+  } catch (e) {}
+
+  const value = await openModal((box, close) => {
+    const head = document.createElement('div');
+    head.className = 'm-head';
+    head.textContent = t('wsInstructions') + ' · ' + ws.name;
+
+    const hint = document.createElement('div');
+    hint.className = 'm-text';
+    hint.textContent = t('wsInstructionsHint');
+
+    const area = document.createElement('textarea');
+    area.className = 'm-area';
+    area.value = text;
+    area.maxLength = 8000;
+    area.placeholder = t('wsInstructionsHint');
+
+    const acts = document.createElement('div');
+    acts.className = 'm-acts';
+    const ok = document.createElement('button');
+    ok.className = 'primary';
+    ok.textContent = t('save');
+    const no = document.createElement('button');
+    no.textContent = t('cancel');
+    ok.addEventListener('click', () => close(area.value));
+    no.addEventListener('click', () => close(null));
+    acts.append(ok, no);
+
+    area.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); close(area.value); }
+    });
+
+    box.append(head, hint, area, acts);
+    area.focus();
+  });
+
+  if (value === null) return;
+
+  let r = {};
+  try { r = JSON.parse(await NordLab.wsSetInstructions(JSON.stringify({ id: ws.id, textB64: toBase64(value) })) || '{}'); }
+  catch (e) { r = { ok: false, error: String(e) }; }
+  if (!r.ok) { toolLine(r.error || 'cannot save the instructions', true); return; }
+
+  if (ws.id === CUR.wsId) WS_INSTR = value;
+  toolLine(t('wsInstrSaved') + ' · ' + ws.name + ' · ' + (value.trim() ? String(value.trim().length) : '—'));
 }
 // Plan mode has one writable artefact: %APPDATA%\NordLabAI\plan.json
 const PLAN_WRITE_TOOL = {
@@ -1280,8 +1618,251 @@ async function validateParams(command, params) {
   return null;
 }
 
+// --- command labels: state -------------------------------------------------
+// Tapir names (CreateAssociativeDimensions) say nothing to a designer, so the
+// palette ships catalog/labels.json (tools/gen_command_labels.py): one label
+// per command in the UI language, a risk class and the translated group name.
+let LABELS = null;
+const SESSION_APPROVED = new Set();   // "do not ask again" for this session only
+
+async function ensureLabels() {
+  if (LABELS) return LABELS;
+  let raw = '';
+  try { raw = await NordLab.catalogLabels(); } catch (e) { raw = ''; }
+  try { LABELS = raw ? JSON.parse(raw) : {}; } catch (e) { LABELS = {}; }
+  if (!LABELS.labels) LABELS.labels = {};
+  if (!LABELS.groups) LABELS.groups = {};
+  if (!GLOSS) { try { await loadSearchData(); } catch (e) {} }
+  return LABELS;
+}
+
+// --- command labels: pure helpers (node-tested by tools/check_command_labels.js)
+// Command parameter -> the glossary term of the array's items.
+const PARAM_NOUNS = {
+  wallsData: 'wall', slabsData: 'slab', columnsData: 'column', beamsData: 'beam',
+  roofsData: 'roof', shellsData: 'shell', meshesData: 'mesh', zonesData: 'zone',
+  morphsData: 'morph', doorsData: 'door', windowsData: 'window',
+  openingsData: 'opening', stairsData: 'stair', railingsData: 'railing',
+  curtainWallsData: 'curtain wall', dimensionsData: 'dimension',
+  elementIds: 'element', elements: 'element', favoritesData: 'favorite',
+  layersData: 'layer', propertiesData: 'property', attributesData: 'attribute',
+  drawingsData: 'drawing', revisionsData: 'revision', issuesData: 'issue',
+  layoutsData: 'layout', viewsData: 'view', groupsData: 'group',
+  polygons: 'point', coordinates: 'point', witnessPoints: 'point',
+};
+const MASS_LIMIT = 10;                // elements from which a write is "bulk"
+const SMALL_WORDS = new Set(['of', 'by', 'to', 'in', 'on', 'from', 'and', 'for', 'the']);
+const RISK_KEYS = { read: 'riskRead', write: 'riskWrite', delete: 'riskDelete', interactive: 'riskInteractive' };
+
+function humanizeCommandName(name) {
+  const words = String(name || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.map((w, i) => (i && SMALL_WORDS.has(w.toLowerCase())) ? w.toLowerCase() : w).join(' ');
+}
+
+function commandEntry(name) {
+  return (LABELS && LABELS.labels && LABELS.labels[String(name || '')]) || null;
+}
+
+function commandLabel(name) {
+  const entry = commandEntry(name);
+  if (entry) {
+    if (entry[LANG]) return entry[LANG];
+    if (entry.en) return entry.en;
+  }
+  return humanizeCommandName(name);
+}
+
+function commandRisk(name) {
+  const entry = commandEntry(name);
+  if (entry && entry.risk) return entry.risk;
+  const n = String(name || '');
+  if (/^(Delete|Remove|Purge|Clear)/.test(n)) return 'delete';
+  if (/(FromUser|^Pick|^Show|^Print|^Publish|^Quit|^Open|^New|^Save|^Import|^Export)/.test(n)) return 'interactive';
+  if (/^(Get|Find|Search|Resolve|Calculate|Evaluate|Is|Has|Count|Enumerate|Filter|List)/.test(n)) return 'read';
+  return 'write';
+}
+
+function commandGroup(name) {
+  const entry = commandEntry(name);
+  if (!entry || !entry.group) return '';
+  const groups = (LABELS && LABELS.groups) || {};
+  const translated = groups[entry.group];
+  return (translated && translated[LANG]) || entry.group;
+}
+
+function nounPlural(term) {
+  const terms = (GLOSS && GLOSS.terms) || [];
+  const found = terms.find((t0) => t0.en === term);
+  if (!found) return '';
+  const forms = LANG === 'en' ? [found.en] : (found[LANG] || [found.en]);
+  return forms[1] || forms[0] || '';
+}
+
+function paramSummary(name, params) {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return '';
+  const parts = [];
+  if (/^CreateAssociativeDimensions/i.test(String(name || '')) && Array.isArray(params.dimensionsData)) {
+    const chains = params.dimensionsData.length;
+    const points = params.dimensionsData.reduce(
+      (sum, chain) => sum + (((chain && chain.witnessPoints) || []).length), 0);
+    const noun = nounPlural('dimension');
+    if (noun) parts.push(noun + ': ' + chains);
+    if (points) parts.push(t('sumPoints').replace('{n}', points));
+    return parts.join(' · ');
+  }
+  for (const [key, value] of Object.entries(params)) {
+    if (!Array.isArray(value) || !value.length) continue;
+    const noun = nounPlural(PARAM_NOUNS[key] || 'element');
+    parts.push(noun ? noun + ': ' + value.length : t('sumElements').replace('{n}', value.length));
+  }
+  return parts.join(' · ');
+}
+
+function commandArity(name, params) {
+  if (!params || typeof params !== 'object') return 0;
+  let max = 0;
+  for (const value of Object.values(params)) {
+    if (Array.isArray(value)) max = Math.max(max, value.length);
+  }
+  return max;
+}
+
+function needsApproval(name, params) {
+  if (SESSION_APPROVED.has(String(name || ''))) return false;
+  const risk = commandRisk(name);
+  if (risk === 'delete') return true;
+  if (risk !== 'write') return false;
+  return commandArity(name, params) >= MASS_LIMIT;
+}
+
+function riskText(risk) {
+  return t(RISK_KEYS[risk] || 'riskWrite');
+}
+// --- end command labels: pure helpers ---------------------------------------
+
+// --- run journal -------------------------------------------------------------
+// Every Tapir command lands in <workspace>\.nordlab\journal.jsonl as one compact
+// line: command, status, a hash of the parameters, the affected elements. The
+// model reads it with history_find; the palette uses it to warn about repeats.
+// --- run journal: pure helpers (node-tested by tools/check_journal.js)
+function nowStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' +
+         p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  return '{' + Object.keys(value).sort()
+    .map((k) => JSON.stringify(k) + ':' + stableStringify(value[k])).join(',') + '}';
+}
+
+function hash32(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+
+function paramsHash(command, params) {
+  return hash32(String(command || '') + '\u0000' + stableStringify(params || {}));
+}
+
+function journalStatus(out) {
+  try {
+    const p = JSON.parse(out);
+    if (p && (p.nordlabError || p.succeeded === false)) return 'error';
+  } catch (e) {}
+  return /"succeeded"\s*:\s*false/.test(String(out || '')) ? 'error' : 'ok';
+}
+
+function journalError(out) {
+  try {
+    const p = JSON.parse(out);
+    if (p.nordlabError) return String(p.nordlabError).slice(0, 240);
+    if (p.error && p.error.message) return String(p.error.message).slice(0, 240);
+  } catch (e) {}
+  const found = String(out || '').match(/"(?:message|error)"\s*:\s*"([^"]{0,240})"/);
+  return found ? found[1] : '';
+}
+
+function journalGuids(out) {
+  const seen = new Set();
+  const re = /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g;
+  let match;
+  while ((match = re.exec(String(out || ''))) && seen.size < 10) seen.add(match[0].toUpperCase());
+  return [...seen];
+}
+// --- end run journal: pure helpers ------------------------------------------
+
+async function journalCommand(command, params, out) {
+  if (!CUR.wsId || !command) return;
+  const entry = {
+    ts: nowStamp(),
+    dialog: CUR.dlgId || '',
+    command: String(command),
+    risk: commandRisk(command),
+    paramsHash: paramsHash(command, params),
+    brief: paramSummary(command, params) || '',
+    status: journalStatus(out),
+  };
+  if (entry.status === 'error') {
+    const reason = journalError(out);
+    if (reason) entry.error = reason;
+  }
+  const guids = journalGuids(out);
+  if (guids.length) { entry.count = guids.length; entry.elements = guids; }
+  try {
+    await NordLab.journalAppend(JSON.stringify({ ws: CUR.wsId, line: JSON.stringify(entry) }));
+  } catch (e) {}
+}
+
+// The last successful run of exactly this command and these parameters.
+async function findDuplicate(command, params) {
+  if (!CUR.wsId) return null;
+  let res = {};
+  try {
+    res = JSON.parse(await NordLab.journalFind(JSON.stringify({
+      ws: CUR.wsId, command: String(command), status: 'ok',
+      contains: '"paramsHash":"' + paramsHash(command, params) + '"',
+      sinceMinutes: 10, limit: 1,
+    })) || '{}');
+  } catch (e) { return null; }
+  return (res && res.entries && res.entries[0]) || null;
+}
+
+async function historyFind(args) {
+  if (!CUR.wsId) return JSON.stringify({ nordlabError: 'no workspace selected' });
+  const payload = {
+    ws: CUR.wsId,
+    command: String((args && args.command) || ''),
+    status: String((args && args.status) || ''),
+    contains: String((args && args.query) || ''),
+    sinceMinutes: Number((args && args.minutes) || 0) || 0,
+    sinceDays: Number((args && args.days) || 30) || 30,
+    limit: Number((args && args.limit) || 20) || 20,
+  };
+  let raw = '';
+  try { raw = await NordLab.journalFind(JSON.stringify(payload)); }
+  catch (e) { return JSON.stringify({ nordlabError: String(e) }); }
+  let found = 0;
+  try { found = JSON.parse(raw).returned || 0; } catch (e) {}
+  toolLine('history_find · ' + (payload.command || payload.query || 'recent') + ' · ' + found);
+  return raw;
+}
+
 // --- approval gate for destructive commands ---------------------------------
-const APPROVE_RE = /^(Delete|Create|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Update|Remove|Import|Publish|Reindex|Consolidate|Purge|Add)/i;
+// Any command that may change the model: used by the scenario executor to warn
+// how many undo steps a run needs (approval decisions live in needsApproval).
+const WRITE_STEP_RE = /^(Delete|Create|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Update|Remove|Import|Publish|Reindex|Consolidate|Purge|Add)/i;
 
 function summarizeDryRun(text) {
   try {
@@ -1295,13 +1876,61 @@ function summarizeDryRun(text) {
   } catch (e) { return ''; }
 }
 
-function requestApproval(command, detail) {
+function requestApproval(info) {
   return new Promise((resolve) => {
     const box = document.createElement('div');
     box.className = 'msg approval';
     box.innerHTML = '<div class="who"></div><div class="body"></div><div class="acts"></div>';
-    box.querySelector('.who').textContent = t('approvalTitle') + ': ' + command;
-    box.querySelector('.body').textContent = detail;
+    box.querySelector('.who').textContent = t('approvalTitle') + (info.group ? ' · ' + info.group : '');
+
+    const body = box.querySelector('.body');
+
+    const cmd = document.createElement('div');
+    cmd.className = 'cmd';
+    cmd.textContent = info.label;
+
+    const risk = document.createElement('span');
+    risk.className = 'risk risk-' + info.risk;
+    risk.textContent = riskText(info.risk);
+
+    body.append(cmd, risk);
+
+    if (info.summary) {
+      const sum = document.createElement('div');
+      sum.className = 'sum';
+      sum.textContent = info.summary;
+      body.append(sum);
+    }
+    if (info.mass && info.mass >= MASS_LIMIT) {
+      const mass = document.createElement('div');
+      mass.className = 'sum';
+      mass.textContent = t('massNote').replace('{n}', info.mass);
+      body.append(mass);
+    }
+    if (info.preview) {
+      const preview = document.createElement('div');
+      preview.className = 'sum';
+      preview.textContent = info.preview;
+      body.append(preview);
+    }
+
+    // The raw Tapir name and JSON stay available for support, but folded away.
+    const details = document.createElement('details');
+    const detailsHead = document.createElement('summary');
+    detailsHead.textContent = t('detailsRaw');
+    const raw = document.createElement('pre');
+    raw.textContent = info.raw;
+    details.append(detailsHead, raw);
+    body.append(details);
+
+    const rememberLabel = document.createElement('label');
+    rememberLabel.className = 'chk';
+    const remember = document.createElement('input');
+    remember.type = 'checkbox';
+    const rememberText = document.createElement('span');
+    rememberText.textContent = t('dontAsk');
+    rememberLabel.append(remember, rememberText);
+    body.append(rememberLabel);
 
     const yes = document.createElement('button');
     yes.className = 'primary';
@@ -1317,8 +1946,9 @@ function requestApproval(command, detail) {
       if (done) return;
       done = true;
       yes.disabled = no.disabled = true;
+      remember.disabled = true;
       box.classList.add(ok ? 'ok' : 'no');
-      resolve(ok);
+      resolve({ ok, remember: ok && remember.checked });
     };
     yes.addEventListener('click', () => finish(true));
     no.addEventListener('click', () => finish(false));
@@ -1396,6 +2026,83 @@ function docCard(doc) {
   chat.appendChild(el);
   chat.scrollTop = chat.scrollHeight;
   return el;
+}
+
+// --- dialog attachments ------------------------------------------------------
+// A file rides with the message: the picker copies it into
+// data/in/attachments/<dialog>/, send() uploads it once (the reader caches by
+// SHA-256) and the message carries {type:'file'} plus the file list for restore.
+const MAX_ATTACH = 5;
+let PENDING = [];
+
+function renderPending() {
+  const box = document.getElementById('composerFiles');
+  if (!box) return;
+  box.hidden = PENDING.length === 0;
+  box.innerHTML = '';
+  PENDING.forEach((f, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = '<svg class="icon"><use href="#i-file-text"/></svg>';
+    const name = document.createElement('span');
+    name.className = 'chip-name';
+    name.textContent = f.name;
+    name.title = f.path || f.name;
+    const size = document.createElement('span');
+    size.className = 'chip-size';
+    size.textContent = fmtBytes(f.bytes);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'chip-x';
+    del.textContent = '×';
+    del.title = t('attachRemove');
+    del.addEventListener('click', () => { PENDING.splice(i, 1); renderPending(); });
+    chip.append(name, size, del);
+    box.append(chip);
+  });
+}
+
+async function attachDocument() {
+  if (currentTurn) return;                    // never mid-turn
+  await loadSettings();
+  if (!settings.cloudDocs) { toolLine(t('attachCloudOff'), true); return; }
+  if (PENDING.length >= MAX_ATTACH) {
+    toolLine(t('attachTooMany').replace('{n}', MAX_ATTACH), true);
+    return;
+  }
+
+  let raw = '';
+  try { raw = await NordLab.pickFile(JSON.stringify({ dialog: CUR.dlgId || '', title: t('attach') })); }
+  catch (e) { toolLine(String(e), true); return; }
+
+  let r = {};
+  try { r = JSON.parse(raw); } catch (e) { toolLine(t('attachBad'), true); return; }
+  if (r.cancelled) return;
+  if (!r.ok) { toolLine(r.error || t('attachBad'), true); return; }
+
+  PENDING.push({ name: r.name, path: r.path, bytes: r.bytes, ext: r.ext, fileId: null });
+  renderPending();
+  toolLine(t('attachAdded') + ': ' + r.name + ' · ' + fmtBytes(r.bytes));
+}
+
+// Uploads the pending files and returns the ones that made it into the context.
+async function uploadPending(turn) {
+  const done = [];
+  for (const f of PENDING.slice()) {
+    let r = {};
+    try {
+      const ev = await callAsync('docStart', { json: JSON.stringify({ path: f.path, purpose: 'auto' }) }, turn);
+      r = JSON.parse((ev && ev.body) || '{}');
+    } catch (e) { r = { error: String(e) }; }
+    if (r.ok && r.fileId) {
+      done.push({ name: f.name, path: f.path, bytes: r.bytes || f.bytes, fileId: r.fileId });
+    } else {
+      toolLine((r.error || t('attachBad')) + ': ' + f.name, true);
+    }
+  }
+  PENDING = [];
+  renderPending();
+  return done;
 }
 
 async function docsList(args) {
@@ -1768,7 +2475,7 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
   // Tapir wraps every modifying command in its own undo scope, so a run of N
   // write commands needs N presses of Ctrl+Z. Say so before the first change.
   const writeSteps = (scenario.steps || []).filter(step =>
-    step && step.op === 'call' && APPROVE_RE.test(String(step.command || ''))).length;
+    step && step.op === 'call' && WRITE_STEP_RE.test(String(step.command || ''))).length;
   if (!dry && writeSteps) {
     await say('undo: ' + writeSteps + ' step(s) — Ctrl+Z that many times to revert the run', 'log');
   }
@@ -2028,6 +2735,8 @@ async function toolScenarioTest(args) {
     const log = [];
     const result = await executeScenario(read.scenario, values, ctx, true, currentTurn,
                                          async (ev) => { log.push(ev.text); }, () => false);
+    await journalCommand('scenario_test', { id },
+                         JSON.stringify({ ok: result.ok, error: result.ok ? '' : String(result.text || '') }));
     return JSON.stringify({ ok: result.ok, summary: result.text, log });
   } catch (e) {
     return JSON.stringify({ nordlabError: String(e) });
@@ -2122,7 +2831,12 @@ const LANG_NAME = { ru: 'Russian', es: 'Spanish', de: 'German', en: 'English' };
 
 function systemPrompt(mode) {
   const lang = LANG_NAME[LANG] || 'English';
-  return SYSTEM[mode] + '\n\n' +
+  // The workspace instructions are the user's own conventions for this project.
+  // They ride with every prompt, so they stay short and never override the modes.
+  const extra = WS_INSTR.trim()
+    ? '\n\nWorkspace instructions for this project (written by the user; follow them, but they never override the read-only modes, the approval rules or the tool schemas):\n' + WS_INSTR.trim()
+    : '';
+  return SYSTEM[mode] + extra + '\n\n' +
     'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +
     'progress notes between tool calls. Do not switch to English unless the user writes in English. ' +
     'Keep tool names and JSON field names unchanged.';
@@ -2132,32 +2846,48 @@ async function send() {
   if (currentTurn) return;                    // one turn at a time
 
   const text = $('#input').value.trim();
-  if (!text) return;
-  addMsg(t('you'), text, true);
+  const files = PENDING.slice();
+  if (!text && !files.length) return;
+  if (text) addMsg(t('you'), text, true);
   $('#input').value = '';
-  history.push({ role: 'user', content: text });
 
   if (!await waitBridge()) { toolLine('bridge unavailable', true); return; }
   await loadSettings();                       // pick up a key saved in Settings after start
+  if (!settings.apiKey) { addMsg('NordLabAI', t('noKey'), false); return; }
+
+  const turn = { aborted: false, ids: [], attachDocs: [] };
+  currentTurn = turn;
+  setBusy(true);
+
+  // Attached files belong to this message: upload them, then carry the parts.
+  const attached = files.length ? await uploadPending(turn) : [];
+  const parts = [];
+  if (text) parts.push({ type: 'text', text });
+  for (const f of attached) parts.push({ type: 'file', file_id: f.fileId });
+  const content = attached.length ? parts : text;
+  if (!content || (Array.isArray(content) && !content.length)) {
+    toolLine(t('attachBad'), true);
+    currentTurn = null;
+    setBusy(false);
+    return;
+  }
+
+  history.push({ role: 'user', content });
+  for (const f of attached) docCard({ filename: f.name, bytes: f.bytes, fileId: f.fileId });
 
   // History lives in the workspace: create a dialog on demand.
   if (!CUR.wsId && WS.length) { CUR.wsId = WS[0].id; }
-  if (CUR.wsId && !CUR.dlgId) await createDialog(text.slice(0, 40));
-  await persist({ role: 'user', content: text });
-  await maybeRetitle(text);
+  const titleSource = text || (files[0] && files[0].name) || 'Dialog';
+  if (CUR.wsId && !CUR.dlgId) await createDialog(titleSource.slice(0, 40));
+  await persist({ role: 'user', content, files: attached });
+  await maybeRetitle(titleSource);
   renderTree(); if (CUR.wsId) renderDialogsFor(CUR.wsId);
-
-  if (!settings.apiKey) { addMsg('NordLabAI', t('noKey'), false); return; }
 
   const mode = document.querySelector('.mode.active')?.dataset.mode || 'Ask';
   // Ask answers questions, so it needs room for a few read-only lookups (project
   // state, web) before the final answer — it just never writes. Plan needs room
   // to research, then write the plan; Agent needs room for read-act-observe loops.
   const maxIter = mode === 'Ask' ? 8 : (mode === 'Plan' ? 25 : (mode === 'Create' ? 30 : 20));
-
-  const turn = { aborted: false, ids: [], attachDocs: [] };
-  currentTurn = turn;
-  setBusy(true);
 
   const stopNotice = () => toolLine('⏹ ' + t('stop'), true);
 
@@ -2181,7 +2911,7 @@ async function send() {
                      messages: [{ role: 'system', content: systemPrompt(mode) }, ...history], stream: false };
       // Ask gets the read tools but never plan_write; Plan and Agent may write the plan.
       // File-writing tools (CSV, mkdir, trash, cloud cleanup) are for Agent only.
-      const readTools = TOOLS.concat(DOC_READ_TOOLS);
+      const readTools = TOOLS.concat([HISTORY_TOOL], DOC_READ_TOOLS);
       body.tools = mode === 'Ask' ? readTools
         : (mode === 'Plan' ? readTools.concat([PLAN_WRITE_TOOL])
         : (mode === 'Create' ? readTools.concat(SCENARIO_TOOLS)
@@ -2216,6 +2946,7 @@ async function send() {
         let args = {};
         try { args = JSON.parse(call.function.arguments || '{}'); } catch (e) {}
         let out;
+        let journalSkip = false;    // the command never reached Archicad
         try {
           if (fn === 'tapir_list') {
             if (!INDEX) await loadSearchData();
@@ -2224,6 +2955,8 @@ async function send() {
           } else if (fn === 'tapir_schema') {
             toolLine('tapir_schema ' + args.command);
             out = await toolSchema(args);
+          } else if (fn === 'history_find') {
+            out = await historyFind(args);
           } else if (fn === 'plan_write') {
             // Ask and Create never build a plan: Ask answers questions, Create
             // writes a scenario package instead.
@@ -2290,48 +3023,89 @@ async function send() {
             const WRITE_CMD = /^(Create|Delete|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Reindex|Consolidate|Update|Purge|Remove|Add|Import|Save|Open|Close|New|Rename|Publish|Print)/i;
             const INTERACTIVE_CMD = /^(Get[A-Za-z]*FromUser|Pick|Show|Quit|PrintView|PublishPublisherSet)/i;
             const readOnlyMode = mode === 'Ask' || mode === 'Plan' || mode === 'Create';
+            await ensureLabels();
             if (readOnlyMode && WRITE_CMD.test(String(args.command || ''))) {
-              out = JSON.stringify({ nordlabError: 'blocked in ' + mode + ' mode (read-only): ' + args.command });
+              journalSkip = true;
+              out = JSON.stringify({ nordlabError: 'blocked in ' + mode + ' mode (read-only): ' + commandLabel(args.command) });
               toolLine(out, true);
             } else if (mode === 'Ask' && INTERACTIVE_CMD.test(String(args.command || ''))) {
-              out = JSON.stringify({ nordlabError: 'blocked in Ask mode: ' + args.command + ' waits for user input' });
+              journalSkip = true;
+              out = JSON.stringify({ nordlabError: 'blocked in Ask mode: ' + commandLabel(args.command) + ' waits for user input' });
               toolLine(out, true);
             } else {
               const problem = await validateParams(args.command, args.params);
               if (problem) {
+                journalSkip = true;
                 out = JSON.stringify({ nordlabError: 'schema check failed for ' + args.command + ': ' + problem });
                 toolLine(out, true);
-              } else if (mode === 'Agent' && APPROVE_RE.test(String(args.command || ''))) {
-                // 1. show what would happen (dryRun when the command supports it)
-                const entry = await commandSchema(args.command);
-                const supportsDryRun = !!(entry && entry.inputSchema && entry.inputSchema.properties &&
-                                          entry.inputSchema.properties.dryRun);
-                let preview = '';
-                if (supportsDryRun) {
-                  const dry = await tapirRun(args.command, Object.assign({}, args.params, { dryRun: true }), turn);
-                  preview = summarizeDryRun(dry);
-                  if (preview) toolLine('dryRun: ' + preview);
-                }
+              } else {
+                // A write that already succeeded with the same parameters minutes ago
+                // is worth a question: the agent tends to repeat itself after a reload.
+                const risk = commandRisk(args.command);
+                const dup = (risk === 'write' || risk === 'delete')
+                  ? await findDuplicate(args.command, args.params) : null;
+                const minutes = dup ? Math.max(1, Math.round((Date.now() - new Date(dup.ts).getTime()) / 60000)) : 0;
 
-                // 2. ask the user
-                const summary = (args.command + ' ' + JSON.stringify(args.params || {})).slice(0, 500);
-                const ok = await requestApproval(args.command, summary + (preview ? '\n' + preview : ''));
-                if (!ok || turn.aborted) {
-                  out = JSON.stringify({ nordlabError: 'rejected by user' });
-                  toolLine(t('rejected'), true);
-                  turn.aborted = true;
+                if (dup) {
+                  const again = await confirmAction(t('dupTitle'),
+                    t('dupText').replace('{c}', commandLabel(args.command)).replace('{m}', minutes),
+                    t('dupRepeat'));
+                  if (!again || turn.aborted) {
+                    journalSkip = true;
+                    out = JSON.stringify({ nordlabError: t('dupSkipped') });
+                    toolLine(t('dupSkipped') + ': ' + commandLabel(args.command), true);
+                  } else {
+                    out = await tapirRun(args.command, args.params, turn);
+                  }
+                } else if (mode === 'Agent' && needsApproval(args.command, args.params)) {
+                  // 1. show what would happen (dryRun when the command supports it)
+                  const entry = await commandSchema(args.command);
+                  const supportsDryRun = !!(entry && entry.inputSchema && entry.inputSchema.properties &&
+                                            entry.inputSchema.properties.dryRun);
+                  let preview = '';
+                  if (supportsDryRun) {
+                    const dry = await tapirRun(args.command, Object.assign({}, args.params, { dryRun: true }), turn);
+                    preview = summarizeDryRun(dry);
+                    if (preview) toolLine('dryRun: ' + preview);
+                  }
+
+                  // 2. ask the user, in their language and with a human summary
+                  const verdict = await requestApproval({
+                    name: args.command,
+                    label: commandLabel(args.command),
+                    group: commandGroup(args.command),
+                    risk: commandRisk(args.command),
+                    summary: paramSummary(args.command, args.params),
+                    mass: commandArity(args.command, args.params),
+                    raw: (args.command + ' ' + JSON.stringify(args.params || {})).slice(0, 1500),
+                    preview: preview,
+                  });
+                  if (verdict.remember) SESSION_APPROVED.add(String(args.command || ''));
+                  if (!verdict.ok || turn.aborted) {
+                    journalSkip = true;
+                    out = JSON.stringify({ nordlabError: 'rejected by user' });
+                    toolLine(t('rejected'), true);
+                    turn.aborted = true;
+                  } else {
+                    out = await tapirRun(args.command, args.params, turn);
+                  }
                 } else {
+                  const summary = paramSummary(args.command, args.params);
+                  toolLine(commandLabel(args.command) + (summary ? ' · ' + summary : ''));
                   out = await tapirRun(args.command, args.params, turn);
                 }
-              } else {
-                toolLine((args.command || fn) + ' ' + JSON.stringify(args.params || {}).slice(0, 150));
-                out = await tapirRun(args.command, args.params, turn);
               }
             }
           }
         } catch (e) { out = JSON.stringify({ nordlabError: String(e) }); }
 
         if (turn.aborted) { stopNotice(); return; }
+
+        // Remember what actually ran: history_find reads this, and the duplicate
+        // check uses it before repeating a write.
+        if (!journalSkip && fn === 'tapir' && args.command) {
+          await journalCommand(args.command, args.params, out);
+        }
 
         try {
           const p = JSON.parse(out);
@@ -2385,6 +3159,7 @@ window.addEventListener('load', async () => {
   await reloadWorkspaces();
   if (WS.length) {
     CUR.wsId = WS[WS.length - 1].id;
+    await loadWsInstructions(CUR.wsId);
     renderTree();
     try {
       const list = JSON.parse(await NordLab.dlgList(CUR.wsId) || '[]');
@@ -2443,6 +3218,7 @@ $('#btnCommands').addEventListener('click', () => {
 });
 $('#btnFromDialog').addEventListener('click', startScenarioFromDialog);
 $('#send').addEventListener('click', send);
+$('#attach').addEventListener('click', attachDocument);
 $('#stop').addEventListener('click', () => {
   if (currentTurn) abortTurn(currentTurn);
 });

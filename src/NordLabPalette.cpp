@@ -254,6 +254,11 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::SelfTest ().c_str ()));
 	}));
 
+	// Attach a file to the dialog: picker + copy into data/in/attachments/<dialog>.
+	js->AddItem (new JS::Function ("pickFile", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::PickDocument (JSString (param)).c_str ()));
+	}));
+
 	// --- AI document reading (DeepSeek Files API / OCR) ---------------------
 	js->AddItem (new JS::Function ("docRead", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::ReadDocument (JSString (param)).c_str ()));
@@ -466,6 +471,10 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::CatalogGlossary ().c_str ()));
 	}));
 
+	js->AddItem (new JS::Function ("catalogLabels", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogLabels ().c_str ()));
+	}));
+
 	js->AddItem (new JS::Function ("catalogStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::CatalogStatus ().c_str ()));
 	}));
@@ -534,6 +543,38 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::CreateWorkspace (
 			nordlab::GetJsonString (raw, "name", ""),
 			nordlab::GetJsonString (raw, "path", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("wsRename", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::RenameWorkspace (
+			nordlab::GetJsonString (raw, "id", ""),
+			nordlab::Base64Decode (nordlab::GetJsonString (raw, "nameB64", ""))).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("wsDelete", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DeleteWorkspace (
+			nordlab::GetJsonString (JSString (param), "id", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("wsInstructions", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::WorkspaceInstructions (
+			nordlab::GetJsonString (JSString (param), "id", "")).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("wsSetInstructions", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		const std::string raw = JSString (param);
+		return new JS::Value (GS::UniString (nordlab::SetWorkspaceInstructions (
+			nordlab::GetJsonString (raw, "id", ""),
+			nordlab::Base64Decode (nordlab::GetJsonString (raw, "textB64", ""))).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("journalAppend", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::JournalAppend (JSString (param)).c_str ()));
+	}));
+
+	js->AddItem (new JS::Function ("journalFind", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::JournalFind (JSString (param)).c_str ()));
 	}));
 
 	js->AddItem (new JS::Function ("dlgList", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {

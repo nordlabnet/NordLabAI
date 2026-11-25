@@ -73,6 +73,11 @@ std::string	CatalogGlossary ()
 	return ReadFile (CatalogRoot () / "glossary.json");
 }
 
+std::string	CatalogLabels ()
+{
+	return ReadFile (CatalogRoot () / "labels.json");
+}
+
 static bool	IsSafeName (const std::string& name)
 {
 	if (name.empty () || name.size () > 80)
@@ -102,6 +107,7 @@ std::string	CatalogStatus ()
 	std::string out = "{\"moduleDir\":\"" + JsonEscape (ModuleDir ());
 	out += "\",\"catalogDir\":\"" + JsonEscape (root.string ());
 	out += "\",\"hasIndex\":" + std::string (fs::exists (root / "index.json", ec) ? "true" : "false");
+	out += ",\"hasLabels\":" + std::string (fs::exists (root / "labels.json", ec) ? "true" : "false");
 
 	size_t files = 0;
 	if (fs::exists (root / "commands", ec)) {

@@ -21,6 +21,10 @@ std::string	CatalogMeta ();
 // Contents of catalog/glossary.json — the multilingual thesaurus.
 std::string	CatalogGlossary ();
 
+// Contents of catalog/labels.json — human labels of the commands per UI
+// language, written by tools/gen_command_labels.py.
+std::string	CatalogLabels ();
+
 // One command file: catalog/commands/<name>.json.
 // The name is sanitized to [A-Za-z0-9_] so the bridge cannot escape the folder.
 std::string	CatalogCommand (const std::string& name);

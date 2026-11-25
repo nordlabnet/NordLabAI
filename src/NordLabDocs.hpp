@@ -19,6 +19,10 @@ namespace nordlab {
 // Payload: {"path":"data/in/x.pdf","purpose":"auto|text|layout|user_data"}
 std::string	ReadDocument (const std::string& payloadJson);
 
+// Empty when the file can be sent as a document, otherwise the reason to show
+// to the user (unsupported format, too large, unreadable). Absolute UTF-8 path.
+std::string	CheckDocument (const std::string& absoluteUtf8Path);
+
 // OCR page text with coordinates for table extraction.
 // Payload: {"path":"data/in/x.pdf","firstPage":1,"lastPage":5}
 std::string	OcrDocument (const std::string& payloadJson);

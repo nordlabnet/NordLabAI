@@ -4,6 +4,7 @@
 
 #include "APIEnvir.h"		// pulls in <windows.h> through Win32Interface.hpp
 #include "NordLabFiles.hpp"
+#include "NordLabDocs.hpp"	// CheckDocument: the attachment allowlist and size limits
 #include "NordLabSettings.hpp"
 #include "NordLabHttp.hpp"	// ToWide / FromWide
 
@@ -14,6 +15,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <cwchar>
 #include <filesystem>
 #include <fstream>
@@ -588,6 +590,116 @@ std::string	ImportSettings ()
 	return "ok";
 }
 
+// --- Dialog attachments ------------------------------------------------------
+
+namespace {
+
+// The picker offers exactly what the document reader accepts; anything else is
+// refused before a byte is copied or uploaded.
+const wchar_t	kAttachmentFilter[] =
+	L"Documents and images\0"
+	L"*.pdf;*.docx;*.pptx;*.xlsx;*.xls;*.csv;*.txt;*.md;*.json;*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.tif;*.tiff\0"
+	L"All files\0*.*\0\0";
+
+std::string	SafeBucket (const std::string& value)
+{
+	std::string out;
+	for (const char c : value) {
+		const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+						(c >= '0' && c <= '9') || c == '-' || c == '_';
+		out.push_back (ok ? c : '_');
+	}
+	if (out.size () > 40)
+		out.resize (40);
+	return out.empty () ? std::string ("inbox") : out;
+}
+
+std::string	SafeFileName (const std::string& name)
+{
+	std::string out;
+	for (const char c : name) {
+		const unsigned char u = (unsigned char) c;
+		const bool bad = u < 32 || std::strchr ("<>:\"/\\|?*", c) != nullptr;
+		out.push_back (bad ? '_' : c);
+	}
+	while (!out.empty () && (out.back () == ' ' || out.back () == '.'))
+		out.pop_back ();
+	if (out.size () > 120)
+		out.resize (120);
+	return out.empty () ? std::string ("file") : out;
+}
+
+} // namespace
+
+std::string	PickDocument (const std::string& payloadJson)
+{
+#if !defined (_WIN32)
+	(void) payloadJson;
+	return ErrorJson ("attaching files is available on Windows only");
+#else
+	const std::string	bucket = SafeBucket (GetJsonString (payloadJson, "dialog", ""));
+	const std::wstring	title = ToWide (GetJsonString (payloadJson, "title", "Attach a document"));
+
+	wchar_t	file[32768] = { 0 };
+	OPENFILENAMEW ofn;
+	::ZeroMemory (&ofn, sizeof (ofn));
+	ofn.lStructSize = sizeof (ofn);
+	ofn.hwndOwner = ::GetActiveWindow ();
+	ofn.lpstrFilter = kAttachmentFilter;
+	ofn.lpstrFile = file;
+	ofn.nMaxFile = _countof (file);
+	ofn.lpstrTitle = title.c_str ();
+	ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
+
+	if (!::GetOpenFileNameW (&ofn))
+		return "{\"ok\":false,\"cancelled\":true}";
+
+	const fs::path		source (file);
+	const std::string	sourceUtf8 = Utf8FromPath (source);
+	const std::string	problem = CheckDocument (sourceUtf8);
+	if (!problem.empty ())
+		return ErrorJson (problem);
+
+	const std::string	dirRel = "data/in/attachments/" + bucket;
+	const fs::path		dir = CanonicalRoot () / PathFromUtf8 (dirRel);
+	std::error_code		ec;
+	fs::create_directories (dir, ec);
+	if (ec)
+		return ErrorJson ("cannot create " + dirRel);
+
+	std::time_t	now = std::time (nullptr);
+	std::tm		tmNow = {};
+	localtime_s (&tmNow, &now);
+	char stamp[32] = { 0 };
+	std::strftime (stamp, sizeof (stamp), "%Y%m%d-%H%M%S", &tmNow);
+
+	// The timestamp keeps the order and makes a repeated name unique.
+	const std::string base = std::string (stamp) + "-" + SafeFileName (Utf8FromPath (source.filename ()));
+	fs::path dest = dir / PathFromUtf8 (base);
+	for (int i = 2; i < 100 && fs::exists (dest, ec); ++i)
+		dest = dir / PathFromUtf8 (base + " (" + std::to_string (i) + ")");
+
+	fs::copy_file (source, dest, fs::copy_options::none, ec);
+	if (ec)
+		return ErrorJson ("cannot copy the file into " + dirRel);
+
+	const std::string	fileName = Utf8FromPath (dest.filename ());
+	const std::string	relPath = dirRel + "/" + fileName;
+	const auto			bytes = (long long) fs::file_size (dest, ec);
+
+	std::string ext = Utf8FromPath (dest.extension ());
+	for (char& c : ext)
+		c = (char) std::tolower ((unsigned char) c);
+
+	AuditEvent ("attach", relPath, sourceUtf8);
+
+	return "{\"ok\":true,\"name\":\"" + JsonEscape (fileName) +
+		   "\",\"path\":\"" + JsonEscape (relPath) +
+		   "\",\"bytes\":" + std::to_string (bytes < 0 ? 0 : bytes) +
+		   ",\"ext\":\"" + JsonEscape (ext) + "\"}";
+#endif
+}
+
 // --- Self-test ---------------------------------------------------------------
 
 namespace {
@@ -671,6 +783,27 @@ std::string	SelfTest ()
 	// 9. Clean up the CSV through trash as well.
 	const std::string trashCsv = TrashEntry ("data/tmp/selftest.csv");
 	add ("trash CSV", trashCsv.find ("\"ok\":true") != std::string::npos, trashCsv);
+
+	// 10. The attachment allowlist matches the document reader: pdf passes, exe does not.
+	{
+		std::error_code	ec;
+		const fs::path	tmp = CanonicalRoot () / "data" / "tmp";
+		fs::create_directories (tmp, ec);
+
+		const fs::path pdf = tmp / "selftest-attach.pdf";
+		{ std::ofstream out (pdf, std::ios::binary); out << "%PDF-1.4\n"; }
+		const std::string pdfProblem = CheckDocument (Utf8FromPath (pdf));
+		add ("attachment allows a pdf", pdfProblem.empty (), pdfProblem);
+
+		const fs::path exe = tmp / "selftest-attach.exe";
+		{ std::ofstream out (exe, std::ios::binary); out << "MZ"; }
+		add ("attachment refuses an exe", !CheckDocument (Utf8FromPath (exe)).empty (), "");
+
+		ec.clear ();
+		fs::remove (pdf, ec);
+		ec.clear ();
+		fs::remove (exe, ec);
+	}
 
 	Audit ("selfTest", "data/tmp", "run");
 	return SelfTestJson (cases);

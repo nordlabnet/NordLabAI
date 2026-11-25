@@ -17,6 +17,7 @@ plugins/
 # ---- local tooling ----------------------------------------------------------
 .vs/
 .vscode/
+tools/.labels-cache.json
 *.user
 *.suo
 CMakeCache.txt

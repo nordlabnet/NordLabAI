@@ -376,6 +376,30 @@ bool	IsFileId (const std::string& id)
 
 // --- Public API --------------------------------------------------------------
 
+std::string	CheckDocument (const std::string& absoluteUtf8Path)
+{
+	const fs::path	path = PathFromUtf8 (absoluteUtf8Path);
+	const Kind		kind = KindOf (absoluteUtf8Path);
+
+	const unsigned long long maxBytes = MaxBytes (kind);
+	if (maxBytes == 0)
+		return "unsupported document format: " + Utf8FromPath (path.extension ()) +
+			   " (documents: pdf, docx, pptx, xlsx, xls, csv, txt, md, json; images: png, jpg, webp, gif, bmp, tif)";
+
+	std::error_code ec;
+	if (!fs::is_regular_file (path, ec))
+		return "not a file";
+
+	const unsigned long long size = (unsigned long long) fs::file_size (path, ec);
+	if (ec)
+		return "cannot read the file size";
+	if (size > maxBytes)
+		return "file is too large for this format: " + std::to_string (size / (1024 * 1024)) +
+			   " MB, the limit is " + std::to_string (maxBytes / (1024 * 1024)) + " MB";
+
+	return std::string ();
+}
+
 std::string	ReadDocument (const std::string& payloadJson)
 {
 	const std::string settings = LoadSettings ();

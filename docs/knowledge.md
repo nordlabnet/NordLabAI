@@ -151,19 +151,91 @@ plugins\
 └─ catalog\
    ├─ meta.json                 {tapirTag:"2.0.0", commandCount:789, archicadVersions:[25..30]}
    ├─ index.json                [{n:name, g:group, d:description, i:hasInput}] — 240 КБ, для поиска
+   ├─ glossary.json             мультиязычный тезаурус (термин → ru/es/de), для поиска и подписей
+   ├─ labels.json               {group, risk, en/ru/es/de} на каждую команду — подписи в UI
+   ├─ labels.groups.json        переводы 25 названий групп (вход генератора)
+   ├─ labels.review.tsv         таблица для вычитки человеком
    └─ commands\<Name>.json      789 файлов, ~3 МБ: name, group, description,
                                 inputSchema (полностью развёрнута, без $ref), example, docsUrl
 ```
 
 - Источник: `docs/commands.json` из репозитория Tapir **на теге версии** (для нас `2.0.0`,
   совпадает с установленным аддоном: 789 команд — один в один).
-- Генератор: `python tools/fetch_catalog.py --tag 2.0.0`.
+- Генератор каталога: `python tools/fetch_catalog.py --tag 2.0.0`.
   В опубликованном файле ссылки двух видов — `#/$defs/X` и `#/X`; разворачиваются в
   `schemaDefinitions`, иначе модель видит `{"$ref": "#/Elements"}` и бесполезна.
-- Мост: `catalogIndex()`, `catalogMeta()`, `catalogCommand(name)`, `catalogStatus()`.
+- Генератор подписей: `python tools/gen_command_labels.py` (кэш `catalog/.labels-cache.json`,
+  ключ — имя + хэш описания, поэтому повторный запуск не тратит токены; `--check` проверяет
+  полноту, `--only A,B` переводит заново указанные команды, `--force` — все). Ручные правки —
+  `tools/labels.override.json` (**в git**, `catalog/` игнорируется), генератор накладывает их
+  поверх. Проверка чистых функций UI без Archicad: `node tools/check_command_labels.js`.
+- Мост: `catalogIndex()`, `catalogMeta()`, `catalogGlossary()`, `catalogLabels()`,
+  `catalogCommand(name)`, `catalogStatus()`.
   Файлы ищутся в `<папка .apx>\catalog\`, затем в `%APPDATA%\NordLabAI\catalog\`.
   Папка модуля определяется `GetModuleHandleExW(FROM_ADDRESS)` + `GetModuleFileNameW`.
   Имя команды санитизируется до `[A-Za-z0-9_]` — из страницы нельзя выйти за папку.
+
+### Подписи команд и подтверждения
+
+Сырые имена Tapir (`CreateAssociativeDimensions`) в UI не показываются: `labels.json`
+даёт короткую фразу на языке палитры, группу и класс риска (`read`/`write`/`delete`/
+`interactive` — вычисляется по префиксу имени, без модели). Карточка подтверждения
+показывает подпись, бейдж риска, человеческую сводку параметров (`paramSummary`:
+«размеры: 1 · точек: 5»), а сырое имя и JSON — в свёрнутых «подробностях» для поддержки.
+
+Политика подтверждений: спрашиваем **только** удаление и массовые изменения —
+`write` от 10 элементов (`MASS_LIMIT`). Галочка «не спрашивать эту команду» живёт
+в `SESSION_APPROVED` (память палитры) и сбрасывается при перезапуске Archicad.
+
+### Рабочие области и диалоги
+
+Реестр рабочих областей — `%APPDATA%\NordLabAI\workspaces.jsonl`, дописываемый; читается
+с дедупликацией по `id` (последняя запись побеждает). Из палитры доступны: создать,
+**переименовать** (`wsRename`), **удалить** (`wsDelete` — убирается только запись,
+папка и диалоги остаются на диске) и **инструкции** (`wsInstructions`/`wsSetInstructions`).
+
+Инструкции рабочей области — текст в `<папка>\\.nordlab\\instructions.md` (≤8000 символов),
+добавляется в каждый system prompt этой области после режимного промпта. Это договорённости
+проекта (термины, имена свойств, формат ответа); они не отменяют read-only режимы, правила
+подтверждений и схемы инструментов. Диалог удаляется через `dlgDelete` (кнопка × в списке).
+
+### Журнал прогонов
+
+Каждая выполненная команда Tapir пишется в `<папка области>\.nordlab\journal.jsonl` — одна
+строка на команду: `ts`, `dialog`, `command`, `risk`, `paramsHash` (FNV-1a по
+канонизированным параметрам), `brief` (человеческая сводка), `status` (`ok`/`error`),
+`error`, `count` и до 10 `elements` (GUID из ответа). Пишется из палитры
+(`journalAppend`) сразу после вызова; заблокированные в режиме и отклонённые команды
+не пишутся.
+
+Чтение — `journalFind` (`status`, `command`, `contains`, `sinceMinutes`, `sinceDays`,
+`limit`) и тул модели `history_find` (доступен во всех режимах): «это уже делалось,
+вот результат/ошибка и элементы» вместо повторного прогона. **Дедуп**: перед
+`write`/`delete` палитра ищет успешный прогон с тем же `paramsHash` за последние
+10 минут (та же область) и спрашивает «выполнить ещё раз?» — молча не пропускает.
+Ограничение: проект не входит в ключ (журнал живёт в рабочей области), поэтому при
+смене проекта в той же области карточка может появиться зря — её можно подтвердить.
+
+Хранение: 30 дней и ~5 МБ на область; при превышении 4 МБ файл компактится
+(старое отбрасывается). Проверка чистых функций журнала без Archicad:
+`node tools/check_journal.js`.
+
+### Вложения в диалог
+
+Скрепка в поле ввода: `NordLab.pickFile({dialog,title})` → `nordlab::PickDocument`
+открывает системный диалог Archicad (`GetOpenFileNameW`), проверяет файл тем же
+`CheckDocument`, что и `doc_read` (allowlist и лимиты — в `NordLabDocs.cpp`), и копирует
+его в `<root>\data\in\attachments\<dialogId|inbox>\<ГГГГММДД-ЧЧММСС>-<имя>`.
+Это единственное исключение из правила «`data/in` только для чтения».
+
+Дальше файл едет вместе с сообщением: `send()` вызывает `docStart` (Files API, кэш по
+SHA-256), кладёт в историю `{type:'file', file_id}` рядом с текстом и сохраняет список
+файлов в записи диалога (`files:[{name,path,bytes,fileId}]`), поэтому при открытии
+диалога карточки восстанавливаются. Модель видит документ в том же контексте, что и
+вопрос, и сама переключается на `docModel` (`deepseek-flash`). Ограничения MVP: до 5
+файлов на сообщение, только при включённом `cloudDocs`, форматы — как у `doc_read`
+(pdf, docx, pptx, xlsx/xls, csv, txt, md, json, картинки).
+
 
 ### Инструменты у модели (3 вместо 789)
 
@@ -278,7 +350,7 @@ JS  → resolve Promise по id
 (флаг `pumping`).
 
 Аудит всех вызовов (актуальный список в `app.html`): `settingsLoad`, `settingsSave`, `catalogIndex`,
-`catalogGlossary`, `catalogCommand`, `fsList`, `ping`, `pollEvents` — все через `await`;
+`catalogGlossary`, `catalogLabels`, `catalogCommand`, `fsList`, `pickFile`, `ping`, `pollEvents` — все через `await`;
 `chatStart` / `tapirStart` — намеренно fire-and-forget (результат приходит через `pollEvents`).
 
 Правило: если функция моста вызывается без `await`, её результат — Promise, а не данные.
