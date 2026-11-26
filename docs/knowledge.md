@@ -220,6 +220,27 @@ plugins\
 (старое отбрасывается). Проверка чистых функций журнала без Archicad:
 `node tools/check_journal.js`.
 
+### Сценарии: переменные и проверка параметров
+
+`call`-шаг с `"as":"found"` складывает в переменные **распакованный** ответ
+(`result.addOnCommandResponse`), а не конверт. Обращение к полям — точечное, с индексами:
+`{{found.elements}}`, `{{found.count}}`, `{{found.elements[0].elementId.guid}}`.
+Если путь недостижим, прогон **останавливается** с сообщением
+`unknown variable(s): {{found.nope}} — found: elements, count. Known variables: …`
+вместо отправки литерала в Archicad (раньше молча уходила строка `"{{found.elements}}"`,
+`ChangeSelectionOfElements` «успешно» выбирал ничего, и это выглядело как загадка).
+
+Перед вызовом параметры проверяются по схеме каталога не только на ключи/обязательность/enum,
+но и на **типы** (рекурсивно по массивам и объектам до глубины 4): `propertyCriteria[0].value`
+обязан быть строкой, поэтому число `1500` теперь отсекается до Archicad с внятным текстом.
+
+Готовый рецепт выделения (то, что нужно помнить):
+`GetElementsByCriteria` (`types`, `filters:["OnActualFloor"]`,
+`propertyCriteria:[{propertyName:"General_Width", propertyGroupName:"GeneralElemProperties",
+operator:"greaterThan", value:"1.5"}]` — значение **строка в метрах**) → `as:"found"` →
+`ChangeSelectionOfElements {"addElementsToSelection":"{{found.elements}}"}` →
+`RedrawCurrentDatabase`. Проверки без Archicad: `node tools/check_scenario_vars.js`.
+
 ### Вложения в диалог
 
 Скрепка в поле ввода: `NordLab.pickFile({dialog,title})` → `nordlab::PickDocument`

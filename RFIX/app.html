@@ -1614,6 +1614,8 @@ async function validateParams(command, params) {
       return 'invalid value for "' + key + '": ' + JSON.stringify(val) +
              '. Allowed: ' + enums[0].slice(0, 12).join(', ');
     }
+    const shape = checkValueShape(key, val, prop, 0);
+    if (shape) return shape;
   }
   return null;
 }
@@ -1863,6 +1865,9 @@ async function historyFind(args) {
 // Any command that may change the model: used by the scenario executor to warn
 // how many undo steps a run needs (approval decisions live in needsApproval).
 const WRITE_STEP_RE = /^(Delete|Create|Modify|Set|Move|Rotate|Copy|Mirror|Elevate|Distribute|Merge|Trim|Split|Change|Activate|Update|Remove|Import|Publish|Reindex|Consolidate|Purge|Add)/i;
+// Selection, redraw and navigation commands match the prefixes above but create
+// no undo step, so the "Ctrl+Z N times" hint must not count them.
+const NO_UNDO_RE = /^(ChangeSelectionOfElements|DeselectAll|RedrawCurrentDatabase|RebuildView|RebuildCurrentDatabase|Zoom|FitInWindow|ShowElementsIn3D|SetZoom|ResetZoom|ChangeTextContent$)/i;
 
 function summarizeDryRun(text) {
   try {
@@ -2367,28 +2372,116 @@ function startScenarioFromDialog() {
   send();
 }
 
-function substitute(value, vars) {
+// --- scenario variables and type checks (node-tested by tools/check_scenario_vars.js)
+// A placeholder is {{name}}, {{name.field}} or {{name.items[0].guid}}: a call
+// step stores the unwrapped addOnCommandResponse, so {{found.elements}} is the
+// elements array of GetElementsByCriteria. An unreachable path is reported, not
+// silently sent to Archicad as a literal string.
+function lookupVar(path, vars) {
+  const parts = [];
+  for (const chunk of String(path || '').split('.')) {
+    const match = chunk.match(/^([^\[\]]*)((?:\[\d+\])*)$/);
+    if (!match) { parts.push(chunk); continue; }
+    if (match[1]) parts.push(match[1]);
+    for (const index of match[2].matchAll(/\[(\d+)\]/g)) parts.push(Number(index[1]));
+  }
+
+  let current = vars;
+  for (const part of parts) {
+    if (current === null || current === undefined) return undefined;
+    current = current[part];
+  }
+  return current;
+}
+
+function varHint(path, vars) {
+  const root = String(path || '').split(/[.[]/)[0];
+  const value = vars ? vars[root] : undefined;
+  if (value === undefined) return '';
+  if (Array.isArray(value)) return root + ': array of ' + value.length;
+  if (value && typeof value === 'object') return root + ': ' + Object.keys(value).slice(0, 10).join(', ');
+  return root + ': ' + typeof value;
+}
+
+function substitute(value, vars, missing) {
   if (typeof value === 'string') {
     // A value that is exactly one placeholder keeps its type (integer story
-    // index, boolean flag...), not just its text form.
+    // index, boolean flag, array of elements...), not just its text form.
     const exact = value.match(/^\{\{\s*([^}]+?)\s*\}\}$/);
     if (exact) {
-      const v = vars[exact[1]];
-      return (v === undefined || v === null) ? value : v;
+      const found = lookupVar(exact[1], vars);
+      if (found === undefined || found === null) {
+        if (missing) missing.push(exact[1]);
+        return value;
+      }
+      return found;
     }
-    return value.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (m, key) => {
-      const v = vars[key];
-      return (v === undefined || v === null) ? m : String(v);
+    return value.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (whole, key) => {
+      const found = lookupVar(key, vars);
+      if (found === undefined || found === null) {
+        if (missing) missing.push(key);
+        return whole;
+      }
+      return typeof found === 'object' ? JSON.stringify(found) : String(found);
     });
   }
-  if (Array.isArray(value)) return value.map(v => substitute(v, vars));
+  if (Array.isArray(value)) return value.map((item) => substitute(item, vars, missing));
   if (value && typeof value === 'object') {
     const out = {};
-    for (const [k, v] of Object.entries(value)) out[k] = substitute(v, vars);
+    for (const [key, item] of Object.entries(value)) out[key] = substitute(item, vars, missing);
     return out;
   }
   return value;
 }
+
+// The catalog schema says what a parameter must be; Archicad otherwise answers
+// with a wall of JSON-schema text that hides the actual mistake.
+function checkValueShape(path, value, schema, depth) {
+  if (!schema || typeof schema !== 'object' || depth > 4) return null;
+
+  const variants = [schema].concat(schema.anyOf || [], schema.oneOf || []);
+  if (variants.length > 1) {
+    for (const variant of variants) {
+      if (checkValueShape(path, value, variant, depth + 1) === null) return null;
+    }
+    return null;                              // no variant fits: leave it to Archicad
+  }
+
+  const want = schema.type;
+  if (want) {
+    const actual = Array.isArray(value) ? 'array' : (value === null ? 'null' : typeof value);
+    const ok =
+      (want === 'array' && Array.isArray(value)) ||
+      (want === 'object' && value !== null && typeof value === 'object' && !Array.isArray(value)) ||
+      (want === 'string' && typeof value === 'string') ||
+      (want === 'boolean' && typeof value === 'boolean') ||
+      ((want === 'number' || want === 'integer') && typeof value === 'number' &&
+       (want !== 'integer' || Number.isInteger(value))) ||
+      (want === 'null' && value === null);
+    if (!ok) {
+      return 'wrong type at ' + path + ': expected ' + want + ', got ' + actual +
+             (actual === 'string' ? ' ' + JSON.stringify(value).slice(0, 40) : '');
+    }
+  }
+
+  if (Array.isArray(value) && schema.items && value.length <= 50) {
+    for (let i = 0; i < value.length; i++) {
+      const problem = checkValueShape(path + '[' + i + ']', value[i], schema.items, depth + 1);
+      if (problem) return problem;
+    }
+  }
+
+  if (value && typeof value === 'object' && !Array.isArray(value) && schema.properties) {
+    for (const [key, sub] of Object.entries(schema.properties)) {
+      if (value[key] === undefined) continue;
+      const problem = checkValueShape(path + '.' + key, value[key], sub, depth + 1);
+      if (problem) return problem;
+    }
+  }
+
+  return null;
+}
+// --- end scenario variables ------------------------------------------------
 
 async function readDocRaw(path, purpose) {
   const ev = await callAsync('docStart', {
@@ -2462,6 +2555,13 @@ async function writeCsvRows(path, rows) {
   try { return JSON.parse(raw); } catch (e) { return { ok: false, error: String(raw) }; }
 }
 
+function unknownVarsMessage(missing, vars) {
+  const hints = missing.map(name => varHint(name, vars)).filter(Boolean);
+  return 'unknown variable(s): ' + missing.map(name => '{{' + name + '}}').join(', ') +
+         (hints.length ? ' — ' + hints.join('; ') : '') +
+         '. Known variables: ' + Object.keys(vars).join(', ');
+}
+
 async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancelled) {
   const vars = Object.assign({}, values || {});
   const lists = ctx.lists || {};
@@ -2475,7 +2575,8 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
   // Tapir wraps every modifying command in its own undo scope, so a run of N
   // write commands needs N presses of Ctrl+Z. Say so before the first change.
   const writeSteps = (scenario.steps || []).filter(step =>
-    step && step.op === 'call' && WRITE_STEP_RE.test(String(step.command || ''))).length;
+    step && step.op === 'call' && WRITE_STEP_RE.test(String(step.command || '')) &&
+    !NO_UNDO_RE.test(String(step.command || ''))).length;
   if (!dry && writeSteps) {
     await say('undo: ' + writeSteps + ' step(s) — Ctrl+Z that many times to revert the run', 'log');
   }
@@ -2515,9 +2616,15 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
     }
 
     if (step.op === 'ai.extractTable') {
-      const path = substitute(step.file !== undefined ? step.file : (step.path || ''), vars);
+      const missingVars = [];
+      const path = substitute(step.file !== undefined ? step.file : (step.path || ''), vars, missingVars);
       const as = step.as || 'rows';
-      const prompt = step.prompt ? substitute(step.prompt, vars) : '';
+      const prompt = step.prompt ? substitute(step.prompt, vars, missingVars) : '';
+
+      if (missingVars.length) {
+        await say(unknownVarsMessage(missingVars, vars), 'error');
+        return { ok: false, text: 'unknown variable(s): ' + missingVars.join(', ') };
+      }
 
       if (!path) {
         await say('ai.extractTable: missing file', 'error');
@@ -2551,8 +2658,14 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
     }
 
     if (step.op === 'csv.write') {
-      const path = substitute(step.path || '', vars);
-      const rows = substitute(step.rows !== undefined ? step.rows : [], vars);
+      const missingVars = [];
+      const path = substitute(step.path || '', vars, missingVars);
+      const rows = substitute(step.rows !== undefined ? step.rows : [], vars, missingVars);
+
+      if (missingVars.length) {
+        await say(unknownVarsMessage(missingVars, vars), 'error');
+        return { ok: false, text: 'unknown variable(s): ' + missingVars.join(', ') };
+      }
 
       if (!path) {
         await say('csv.write: missing path', 'error');
@@ -2580,7 +2693,12 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
       const command = String(step.command || '');
       if (!command) { await say('call without command', 'error'); return { ok: false, text: 'call without command' }; }
 
-      const params = substitute(step.params || {}, vars);
+      const missingVars = [];
+      const params = substitute(step.params || {}, vars, missingVars);
+      if (missingVars.length) {
+        await say(unknownVarsMessage(missingVars, vars), 'error');
+        return { ok: false, text: 'unknown variable(s): ' + missingVars.join(', ') };
+      }
       const problem = await validateParams(command, params);
       if (problem) {
         await say('schema check failed for ' + command + ': ' + problem, 'error');
@@ -2814,8 +2932,20 @@ const SYSTEM = {
           'effects ("read" or "write"), aiSteps (true only if the scenario reads documents), params ' +
           '(key, label, type: text/number/int/length/bool/enum/story/layer/attribute/element-set/file, ' +
           'default, help, required, min, max, unit, options) and steps. A step is {"op":"resolve","as":"...",' +
-          '"kind":"Story|Layer|Attribute","value":"..."} or {"op":"call","command":"TapirName",' +
-          '"params":{...}}; reference variables as {{name}}. If the scenario reads an Excel table, set ' +
+          '"kind":"Story|Layer|Attribute","value":"..."} or {"op":"call","command":"TapirName","as":"found",' +
+          '"params":{...}}. ' +
+          'VARIABLES: {{param}} inserts a parameter. A call step with "as":"found" stores the ' +
+          'addOnCommandResponse itself (not the envelope), so fields are {{found.elements}}, ' +
+          '{{found.count}}, {{found.elements[0].elementId.guid}} — dotted paths and [n] indexes work. ' +
+          'Never guess a field name: open the command with tapir_schema and copy the names from its schema ' +
+          'and example; an unreachable placeholder aborts the run with "unknown variable". ' +
+          'PROPERTY CRITERIA (GetElementsByCriteria): propertyCriteria[].value is always a STRING, and ' +
+          'lengths are in internal units — metres with a dot ("1.5" is 1500 mm), areas m², angles radians. ' +
+          'SELECTION RECIPE: {"op":"call","command":"GetElementsByCriteria","as":"found","params":{...}} then ' +
+          '{"op":"call","command":"ChangeSelectionOfElements","params":' +
+          '{"addElementsToSelection":"{{found.elements}}"}} then {"op":"call","command":"RedrawCurrentDatabase",' +
+          '"params":{}}. ChangeSelectionOfElements takes exactly that array of {"elementId":{"guid":"..."}}. ' +
+          'If the scenario reads an Excel table, set ' +
           'aiSteps:true, add a param of type "file", and use {"op":"ai.extractTable","file":"{{file}}",' +
           '"as":"rows","prompt":"..."} followed by {"op":"csv.write","path":"data/out/result.csv",' +
           '"rows":"{{rows}}"}. Excel reading uses the cloud-documents toggle from Settings; PDF processing ' +
@@ -2837,6 +2967,10 @@ function systemPrompt(mode) {
     ? '\n\nWorkspace instructions for this project (written by the user; follow them, but they never override the read-only modes, the approval rules or the tool schemas):\n' + WS_INSTR.trim()
     : '';
   return SYSTEM[mode] + extra + '\n\n' +
+    'Never guess a Tapir command: parameter names, required fields and the shape of the response are in the ' +
+    'catalog — call tapir_schema before the first use of a command and copy field names from it. ' +
+    'Property criteria take value as a STRING, and lengths/areas are in internal units with a dot ' +
+    '("1.5" metres, "12.5" m²).\n\n' +
     'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +
     'progress notes between tool calls. Do not switch to English unless the user writes in English. ' +
     'Keep tool names and JSON field names unchanged.';

@@ -92,6 +92,9 @@
 - [x] Шаги: `resolve` (Story/Layer/Attribute), `call` (Tapir), `ai.extractTable`
       (Excel → строки), `csv.write`.
 - [x] Переменные `{{name}}`; точный placeholder сохраняет тип значения.
+- [x] Переменные читаются по путям: `{{found.elements[0].elementId.guid}}`; недостижимый
+      путь останавливает прогон и перечисляет известные переменные.
+- [x] Параметры шага проверяются по схеме каталога, включая типы (reject до Archicad).
 - [x] Значения по проекту: `values.json`; кэш контекста.
 - [x] 8 слотов палитры с фиксированными GUID (B4444444-…-41…48).
 - [x] Мост `NordLabScenario`: `context/submit/dryRun/run/cancel/close/reload/poll/save`.
@@ -254,6 +257,7 @@ NordLabAI/
 │  ├─ gen_command_labels.py      генератор catalog/labels.json (кэш, glossary, валидация)
 │  ├─ check_command_labels.js    проверка чистых функций UI без Archicad (node)
 │  ├─ check_journal.js           проверка хэша/статусов журнала без Archicad
+│  ├─ check_scenario_vars.js     проверка переменных сценария и типов параметров
 │  └─ tapir_client.py            минимальный JSON-клиент к 127.0.0.1:19723
 ├─ build/Release/NordLabAI.apx
 └─ plugins/NordLabAI.apx
