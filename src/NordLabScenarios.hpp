@@ -28,6 +28,10 @@ std::string	ScenarioWrite (const std::string& payloadJson);
 // Payload: {"id":"...","html":"..."} - the optional custom palette page.
 std::string	ScenarioUiWrite (const std::string& payloadJson);
 
+// Deletes the scenario package by moving it to <root>\trash\<date>\scenarios\<id>,
+// so a mistaken delete stays recoverable. Returns {"ok":true,"id","trash"}.
+std::string	DeleteScenario (const std::string& id);
+
 // Marks the scenario as saved and copies scenario.json/ui.html to versions\<stamp>\.
 std::string	ScenarioSave (const std::string& id);
 

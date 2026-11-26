@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -286,6 +287,48 @@ std::string	ScenarioUiWrite (const std::string& payloadJson)
 
 	AuditEvent ("scenarioUi", "scenarios/" + id, "ui.html");
 	return "{\"ok\":true,\"id\":\"" + JsonEscape (id) + "\"}";
+}
+
+std::string	DeleteScenario (const std::string& id)
+{
+	if (!IsSafeId (id))
+		return ErrorJson ("bad scenario id");
+
+	const fs::path	dir = ScenarioDir (id);
+	std::error_code ec;
+	if (!fs::exists (dir, ec))
+		return ErrorJson ("scenario not found");
+
+	// Deletion stays recoverable: the package moves to <root>\trash\<date>\scenarios.
+	std::time_t	now = std::time (nullptr);
+	std::tm		tmLocal = {};
+#if defined (_WIN32)
+	localtime_s (&tmLocal, &now);
+#else
+	localtime_r (&now, &tmLocal);
+#endif
+	char stamp[16] = { 0 };
+	std::strftime (stamp, sizeof (stamp), "%Y-%m-%d", &tmLocal);
+
+	const fs::path	trashDir = PathFromUtf8 (RootDir ()) / "trash" / stamp / "scenarios";
+	fs::create_directories (trashDir, ec);
+	fs::path target = trashDir / PathFromUtf8 (id);
+	for (int i = 2; i < 100 && fs::exists (target, ec); ++i)
+		target = trashDir / PathFromUtf8 (id + "-" + std::to_string (i));
+
+	fs::rename (dir, target, ec);
+	if (ec) {
+		// Another volume or a locked file: copy the package, then drop the original.
+		ec.clear ();
+		fs::copy (dir, target, fs::copy_options::recursive, ec);
+		if (ec)
+			return ErrorJson ("cannot move the scenario to trash");
+		ec.clear ();
+		fs::remove_all (dir, ec);
+	}
+
+	AuditEvent ("scenarioDelete", "scenarios/" + id, Utf8FromPath (target));
+	return "{\"ok\":true,\"id\":\"" + JsonEscape (id) + "\",\"trash\":\"" + JsonEscape (Utf8FromPath (target)) + "\"}";
 }
 
 std::string	ScenarioSave (const std::string& id)

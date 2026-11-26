@@ -23,6 +23,15 @@
        padding:10px 12px;color:var(--txt);font:inherit;cursor:pointer;
        transition:border-color .12s, transform .12s;min-width:0}
   .cmd:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .cmd:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .cmd{position:relative}
+  .cmd .del{position:absolute;top:5px;right:5px;width:20px;height:20px;line-height:1;padding:0;
+            border-radius:4px;background:transparent;border:1px solid transparent;color:var(--dim);
+            font-size:13px;cursor:pointer}
+  .cmd .del:hover{color:#b03a2e;background:#fdecea;border-color:#f0b7b0}
+  .cmd .del.armed{width:auto;padding:0 7px;font-size:10.5px;color:#fff;background:#b03a2e;
+                  border-color:#8c2b20}
+  .cmd .del:disabled{opacity:.5;cursor:default}
   .cmd .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .cmd .d{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;
           white-space:nowrap;max-width:100%}
@@ -108,13 +117,15 @@ async function render() {
   grid.className = 'grid';
 
   for (const s of list) {
-    const b = document.createElement('button');
+    const b = document.createElement('div');
     b.className = 'cmd';
+    b.tabIndex = 0;
     b.title = (s.title || s.id) + '\n' + (s.description || '');
 
     const t = document.createElement('span');
     t.className = 't';
     t.textContent = s.title || s.id;
+    t.style.paddingRight = '18px';
 
     const d = document.createElement('span');
     d.className = 'd';
@@ -146,8 +157,43 @@ async function render() {
       tags.appendChild(ai);
     }
 
-    b.append(t, d, tags);
+    // Two-step delete: the first click arms the button, the second one moves the
+    // scenario package to <root>\trash\<date>\scenarios. Nothing vanishes silently.
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.type = 'button';
+    del.textContent = '×';
+    del.title = 'Delete scenario (moves it to trash)';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!del.classList.contains('armed')) {
+        del.classList.add('armed');
+        del.textContent = 'Delete?';
+        setTimeout(() => {
+          if (del.classList.contains('armed')) { del.classList.remove('armed'); del.textContent = '×'; }
+        }, 3000);
+        return;
+      }
+      del.disabled = true;
+      try {
+        const raw = await NordLab.scenarioDelete(JSON.stringify({ id: s.id }));
+        let r;
+        try { r = JSON.parse(raw); } catch (err) { r = { ok: false, error: String(raw) }; }
+        if (!r.ok) { log(r.error || 'delete failed', true); status(r.error || 'delete failed', false); del.disabled = false; return; }
+        log('deleted ' + s.id + ' → trash');
+        status('deleted ' + (s.title || s.id), true);
+        await render();
+      } catch (err) {
+        log(String(err), true);
+        del.disabled = false;
+      }
+    });
+
+    b.append(del, t, d, tags);
     b.addEventListener('click', () => openScenario(s.id));
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openScenario(s.id); }
+    });
     grid.appendChild(b);
   }
 

@@ -255,6 +255,12 @@ operator:"greaterThan", value:"1.5"}]` — значение **строка в м
 `ChangeSelectionOfElements {"addElementsToSelection":"{{found.elements}}"}` →
 `RedrawCurrentDatabase`. Проверки без Archicad: `node tools/check_scenario_vars.js`.
 
+Удаление сценария — из палитры «Команды»: кнопка × на карточке, два клика (× → Delete?),
+и пакет `scenarios\<id>` переезжает в `<root>\trash\<ГГГГ-ММ-ДД>\scenarios\<id>`
+(`nordlab::DeleteScenario`, мост `scenarioDelete`). Ничего не стирается безвозвратно,
+операция пишется в `data\tmp\audit.jsonl`. Карточка — `div`, а не `button`: вложенная
+кнопка невалидна в HTML и «съедала» клик по крестику.
+
 ### Вложения в диалог
 
 Скрепка в поле ввода: `NordLab.pickFile({dialog,title})` → `nordlab::PickDocument`

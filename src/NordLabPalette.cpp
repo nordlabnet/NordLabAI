@@ -285,6 +285,12 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::ScenarioList ().c_str ()));
 	}));
 
+	// Delete from the scenario library: the package moves to trash, never vanishes.
+	js->AddItem (new JS::Function ("scenarioDelete", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::DeleteScenario (
+			nordlab::GetJsonString (JSString (param), "id", "")).c_str ()));
+	}));
+
 	js->AddItem (new JS::Function ("scenarioRead", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::ScenarioRead (JSString (param)).c_str ()));
 	}));

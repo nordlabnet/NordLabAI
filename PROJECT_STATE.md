@@ -84,6 +84,8 @@
 ### 2.5 Сценарии
 
 - [x] Пакет: `scenarios\<id>\scenario.json`, опционально `ui.html`, `versions\<epoch>\`.
+- [x] Удаление из библиотеки «Команды»: × на карточке (два клика), пакет уезжает в
+      `trash\<дата>\scenarios\<id>`; история не теряется безвозвратно.
 - [x] Манифест: `schema`, `id`, `title`, `description`, `version`, `status`, `aiSteps`,
       `params[]`, `design{}`, `steps[]`.
 - [x] Типы параметров: text, textarea, number/int, length, bool, enum, story, layer,
