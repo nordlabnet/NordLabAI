@@ -855,7 +855,11 @@ async function toolSchema(args) {
   const raw = await NordLab.catalogCommand(String(args.command || ''));
   if (!raw) return '{"error":"command not found in catalog: ' + args.command + '"}';
   const e = JSON.parse(raw);
-  return JSON.stringify({ name: e.name, description: e.description, inputSchema: e.inputSchema, example: e.example });
+  // Both schemas: the model needs the output one to know the field names a
+  // scenario step stores under "as" ({{found.elements}}), and that is exactly
+  // what it used to guess.
+  return JSON.stringify({ name: e.name, description: e.description,
+                          inputSchema: e.inputSchema, outputSchema: e.outputSchema, example: e.example });
 }
 
 // ------------------------------------------------------------- tools ------
@@ -869,7 +873,9 @@ const TOOLS = [
         limit: { type: 'number', description: 'Max results, default 20' } }, required: ['query'] } } },
   { type: 'function', function: {
       name: 'tapir_schema',
-      description: 'Exact JSON schema of one Tapir command. Call before tapir() when unsure about parameters.',
+      description: 'Exact JSON schema of one Tapir command: inputSchema (parameters) AND outputSchema (the ' +
+                   'response shape). Call it before the first use of a command and before writing a scenario ' +
+                   'step that reads its result.',
       parameters: { type: 'object', properties: {
         command: { type: 'string', description: 'Exact command name, e.g. DeleteElements' } }, required: ['command'] } } },
   { type: 'function', function: {
@@ -2937,8 +2943,9 @@ const SYSTEM = {
           'VARIABLES: {{param}} inserts a parameter. A call step with "as":"found" stores the ' +
           'addOnCommandResponse itself (not the envelope), so fields are {{found.elements}}, ' +
           '{{found.count}}, {{found.elements[0].elementId.guid}} — dotted paths and [n] indexes work. ' +
-          'Never guess a field name: open the command with tapir_schema and copy the names from its schema ' +
-          'and example; an unreachable placeholder aborts the run with "unknown variable". ' +
+          'Never guess a field name: open the command with tapir_schema — it returns inputSchema AND ' +
+          'outputSchema — and copy the names from it; the call step stores exactly the outputSchema object. ' +
+          'An unreachable placeholder aborts the run with "unknown variable". ' +
           'PROPERTY CRITERIA (GetElementsByCriteria): propertyCriteria[].value is always a STRING, and ' +
           'lengths are in internal units — metres with a dot ("1.5" is 1500 mm), areas m², angles radians. ' +
           'SELECTION RECIPE: {"op":"call","command":"GetElementsByCriteria","as":"found","params":{...}} then ' +
@@ -2968,7 +2975,8 @@ function systemPrompt(mode) {
     : '';
   return SYSTEM[mode] + extra + '\n\n' +
     'Never guess a Tapir command: parameter names, required fields and the shape of the response are in the ' +
-    'catalog — call tapir_schema before the first use of a command and copy field names from it. ' +
+    'catalog — call tapir_schema before the first use of a command; it returns the input schema and the ' +
+    'output schema, copy field names from them. ' +
     'Property criteria take value as a STRING, and lengths/areas are in internal units with a dot ' +
     '("1.5" metres, "12.5" m²).\n\n' +
     'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +

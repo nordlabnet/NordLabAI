@@ -155,12 +155,16 @@ plugins\
    ├─ labels.json               {group, risk, en/ru/es/de} на каждую команду — подписи в UI
    ├─ labels.groups.json        переводы 25 названий групп (вход генератора)
    ├─ labels.review.tsv         таблица для вычитки человеком
-   └─ commands\<Name>.json      789 файлов, ~3 МБ: name, group, description,
-                                inputSchema (полностью развёрнута, без $ref), example, docsUrl
+   └─ commands\<Name>.json      789 файлов, ~6 МБ: name, group, description,
+                                inputSchema и outputSchema (полностью развёрнуты, без $ref),
+                                example, docsUrl
 ```
 
 - Источник: `docs/commands.json` из репозитория Tapir **на теге версии** (для нас `2.0.0`,
   совпадает с установленным аддоном: 789 команд — один в один).
+- `outputSchema` — форма ответа команды. Именно её не хватало модели: сценарий складывает
+  в переменную распакованный ответ, и без схемы она гадала `{{found.elements}}` вместо
+  чтения `{count, elements}`. Отдаётся тулом `tapir_schema` вместе с `inputSchema`.
 - Генератор каталога: `python tools/fetch_catalog.py --tag 2.0.0`.
   В опубликованном файле ссылки двух видов — `#/$defs/X` и `#/X`; разворачиваются в
   `schemaDefinitions`, иначе модель видит `{"$ref": "#/Elements"}` и бесполезна.

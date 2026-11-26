@@ -5,7 +5,11 @@
 Produces under catalog/:
     meta.json              version info of the catalog
     index.json             [{n,g,d,i}] name/group/description/hasInput - for search
-    commands/<Name>.json   resolved input schema + example for one command
+    commands/<Name>.json   resolved input + output schema, example, docsUrl
+
+The published document ships an outputSchema per command as well: it is what a
+scenario step stores under "as", so the model can see the field names of a
+response instead of guessing them ({{found.elements}}).
 """
 
 import argparse
@@ -83,12 +87,16 @@ def main():
         input_schema = cmd.get("inputSchema")
         resolved = resolve_refs(input_schema, defs) if input_schema else None
 
+        output_schema = cmd.get("outputSchema")
+        resolved_output = resolve_refs(output_schema, defs) if output_schema else None
+
         entry = {
             "name": name,
             "group": cmd.get("group"),
             "description": cmd.get("description"),
             "tapirVersion": cmd.get("version"),
             "inputSchema": resolved,
+            "outputSchema": resolved_output,
             "example": (cmd.get("example") or {}).get("code"),
             "docsUrl": cmd.get("docsUrl"),
         }
