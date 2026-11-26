@@ -95,6 +95,10 @@
 - [x] Переменные читаются по путям: `{{found.elements[0].elementId.guid}}`; недостижимый
       путь останавливает прогон и перечисляет известные переменные.
 - [x] Параметры шага проверяются по схеме каталога, включая типы (reject до Archicad).
+- [x] Сценарий статически проверяется до сохранения и теста: каждый `{{путь}}` сверяется
+      с `outputSchema` шага-источника, ключи и enum — с `inputSchema`.
+- [x] Рецепты (`tools/recipes.json` → `catalog/recipes.json`): тул `recipe_find` даёт
+      выверенную цепочку команд вместо изобретения своей.
 - [x] Значения по проекту: `values.json`; кэш контекста.
 - [x] 8 слотов палитры с фиксированными GUID (B4444444-…-41…48).
 - [x] Мост `NordLabScenario`: `context/submit/dryRun/run/cancel/close/reload/poll/save`.
@@ -258,6 +262,7 @@ NordLabAI/
 │  ├─ check_command_labels.js    проверка чистых функций UI без Archicad (node)
 │  ├─ check_journal.js           проверка хэша/статусов журнала без Archicad
 │  ├─ check_scenario_vars.js     проверка переменных сценария и типов параметров
+│  ├─ recipes.json               выверенные цепочки команд для recipe_find
 │  └─ tapir_client.py            минимальный JSON-клиент к 127.0.0.1:19723
 ├─ build/Release/NordLabAI.apx
 └─ plugins/NordLabAI.apx

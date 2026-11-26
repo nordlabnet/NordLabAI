@@ -475,6 +475,10 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::CatalogLabels ().c_str ()));
 	}));
 
+	js->AddItem (new JS::Function ("catalogRecipes", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::CatalogRecipes ().c_str ()));
+	}));
+
 	js->AddItem (new JS::Function ("catalogStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::CatalogStatus ().c_str ()));
 	}));

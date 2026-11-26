@@ -174,7 +174,7 @@ plugins\
   `tools/labels.override.json` (**в git**, `catalog/` игнорируется), генератор накладывает их
   поверх. Проверка чистых функций UI без Archicad: `node tools/check_command_labels.js`.
 - Мост: `catalogIndex()`, `catalogMeta()`, `catalogGlossary()`, `catalogLabels()`,
-  `catalogCommand(name)`, `catalogStatus()`.
+  `catalogRecipes()`, `catalogCommand(name)`, `catalogStatus()`.
   Файлы ищутся в `<папка .apx>\catalog\`, затем в `%APPDATA%\NordLabAI\catalog\`.
   Папка модуля определяется `GetModuleHandleExW(FROM_ADDRESS)` + `GetModuleFileNameW`.
   Имя команды санитизируется до `[A-Za-z0-9_]` — из страницы нельзя выйти за папку.
@@ -223,6 +223,16 @@ plugins\
 Хранение: 30 дней и ~5 МБ на область; при превышении 4 МБ файл компактится
 (старое отбрасывается). Проверка чистых функций журнала без Archicad:
 `node tools/check_journal.js`.
+
+### Рецепты: готовые цепочки команд
+
+`tools/recipes.json` (в git) — выверенные цепочки под частые задачи: выделить по значению
+свойства, найти `propertyId`, прочитать свойства выделения, создать стены, поставить размеры
+по осям. В каждом — точные команды, имена полей, переменные между шагами и грабли (значение
+строкой, метры, ассоциативные точки). `build.ps1` кладёт файл как `catalog/recipes.json`,
+мост — `catalogRecipes()`, тул модели — `recipe_find(query)` (доступен во всех режимах):
+сначала рецепт, потом свои шаги. Рецепты проверяются глазами и живым проектом — это не
+генерация, а знание.
 
 ### Сценарии: переменные и проверка параметров
 

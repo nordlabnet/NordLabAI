@@ -25,6 +25,10 @@ std::string	CatalogGlossary ();
 // language, written by tools/gen_command_labels.py.
 std::string	CatalogLabels ();
 
+// Contents of catalog/recipes.json — curated, verified command chains for common
+// tasks (tools/recipes.json, copied in by build.ps1).
+std::string	CatalogRecipes ();
+
 // One command file: catalog/commands/<name>.json.
 // The name is sanitized to [A-Za-z0-9_] so the bridge cannot escape the folder.
 std::string	CatalogCommand (const std::string& name);

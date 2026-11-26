@@ -78,6 +78,11 @@ std::string	CatalogLabels ()
 	return ReadFile (CatalogRoot () / "labels.json");
 }
 
+std::string	CatalogRecipes ()
+{
+	return ReadFile (CatalogRoot () / "recipes.json");
+}
+
 static bool	IsSafeName (const std::string& name)
 {
 	if (name.empty () || name.size () > 80)
@@ -108,6 +113,7 @@ std::string	CatalogStatus ()
 	out += "\",\"catalogDir\":\"" + JsonEscape (root.string ());
 	out += "\",\"hasIndex\":" + std::string (fs::exists (root / "index.json", ec) ? "true" : "false");
 	out += ",\"hasLabels\":" + std::string (fs::exists (root / "labels.json", ec) ? "true" : "false");
+	out += ",\"hasRecipes\":" + std::string (fs::exists (root / "recipes.json", ec) ? "true" : "false");
 
 	size_t files = 0;
 	if (fs::exists (root / "commands", ec)) {

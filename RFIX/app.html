@@ -894,6 +894,18 @@ const TOOLS = [
         query: { type: 'string', description: 'Search query, any language' } }, required: ['query'] } } },
 ];
 
+// Verified recipes for common jobs: reuse instead of inventing a command chain.
+const RECIPE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'recipe_find',
+    description: 'Verified command chains (recipes) for common tasks: select elements by a property, read ' +
+                 'properties of the selection, find a property id, create walls, dimension walls. Look here ' +
+                 'BEFORE inventing steps: each recipe gives the exact commands, field names, the variables ' +
+                 'that carry data between steps and the pitfalls (string values, metres, associative points).',
+    parameters: { type: 'object', properties: {
+      query: { type: 'string', description: 'The task in the user words, any language' } }, required: ['query'] } } };
+
 // The run journal is readable in every mode: knowing what was already done is a
 // read-only operation, and it is what keeps the agent from repeating itself.
 const HISTORY_TOOL = {
@@ -1600,26 +1612,13 @@ async function validateParams(command, params) {
   const schema = entry.inputSchema;
   const p = (params && typeof params === 'object') ? params : {};
 
-  if (schema.additionalProperties === false && schema.properties) {
-    const allowed = Object.keys(schema.properties);
-    const extra = Object.keys(p).filter(k => !allowed.includes(k));
-    if (extra.length) {
-      return 'unknown parameter(s): ' + extra.join(', ') + '. Allowed: ' + allowed.join(', ');
-    }
-  }
-
-  const missing = (schema.required || []).filter(k => p[k] === undefined);
-  if (missing.length) return 'missing required parameter(s): ' + missing.join(', ');
+  // Keys, required fields and enum literals; then the types, down to the items.
+  const keyProblems = schemaKeyProblems(schema, p);
+  if (keyProblems.length) return keyProblems[0];
 
   for (const [key, val] of Object.entries(p)) {
     const prop = (schema.properties || {})[key];
     if (!prop) continue;
-    const variants = [prop].concat(prop.anyOf || prop.oneOf || []);
-    const enums = variants.map(v => v && v.enum).filter(Boolean);
-    if (enums.length && !enums.some(list => list.includes(val))) {
-      return 'invalid value for "' + key + '": ' + JSON.stringify(val) +
-             '. Allowed: ' + enums[0].slice(0, 12).join(', ');
-    }
     const shape = checkValueShape(key, val, prop, 0);
     if (shape) return shape;
   }
@@ -1865,6 +1864,55 @@ async function historyFind(args) {
   try { found = JSON.parse(raw).returned || 0; } catch (e) {}
   toolLine('history_find · ' + (payload.command || payload.query || 'recent') + ' · ' + found);
   return raw;
+}
+
+// --- recipes: curated command chains ---------------------------------------
+// tools/recipes.json ships as catalog/recipes.json: verified steps for common
+// jobs, with exact field names and the pitfalls. The model asks for one instead
+// of inventing a chain of commands.
+let RECIPES = null;
+
+async function ensureRecipes() {
+  if (RECIPES) return RECIPES;
+  let raw = '';
+  try { raw = await NordLab.catalogRecipes(); } catch (e) { raw = ''; }
+  try { RECIPES = raw ? JSON.parse(raw) : {}; } catch (e) { RECIPES = {}; }
+  if (!Array.isArray(RECIPES.recipes)) RECIPES.recipes = [];
+  return RECIPES;
+}
+
+async function recipeFind(args) {
+  const data = await ensureRecipes();
+  const query = String((args && args.query) || '').trim();
+  if (!data.recipes.length) return JSON.stringify({ error: 'no recipes shipped (catalog/recipes.json is missing)' });
+
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
+  const localized = (recipe) => ({
+    id: recipe.id,
+    title: (recipe.title && (recipe.title[LANG] || recipe.title.en)) || recipe.id,
+    when: (recipe.when && (recipe.when[LANG] || recipe.when.en)) || '',
+    steps: recipe.steps || [],
+    notes: (recipe.notes && (recipe.notes[LANG] || recipe.notes.en)) || [],
+  });
+
+  if (!words.length) {
+    return JSON.stringify({ recipes: data.recipes.map(localized) });
+  }
+
+  const scored = data.recipes.map((recipe) => {
+    const text = JSON.stringify(recipe).toLowerCase();
+    return { recipe, score: words.reduce((sum, word) => sum + (text.includes(word) ? 1 : 0), 0) };
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
+
+  if (!scored.length) {
+    return JSON.stringify({
+      query,
+      matched: 0,
+      available: data.recipes.map((recipe) => localized(recipe).id + ' — ' + localized(recipe).title),
+    });
+  }
+  toolLine('recipe_find: ' + (localized(scored[0].recipe).title || '') + ' · ' + scored.length);
+  return JSON.stringify({ query, matched: scored.length, recipes: scored.slice(0, 3).map((item) => localized(item.recipe)) });
 }
 
 // --- approval gate for destructive commands ---------------------------------
@@ -2383,7 +2431,7 @@ function startScenarioFromDialog() {
 // step stores the unwrapped addOnCommandResponse, so {{found.elements}} is the
 // elements array of GetElementsByCriteria. An unreachable path is reported, not
 // silently sent to Archicad as a literal string.
-function lookupVar(path, vars) {
+function tokensOf(path) {
   const parts = [];
   for (const chunk of String(path || '').split('.')) {
     const match = chunk.match(/^([^\[\]]*)((?:\[\d+\])*)$/);
@@ -2391,9 +2439,12 @@ function lookupVar(path, vars) {
     if (match[1]) parts.push(match[1]);
     for (const index of match[2].matchAll(/\[(\d+)\]/g)) parts.push(Number(index[1]));
   }
+  return parts;
+}
 
+function lookupVar(path, vars) {
   let current = vars;
-  for (const part of parts) {
+  for (const part of tokensOf(path)) {
     if (current === null || current === undefined) return undefined;
     current = current[part];
   }
@@ -2407,6 +2458,90 @@ function varHint(path, vars) {
   if (Array.isArray(value)) return root + ': array of ' + value.length;
   if (value && typeof value === 'object') return root + ': ' + Object.keys(value).slice(0, 10).join(', ');
   return root + ': ' + typeof value;
+}
+
+function collectPlaceholders(value, out) {
+  const found = out || [];
+  if (typeof value === 'string') {
+    for (const match of value.matchAll(/\{\{\s*([^}]+?)\s*\}\}/g)) found.push(match[1]);
+    return found;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectPlaceholders(item, found));
+    return found;
+  }
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach((item) => collectPlaceholders(item, found));
+    return found;
+  }
+  return found;
+}
+
+// Does "found.elements[0].elementId.guid" exist in the output schemas of the
+// steps before it? Unknown shapes (a param, an AI table) pass: nothing to prove.
+function checkVarPath(pathStr, schemas) {
+  const tokens = tokensOf(pathStr);
+  const root = String(tokens.shift());
+  if (!(root in (schemas || {}))) return { known: false, ok: false };
+
+  let schema = schemas[root];
+  let at = root;
+  for (const token of tokens) {
+    if (schema === null || schema === undefined) return { known: true, ok: true };
+    if (typeof token === 'number') {
+      if (schema.type !== 'array' || !schema.items) {
+        return { known: true, ok: false, at: at, available: [] };
+      }
+      schema = schema.items;
+      at += '[' + token + ']';
+      continue;
+    }
+    const props = schema.properties || {};
+    if (!props[token]) {
+      return { known: true, ok: false, at: at, available: Object.keys(props) };
+    }
+    schema = props[token];
+    at += '.' + token;
+  }
+  return { known: true, ok: true };
+}
+
+// Keys and enum literals of a step's params, checked against the input schema.
+function schemaKeyProblems(inputSchema, params) {
+  if (!inputSchema) return [];
+  const problems = [];
+  const p = (params && typeof params === 'object') ? params : {};
+
+  if (inputSchema.additionalProperties === false && inputSchema.properties) {
+    const allowed = Object.keys(inputSchema.properties);
+    const extra = Object.keys(p).filter(key => !allowed.includes(key));
+    if (extra.length) problems.push('unknown parameter(s): ' + extra.join(', ') + ' — allowed: ' + allowed.join(', '));
+  }
+
+  const missing = (inputSchema.required || []).filter(key => p[key] === undefined);
+  if (missing.length) problems.push('missing required parameter(s): ' + missing.join(', '));
+
+  for (const [key, value] of Object.entries(p)) {
+    const prop = (inputSchema.properties || {})[key];
+    if (!prop || collectPlaceholders(value, []).length) continue;
+    const variants = [prop].concat(prop.anyOf || [], prop.oneOf || []);
+    const enums = variants.map(variant => variant && variant.enum).filter(Boolean);
+    if (enums.length && !enums.some(list => list.includes(value))) {
+      problems.push('invalid value for "' + key + '": ' + JSON.stringify(value) +
+                    ' — allowed: ' + enums[0].slice(0, 12).join(', '));
+      continue;
+    }
+    // An array of literals carries the enum on its items (types: ["Window"]).
+    const itemEnum = prop.items && Array.isArray(prop.items.enum) ? prop.items.enum : null;
+    if (itemEnum && Array.isArray(value)) {
+      const bad = value.filter(item => !itemEnum.includes(item));
+      if (bad.length) {
+        problems.push('invalid value(s) for "' + key + '": ' + JSON.stringify(bad) +
+                      ' — allowed: ' + itemEnum.slice(0, 12).join(', '));
+      }
+    }
+  }
+  return problems;
 }
 
 function substitute(value, vars, missing) {
@@ -2794,8 +2929,75 @@ window.NordLabScenarioCancel = function () {
   scenarioRunToken++;
 };
 
+// Static check of a scenario before it is saved or run: every {{path}} must exist
+// in the output schema of the step that produced it, and every step's parameters
+// must pass the command's input schema. This is what turns a guess into a caught
+// error at authoring time instead of a silent no-op in Archicad.
+async function scenarioProblems(scenario) {
+  const problems = [];
+  const schemas = {};
+  for (const param of (scenario && scenario.params) || []) {
+    if (param && param.key) schemas[param.key] = null;      // a value: shape unknown
+  }
+
+  const steps = (scenario && scenario.steps) || [];
+  if (!steps.length) problems.push('the scenario has no steps');
+
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index];
+    const where = 'step ' + (index + 1) + (step && step.command ? ' (' + step.command + ')' : '');
+    if (!step || typeof step !== 'object') { problems.push(where + ': not an object'); continue; }
+
+    if (step.op === 'resolve') {
+      if (!step.as) problems.push(where + ': resolve without "as"');
+      continue;
+    }
+    if (step.op === 'ai.extractTable') {
+      schemas[step.as || 'rows'] = { type: 'array' };
+      continue;
+    }
+    if (step.op === 'csv.write') {
+      for (const path of collectPlaceholders(step.rows || [], [])) {
+        const result = checkVarPath(path, schemas);
+        if (!result.known) {
+          problems.push(where + ': unknown variable {{' + path + '}} — known: ' + Object.keys(schemas).join(', '));
+        }
+      }
+      continue;
+    }
+    if (step.op !== 'call') { problems.push(where + ': unknown op ' + JSON.stringify(step.op)); continue; }
+    if (!step.command) { problems.push(where + ': call without command'); continue; }
+
+    const entry = await commandSchema(step.command);
+    if (!entry) { problems.push(where + ': command not found in the catalog'); continue; }
+
+    for (const problem of schemaKeyProblems(entry.inputSchema, step.params || {})) {
+      problems.push(where + ': ' + problem);
+    }
+    for (const path of collectPlaceholders(step.params || {}, [])) {
+      const result = checkVarPath(path, schemas);
+      if (!result.known) {
+        problems.push(where + ': unknown variable {{' + path + '}} — known: ' + Object.keys(schemas).join(', '));
+      } else if (!result.ok) {
+        problems.push(where + ': {{' + path + '}} — no such field in ' + result.at +
+                      (result.available.length ? '; available: ' + result.available.join(', ') : ''));
+      }
+    }
+
+    if (step.as) schemas[step.as] = entry.outputSchema || null;
+  }
+  return problems;
+}
+
 async function toolScenarioWrite(args) {
   const scenario = (args && args.scenario) ? args.scenario : args;
+
+  const problems = await scenarioProblems(scenario);
+  if (problems.length) {
+    toolLine('scenario: ' + problems.length + ' problem(s)', true);
+    return JSON.stringify({ nordlabError: 'scenario not saved — ' + problems.join(' | ') });
+  }
+
   const raw = await NordLab.scenarioWrite(JSON.stringify({ scenario }));
   let result;
   try { result = JSON.parse(raw); } catch (e) { result = { ok: false, error: String(raw) }; }
@@ -2853,6 +3055,11 @@ async function toolScenarioTest(args) {
   try {
     const read = JSON.parse(await NordLab.scenarioRead(id));
     if (!read.ok) return JSON.stringify({ nordlabError: read.error || 'scenario not found' });
+
+    const problems = await scenarioProblems(read.scenario);
+    if (problems.length) {
+      return JSON.stringify({ nordlabError: 'scenario has problems — ' + problems.join(' | ') });
+    }
 
     const ctx = await collectScenarioContext(id, currentTurn, read.scenario);
     const values = Object.assign({}, ctx.values || {}, (args && args.values) || {});
@@ -2945,6 +3152,8 @@ const SYSTEM = {
           '{{found.count}}, {{found.elements[0].elementId.guid}} — dotted paths and [n] indexes work. ' +
           'Never guess a field name: open the command with tapir_schema — it returns inputSchema AND ' +
           'outputSchema — and copy the names from it; the call step stores exactly the outputSchema object. ' +
+          'If recipe_find returns a recipe for the task, reuse its steps as the skeleton and adapt the ' +
+          'parameters; do not invent a different chain. ' +
           'An unreachable placeholder aborts the run with "unknown variable". ' +
           'PROPERTY CRITERIA (GetElementsByCriteria): propertyCriteria[].value is always a STRING, and ' +
           'lengths are in internal units — metres with a dot ("1.5" is 1500 mm), areas m², angles radians. ' +
@@ -2977,6 +3186,9 @@ function systemPrompt(mode) {
     'Never guess a Tapir command: parameter names, required fields and the shape of the response are in the ' +
     'catalog — call tapir_schema before the first use of a command; it returns the input schema and the ' +
     'output schema, copy field names from them. ' +
+    'For a common job (select by a property value, read properties of the selection, create walls, ' +
+    'dimension walls) call recipe_find first and follow that recipe instead of inventing a chain; call ' +
+    'history_find before repeating a write. ' +
     'Property criteria take value as a STRING, and lengths/areas are in internal units with a dot ' +
     '("1.5" metres, "12.5" m²).\n\n' +
     'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +
@@ -3053,7 +3265,7 @@ async function send() {
                      messages: [{ role: 'system', content: systemPrompt(mode) }, ...history], stream: false };
       // Ask gets the read tools but never plan_write; Plan and Agent may write the plan.
       // File-writing tools (CSV, mkdir, trash, cloud cleanup) are for Agent only.
-      const readTools = TOOLS.concat([HISTORY_TOOL], DOC_READ_TOOLS);
+      const readTools = TOOLS.concat([HISTORY_TOOL, RECIPE_TOOL], DOC_READ_TOOLS);
       body.tools = mode === 'Ask' ? readTools
         : (mode === 'Plan' ? readTools.concat([PLAN_WRITE_TOOL])
         : (mode === 'Create' ? readTools.concat(SCENARIO_TOOLS)
@@ -3099,6 +3311,8 @@ async function send() {
             out = await toolSchema(args);
           } else if (fn === 'history_find') {
             out = await historyFind(args);
+          } else if (fn === 'recipe_find') {
+            out = await recipeFind(args);
           } else if (fn === 'plan_write') {
             // Ask and Create never build a plan: Ask answers questions, Create
             // writes a scenario package instead.

@@ -1,4 +1,4 @@
-﻿# РЎР±РѕСЂРєР° NordLabAI.apx РѕРґРЅРѕР№ РєРѕРјР°РЅРґРѕР№.
+# РЎР±РѕСЂРєР° NordLabAI.apx РѕРґРЅРѕР№ РєРѕРјР°РЅРґРѕР№.
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
 #   powershell ... -File tools\build.ps1 -Clean     (РїРµСЂРµСЃРѕР·РґР°С‚СЊ РєСЌС€ CMake)
 param(
@@ -57,6 +57,15 @@ if (Test-Path $catalog) {
     Copy-Item $catalog $dest -Recurse -Force
     $n = (Get-ChildItem (Join-Path $dest "commands") -Filter *.json -ErrorAction SilentlyContinue).Count
     Write-Host ("catalog copied: {0} command files" -f $n)
+
+    # Curated recipes live in the repo (catalog/ is generated): ship them with it.
+    $recipes = Join-Path $root "tools/recipes.json"
+    if (Test-Path $recipes) {
+        Copy-Item $recipes (Join-Path $dest "recipes.json") -Force
+        Write-Host "recipes copied"
+    } else {
+        Write-Warning "tools\recipes.json is missing - recipe_find will have nothing to answer"
+    }
 } else {
     Write-Warning "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.0.0"
 }

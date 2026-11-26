@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "note": "Curated, verified recipes for the NordLabAI palette. A recipe names the commands to use, the exact field names and the variables that carry data between steps. The model looks them up with recipe_find instead of inventing a call chain; every step here was checked against the shipped catalog (input and output schemas) and against a live Archicad 27 project.",
+  "recipes": [
+    {
+      "id": "select-by-property",
+      "title": { "ru": "Выделить элементы по значению свойства", "en": "Select elements by a property value" },
+      "when": {
+        "ru": "Нужно выделить на плане окна шире N, стены нужной толщины, зоны с площадью больше N и т.п.",
+        "en": "Select windows wider than N, walls of a given thickness, zones larger than N, and similar tasks."
+      },
+      "steps": [
+        {
+          "op": "call",
+          "command": "GetElementsByCriteria",
+          "as": "found",
+          "params": {
+            "types": ["Window"],
+            "filters": ["OnActualFloor"],
+            "propertyCriteria": [
+              {
+                "propertyName": "General_Width",
+                "propertyGroupName": "GeneralElemProperties",
+                "operator": "greaterThan",
+                "value": "1.5"
+              }
+            ],
+            "limit": 500
+          }
+        },
+        {
+          "op": "call",
+          "command": "ChangeSelectionOfElements",
+          "params": { "addElementsToSelection": "{{found.elements}}" }
+        },
+        { "op": "call", "command": "RedrawCurrentDatabase", "params": {} }
+      ],
+      "notes": {
+        "ru": [
+          "propertyCriteria[].value — ВСЕГДА строка; длины в метрах с точкой: 1.5 это 1500 мм, площади в м², углы в радианах.",
+          "Ответ GetElementsByCriteria: {count, elements:[{elementId:{guid}}]} — ровно то, что принимает ChangeSelectionOfElements.",
+          "filters: [\"OnActualFloor\"] ограничивает текущим этажом; уберите, если нужны все этажи.",
+          "Выделение не изменяет модель и не создаёт шаг отмены."
+        ],
+        "en": [
+          "propertyCriteria[].value is ALWAYS a string; lengths are metres with a dot: 1.5 is 1500 mm, areas m², angles radians.",
+          "GetElementsByCriteria returns {count, elements:[{elementId:{guid}}]} — exactly what ChangeSelectionOfElements takes.",
+          "filters: [\"OnActualFloor\"] limits the query to the current story; drop it for all stories.",
+          "Selection does not change the model and creates no undo step."
+        ]
+      }
+    },
+    {
+      "id": "find-property-id",
+      "title": { "ru": "Найти идентификатор свойства по имени", "en": "Find a property id by name" },
+      "when": {
+        "ru": "Перед чтением или записью значения свойства: команды принимают propertyId.guid, а не имя.",
+        "en": "Before reading or writing a property value: the commands take propertyId.guid, not a name."
+      },
+      "steps": [
+        {
+          "op": "call",
+          "command": "SearchProperties",
+          "as": "props",
+          "params": { "query": "Width", "limit": 20 }
+        }
+      ],
+      "notes": {
+        "ru": [
+          "Ответ: {properties:[{propertyId:{guid}, propertyName, propertyGroupName, propertyValueType, ...}]}.",
+          "Готовый путь к идентификатору: {{props.properties[0].propertyId.guid}}.",
+          "Имя свойства в русском Archicad локализовано — ищите по слову из интерфейса (\"Ширина\") или по стабильному General_Width."
+        ],
+        "en": [
+          "Response: {properties:[{propertyId:{guid}, propertyName, propertyGroupName, propertyValueType, ...}]}.",
+          "Ready path to the id: {{props.properties[0].propertyId.guid}}.",
+          "Property names are localized in Archicad — search the GUI word (\"Ширина\") or the stable General_Width."
+        ]
+      }
+    },
+    {
+      "id": "read-properties-of-selection",
+      "title": { "ru": "Прочитать свойства выделенного", "en": "Read properties of the selection" },
+      "when": {
+        "ru": "Показать ширину/высоту/площадь выделенных элементов или собрать таблицу для CSV.",
+        "en": "Show width/height/area of the selected elements, or collect a table for CSV."
+      },
+      "steps": [
+        { "op": "call", "command": "GetSelectedElements", "as": "selected", "params": {} },
+        { "op": "call", "command": "SearchProperties", "as": "props", "params": { "query": "Width", "limit": 20 } },
+        {
+          "op": "call",
+          "command": "GetPropertyValuesOfElements",
+          "as": "values",
+          "params": {
+            "elements": "{{selected.elements}}",
+            "properties": [{ "propertyId": { "guid": "{{props.properties[0].propertyId.guid}}" } }],
+            "useSIUnits": true
+          }
+        }
+      ],
+      "notes": {
+        "ru": [
+          "GetSelectedElements возвращает {elements:[{elementId:{guid}}]}.",
+          "useSIUnits: true даёт числа в метрах/м² без локали и лишних нулей.",
+          "Ответ: {propertyValuesForElements:[{propertyValues:[{propertyValue,...}]}]}."
+        ],
+        "en": [
+          "GetSelectedElements returns {elements:[{elementId:{guid}}]}.",
+          "useSIUnits: true returns locale-independent metres/m² numbers.",
+          "Response: {propertyValuesForElements:[{propertyValues:[{propertyValue,...}]}]}."
+        ]
+      }
+    },
+    {
+      "id": "create-walls",
+      "title": { "ru": "Создать стены по координатам", "en": "Create walls from coordinates" },
+      "when": {
+        "ru": "Нарисовать стены по точкам из таблицы, картинки или расчёта.",
+        "en": "Draw walls from points taken from a table, a sketch or a calculation."
+      },
+      "steps": [
+        {
+          "op": "call",
+          "command": "CreateWalls",
+          "as": "walls",
+          "params": {
+            "wallsData": [
+              {
+                "begCoordinate": { "x": 0, "y": 0 },
+                "endCoordinate": { "x": 5, "y": 0 },
+                "height": 3,
+                "thickness": 0.15
+              }
+            ]
+          }
+        }
+      ],
+      "notes": {
+        "ru": [
+          "Обязательны только begCoordinate и endCoordinate; height и thickness можно опустить или взять из favoriteName.",
+          "Координаты в метрах. Ответ: {elements:[{elementId:{guid}}]}.",
+          "Для пакетного создания передайте несколько объектов в wallsData — это один шаг отмены."
+        ],
+        "en": [
+          "Only begCoordinate and endCoordinate are required; height and thickness may come from favoriteName.",
+          "Coordinates are metres. Response: {elements:[{elementId:{guid}}]}.",
+          "Batch creation puts several objects in wallsData — one undo step."
+        ]
+      }
+    },
+    {
+      "id": "dimension-wall-lengths",
+      "title": { "ru": "Поставить размеры по осям стен", "en": "Dimension wall lengths" },
+      "when": {
+        "ru": "Нужна ассоциативная цепочка размеров по выделенным стенам.",
+        "en": "An associative dimension chain along the selected walls is needed."
+      },
+      "steps": [
+        { "op": "call", "command": "GetSelectedElements", "as": "selected", "params": {} },
+        {
+          "op": "call",
+          "command": "CreateAssociativeDimensions",
+          "params": {
+            "dimensionsData": [
+              {
+                "appearance": "Linear",
+                "referencePoint": { "x": 0, "y": 0 },
+                "direction": { "x": 1, "y": 0 },
+                "witnessPoints": [
+                  { "elementId": { "guid": "{{selected.elements[0].elementId.guid}}" }, "inIndex": 1 },
+                  { "elementId": { "guid": "{{selected.elements[0].elementId.guid}}" }, "inIndex": 2 }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "notes": {
+        "ru": [
+          "inIndex 1 и 2 — концы опорной линии стены; так точки остаются ассоциативными.",
+          "Боковые грани стен через API к размеру не привязать: точка станет статической.",
+          "referencePoint — точка на размерной линии (задайте её ниже стен), direction — направление цепочки.",
+          "Толщины отдельно: CreateWallThicknessDimensions (dimensionsData) или статические точки по граням."
+        ],
+        "en": [
+          "inIndex 1 and 2 are the ends of the wall reference line; such points stay associative.",
+          "Wall side faces cannot be attached through the API: the point silently becomes static.",
+          "referencePoint is a point on the dimension line (place it below the walls), direction is the chain axis.",
+          "Thicknesses are separate: CreateWallThicknessDimensions (dimensionsData) or static points on the faces."
+        ]
+      }
+    }
+  ]
+}

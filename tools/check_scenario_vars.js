@@ -23,7 +23,8 @@ if (from < 0 || to < 0 || to < from) {
 const body = source.slice(from, to);
 
 const api = new Function(body + `
-  return { lookupVar, varHint, substitute, checkValueShape };`
+  return { lookupVar, varHint, substitute, checkValueShape,
+           collectPlaceholders, checkVarPath, schemaKeyProblems, tokensOf };`
 )();
 
 const cases = [];
@@ -96,6 +97,57 @@ check('a string array passes',
 check('a string where an array is expected',
   api.checkValueShape('params', { types: 'Window' }, criteriaSchema, 0),
   'wrong type at params.types: expected array, got string "Window"');
+
+// --- static path check against output schemas --------------------------------
+const foundSchema = {
+  type: 'object',
+  properties: {
+    count: { type: 'integer' },
+    elements: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { elementId: { type: 'object', properties: { guid: { type: 'string' } } } },
+      },
+    },
+  },
+};
+const schemas = { found: foundSchema, minWidth: null };
+
+check('path into a response', api.checkVarPath('found.elements[0].elementId.guid', schemas), { known: true, ok: true });
+check('path to a scalar field', api.checkVarPath('found.count', schemas), { known: true, ok: true });
+check('unknown root', api.checkVarPath('nope.elements', schemas), { known: false, ok: false });
+check('wrong field name',
+  api.checkVarPath('found.result', schemas),
+  { known: true, ok: false, at: 'found', available: ['count', 'elements'] });
+check('index into a non-array',
+  api.checkVarPath('found[0]', schemas),
+  { known: true, ok: false, at: 'found', available: [] });
+check('a param has no known shape', api.checkVarPath('minWidth', schemas), { known: true, ok: true });
+
+check('placeholders are collected deeply',
+  api.collectPlaceholders({ a: '{{x}}', b: ['{{y.z}}', { c: 'no placeholder' }] }, []),
+  ['x', 'y.z']);
+
+// --- key / enum check --------------------------------------------------------
+const inputSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    types: { type: 'array', items: { type: 'string', enum: ['Window', 'Door'] } },
+    limit: { type: 'integer' },
+  },
+  required: ['types'],
+};
+
+check('unknown parameter', api.schemaKeyProblems(inputSchema, { types: ['Window'], nope: 1 }),
+  ['unknown parameter(s): nope — allowed: types, limit']);
+check('missing required', api.schemaKeyProblems(inputSchema, { limit: 5 }),
+  ['missing required parameter(s): types']);
+check('bad enum literal', api.schemaKeyProblems(inputSchema, { types: ['Tree'] }),
+  ['invalid value(s) for "types": ["Tree"] — allowed: Window, Door']);
+check('placeholder is not checked against the enum',
+  api.schemaKeyProblems(inputSchema, { types: '{{openingType}}' }), []);
 
 // --- report -----------------------------------------------------------------
 let failed = 0;
