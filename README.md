@@ -142,6 +142,13 @@ JS-мост (проверка в правом верхнем углу каждо
 set (AC_API_DEVKIT_DIR "C:/Program Files/Graphisoft/API Development Kit 27.6003" CACHE PATH "")
 ```
 
+
+## Установка
+
+Готовый установщик: `installer\out\NordLabAI-1.0.0.msi` (собирается
+`tools\build-installer.ps1`). Запуск от имени администратора; мастер ставит файлы в
+`C:\Program Files\NordLabAI\` и регистрирует плагин в каждой найденной версии Archicad 27–30.
+Нужны Archicad, Tapir 2.0.0 и ключ модели. Заметки о выпуске — `docs/release-notes-1.0.0.md`.
 ## Документация состояния
 
 - `PROJECT_STATE.md` — состояние плагина: сборка 27–30, палитры, сценарии, известные проблемы.
