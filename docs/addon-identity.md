@@ -1,77 +1,60 @@
 # Идентификаторы аддона NordLabAI
 
-Зафиксировано: 2026-11-18.
+Пара **(Developer ID, MDID)** — глобально уникальный идентификатор аддона в Archicad. Developer ID
+принадлежит разработчику, MDID — конкретному аддону.
 
-| Поле | Значение | Диапазон |
-|---|---|---|
-| Название аддона | `NordLabAI` | — |
-| Developer ID | `947022919` | uint32 |
-| MDID (local ID) | `3866840139` | uint32 |
+Конкретные числа **не документируются здесь намеренно**: они записаны ровно в двух местах и должны
+совпадать один-в-один.
 
-Пара (**Developer ID**, **MDID**) — это глобально уникальный идентификатор аддона в Archicad.
-Developer ID принадлежит разработчику, MDID — конкретному аддону.
+| Где | Что содержит |
+|---|---|
+| `RFIX/NordLabAIFix.grc` | ресурс `'MDID' 32500` — то, что читает Archicad |
+| `Src/NordLabIdentity.h` | `NORDLABAI_DEVELOPER_ID`, `NORDLABAI_MDID` — то, что использует код |
 
-## Куда это прописывается
+## Как это выглядит
 
-### 1. Ресурс аддона — `RFIX/NordLabAIFix.grc`
-
-Именно здесь Archicad читает идентификатор (ресурс `'MDID'` с ID `32500`):
+Ресурс (`RFIX/NordLabAIFix.grc`):
 
 ```
-/* *****************************************************************************
-// Non-localizable resource description
-// ****************************************************************************/
-
 'MDID' 32500 "Add-On Identifier" {
-	947022919
-	3866840139
+	<developer id>
+	<local id>
 }
 ```
 
-Для сравнения, как это выглядит у примеров Graphisoft (`Examples/Browser_Control/RFIX/Browser_ControlFix.grc`):
+Заголовок для кода (`Src/NordLabIdentity.h`):
+
+```cpp
+#define NORDLABAI_NAME          "NordLabAI"
+#define NORDLABAI_DEVELOPER_ID  <developer id>u
+#define NORDLABAI_MDID          <local id>u
+```
+
+Для сравнения, у примеров Graphisoft идентификаторы берутся из `MDIDs_Public.h`:
 
 ```
 #include "MDIDs_APICD.h"
 
 'MDID' 32500 "Add-On Identifier" {
-	MDID_APICD                 // 1193553710 — Developer ID Graphisoft
-	MDID_APICD_BrowserControl  // 602         — MDID примера
+	MDID_APICD                 // Graphisoft
+	MDID_APICD_BrowserControl  // конкретный пример
 }
 ```
 
-### 2. Заголовок для кода — `Src/NordLabIdentity.h`
-
-```cpp
-#pragma once
-
-#define NORDLABAI_NAME          "NordLabAI"
-#define NORDLABAI_DEVELOPER_ID  947022919u
-#define NORDLABAI_MDID          3866840139u
-```
-
-Нужен там, где API требует пару идентификаторов: `ACAPI_AddOnObject_*` (хранение данных в проекте),
-`ACAPI_ModulData_*`, регистрация help-локации (`DG::RegisterAdditionalHelpLocation`),
-установка HTTP-обработчиков (`ACAPI_AddOnCommand` / HTTP handlers), логирование.
-
-### 3. Имя выходного файла — `CMakeLists.txt`
-
-```cmake
-set (AC_ADDON_NAME "NordLabAI" CACHE STRING "Add-On name.")
-```
-
-Даёт на выходе `NordLabAI.apx`.
+Пара нужна там, где API требует идентификатор аддона: `ACAPI_AddOnObject_*` (данные в проекте),
+`ACAPI_ModulData_*`, регистрация help-локации, HTTP-обработчики, логирование.
 
 ## Правила, чтобы не сломать
 
-- **Не менять эти числа** после первой публикации: по паре ID Archicad узнаёт аддон, привязывает к нему
-  сохранённые данные проекта (`AddOnObject`/`ModulData`) и настройки. Смена ID = «новый» аддон для AC.
+- **Не менять числа** после первой публикации: по паре ID Archicad узнаёт аддон и привязывает к нему
+  сохранённые данные проекта. Смена ID = «новый» аддон для Archicad.
 - **Не занимать чужие ID**: диапазон `MDIDs_Public.h` в DevKit (`MDID_GS1`, `MDID_GS2`, `MDID_APICD`,
-  `MDID_GSDEV` и их производные) принадлежит Graphisoft.
-- Для новых аддонов того же разработчика брать новый MDID, Developer ID оставлять тем же.
+  `MDID_GSDEV` и производные) принадлежит Graphisoft.
+- Для нового аддона того же разработчика берётся новый MDID, Developer ID остаётся прежним.
+- Значения не дублируются в README, на сайте и в публичных заметках — только в этих двух файлах.
 
 ## Чек-лист при сборке
 
-- [ ] `RFIX/NordLabAIFix.grc` содержит `'MDID' 32500` с парой `947022919 / 3866840139`
+- [ ] `RFIX/NordLabAIFix.grc` содержит `'MDID' 32500` с парой из `Src/NordLabIdentity.h`
 - [ ] `AC_ADDON_NAME = NordLabAI` → файл `NordLabAI.apx`
-- [ ] `Src/NordLabIdentity.h` совпадает с ресурсом (числа один-в-один)
 - [ ] После установки: Options → Add-On Manager показывает `NordLabAI` без ошибок
