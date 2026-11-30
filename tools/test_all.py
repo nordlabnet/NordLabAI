@@ -61,15 +61,29 @@ def check_artifact():
         size = os.path.getsize(apx)
         check("build: plugin size is sane", size > 900_000, f"{size:,} bytes")
 
-    for name in ("index.json", "labels.json", "recipes.json", "unsafe_commands.json", "glossary.json"):
+    for name in ("index.json", "labels.json", "recipes.json", "unsafe_commands.json", "glossary.json",
+                 "meta.json"):
         path = os.path.join(PLUGIN_CATALOG, name)
         check(f"catalog shipped: {name}", os.path.exists(path))
         if os.path.exists(path):
             try:
+                with open(path, "rb") as handle:
+                    raw = handle.read()
+                check(f"catalog parses: {name}", not raw.startswith(b"\xef\xbb\xbf"), "file starts with a BOM")
                 read_json(path)
                 check(f"catalog parses: {name}", True)
             except ValueError as error:
                 check(f"catalog parses: {name}", False, str(error))
+
+    # The catalog is derived from Tapir's MIT-licensed commands.json: the notice
+    # must travel with the data, and the licence files must ship next to the apx.
+    meta_path = os.path.join(PLUGIN_CATALOG, "meta.json")
+    if os.path.exists(meta_path):
+        meta = read_json(meta_path)
+        check("catalog: source and MIT notice", meta.get("license") == "MIT" and bool(meta.get("source")),
+              f"license={meta.get('license')!r}")
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        check(f"licences: plugins/{name}", os.path.exists(os.path.join(ROOT, "plugins", name)))
 
 
 def check_labels():
@@ -127,7 +141,7 @@ def check_js_syntax():
         check("js: node available", False, "set NODE")
         return
 
-    for page in ("app.html", "scenario.html"):
+    for page in ("app.html", "scenario.html", "commands.html"):
         path = os.path.join(ROOT, "RFIX", page)
         with open(path, encoding="utf-8") as handle:
             html = handle.read()

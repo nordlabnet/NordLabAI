@@ -104,8 +104,8 @@ NordLabAI/
       скрыт (привязка к диалогу + очистка); меню и заголовки палитр следуют языку Archicad
       (RUS/DE/ES, иначе EN); скриншот `docs/app-preview.png`
 - [ ] M4b: сохранение сессии как рецепта + реестр команд и кнопки
-- [ ] M4c: поиск в интернете для режима «План»
-- [ ] M3: реестр команд, сетка кнопок, запуск, лог, dry-run
+- [x] M4c: поиск в интернете для режима «План» — `web_search` входит в набор инструментов «Плана»
+- [x] M3: реестр команд, сетка кнопок, запуск, лог, dry-run — палитра «Команды»: 789 команд из каталога, поиск, группы, форма из inputSchema, dryRun, журнал
 - [ ] Инсталлятор
 
 ## Сборка
@@ -141,3 +141,11 @@ JS-мост (проверка в правом верхнем углу каждо
 ```cmake
 set (AC_API_DEVKIT_DIR "C:/Program Files/Graphisoft/API Development Kit 27.6003" CACHE PATH "")
 ```
+
+## Лицензия
+
+NordLabAI распространяется по лицензии **MIT** — см. `LICENSE`. Сторонние компоненты и их
+уведомления перечислены в `THIRD_PARTY_NOTICES.md`: Tapir Additional JSON Commands Add-On
+(MIT, Enzyme APD — оттуда же каталог команд), RapidJSON (MIT, Tencent) и отдельные условия
+Archicad API Development Kit от Graphisoft. При сборке `LICENSE` и `THIRD_PARTY_NOTICES.md`
+копируются рядом с `.apx` в `plugins/`.

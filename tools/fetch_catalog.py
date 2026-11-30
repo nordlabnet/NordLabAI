@@ -121,6 +121,11 @@ def main():
         "archicadVersions": doc.get("archicadVersions"),
         "howToCall": doc.get("howToCall"),
         "commandCount": written,
+        # The catalog is a derived copy of Tapir's docs/commands.json, which is
+        # MIT licensed; keep the notice with the data we redistribute.
+        "source": "https://github.com/%s (docs/commands.json, tag %s)" % (REPO, args.tag),
+        "license": "MIT",
+        "copyright": "Copyright (c) 2024 Enzyme APD",
     }
     with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)

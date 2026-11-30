@@ -84,6 +84,17 @@ if (Test-Path $catalog) {
     Write-Warning "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.0.0"
 }
 
+# Licences travel with the binary: MIT (NordLabAI), Tapir and RapidJSON notices.
+$notice = Join-Path $root "THIRD_PARTY_NOTICES.md"
+if (Test-Path $notice) {
+    Copy-Item $notice (Join-Path $root "plugins/THIRD_PARTY_NOTICES.md") -Force
+    Write-Host "licence notices copied"
+}
+$license = Join-Path $root "LICENSE"
+if (Test-Path $license) {
+    Copy-Item $license (Join-Path $root "plugins/LICENSE") -Force
+}
+
 $size = (Get-Item $apx).Length
 Write-Host ""
 Write-Host ("OK  {0}  ({1:N0} bytes)" -f $apx, $size) -ForegroundColor Green
