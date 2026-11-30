@@ -1,17 +1,20 @@
-# Build NordLabAI for several Archicad versions at once.
+﻿# Build NordLabAI for several Archicad versions at once.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build-all.ps1
 #   powershell ... -File tools\build-all.ps1 -Only 27,28
 #   powershell ... -File tools\build-all.ps1 -Clean
 #
 # Each version gets its own CMake build folder (build\ac<ver>) because the cache
-# records the API DevKit path. Artifacts land in dist\<ver>\NordLabAI-<ver>.apx;
-# tools\build-installer.ps1 packs them with the catalog into an MSI.
+# records the API DevKit path. Artifacts land in dist\<ver>\NordLabAI-<ver>.apx.
+#
+# Toolset: DevKit 27/28 require v142, DevKit 29/30 refuse it and need v143.
 param(
-    [int[]]$Only = @(27, 28, 29, 30),
+    [string[]]$Only = @("27", "28", "29", "30"),
     [switch]$Clean,
     [string]$Config = "Release"
 )
+
+$versions = $Only | ForEach-Object { $_ -split "," } | Where-Object { $_ } | ForEach-Object { [int]$_ }
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -35,25 +38,54 @@ function Find-DevKit([int]$version) {
     return $null
 }
 
+# DevKit 30.3000 ships without the resource compiler; the one from another kit
+# works because the DevKit path is passed as an argument.
+function Find-ResourceCompiler([string]$kit) {
+    $own = Join-Path $kit "Support\Tools\CompileResources.py"
+    if (Test-Path $own) { return $own }
+    $candidates = Get-ChildItem $kitRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like "API*" } |
+        ForEach-Object { Join-Path $_.FullName "Support\Tools\CompileResources.py" } |
+        Where-Object { Test-Path $_ } |
+        Sort-Object -Descending
+    return ($candidates | Select-Object -First 1)
+}
+
 $results = @()
 
-foreach ($version in $Only) {
+foreach ($version in $versions) {
     $kit = Find-DevKit $version
     if (-not $kit) {
-        Write-Warning "Archicad $version : API DevKit not found under '$kitRoot' - skipped"
+        Write-Warning "Archicad $version : API DevKit not found - skipped"
         $results += [pscustomobject]@{ Version = $version; Status = "no devkit"; Apx = ""; Bytes = 0 }
         continue
     }
 
+    $toolset = if ($version -le 28) { "v142" } else { "v143" }
     $buildDir = Join-Path $root "build\ac$version"
-    if ($Clean -and (Test-Path $buildDir)) {
-        Remove-Item $buildDir -Recurse -Force
+
+    # A cache made with another toolset cannot be reused.
+    $cache = Join-Path $buildDir "CMakeCache.txt"
+    if (Test-Path $cache) {
+        $match = Select-String -Path $cache -Pattern '^CMAKE_GENERATOR_TOOLSET:[A-Z]+=(.*)$' -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        $cachedToolset = if ($match) { $match.Matches.Groups[1].Value } else { "" }
+        if ($Clean -or ($cachedToolset -and $cachedToolset -ne $toolset)) {
+            Remove-Item $buildDir -Recurse -Force
+        }
     }
 
     Write-Host ""
-    Write-Host "=== Archicad $version : $kit" -ForegroundColor Cyan
+    Write-Host "=== Archicad $version : $kit (toolset $toolset)" -ForegroundColor Cyan
 
-    & cmake -S . -B $buildDir -G "Visual Studio 17 2022" -A x64 -T v142 "-DAC_API_DEVKIT_DIR=$kit" | Out-Null
+    $configure = @("-S", ".", "-B", $buildDir, "-G", "Visual Studio 17 2022", "-A", "x64", "-T", $toolset,
+                   "-DAC_API_DEVKIT_DIR=$kit")
+    $resourceCompiler = Find-ResourceCompiler $kit
+    if ($resourceCompiler) {
+        $configure += "-DAC_RESOURCE_COMPILER=$resourceCompiler"
+    }
+
+    & cmake @configure | Out-Null
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "Archicad $version : cmake configure failed"
         $results += [pscustomobject]@{ Version = $version; Status = "configure failed"; Apx = ""; Bytes = 0 }
@@ -62,7 +94,7 @@ foreach ($version in $Only) {
 
     & cmake --build $buildDir --config $Config | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "Archicad $version : build failed (see the output above)"
+        Write-Warning "Archicad $version : build failed (rerun the cmake --build command to see the errors)"
         $results += [pscustomobject]@{ Version = $version; Status = "build failed"; Apx = ""; Bytes = 0 }
         continue
     }

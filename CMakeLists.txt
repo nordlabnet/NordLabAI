@@ -1,7 +1,13 @@
 cmake_minimum_required (VERSION 3.16)
 
 function (SetCompilerOptions target)
-	target_compile_features (${target} PUBLIC cxx_std_17)
+	# DevKit 29/30 headers use std::chrono::year_month_day, std::source_location and
+	# concepts, so those versions need C++20; 27/28 are C++17.
+	if (ARCHICAD_VERSION GREATER_EQUAL 29)
+		target_compile_features (${target} PUBLIC cxx_std_20)
+	else ()
+		target_compile_features (${target} PUBLIC cxx_std_17)
+	endif ()
 	target_compile_options (${target} PUBLIC "$<$<CONFIG:Debug>:-DDEBUG>")
 	if (WIN32)
 		target_compile_options (${target} PUBLIC /W3 /wd4996 /wd4828 /Zc:wchar_t- /utf-8)
@@ -125,13 +131,21 @@ add_custom_target (
 get_filename_component (AddOnSourcesFolderAbsolute "${CMAKE_CURRENT_LIST_DIR}/${AddOnSourcesFolder}" ABSOLUTE)
 get_filename_component (AddOnResourcesFolderAbsolute "${CMAKE_CURRENT_LIST_DIR}/${AddOnResourcesFolder}" ABSOLUTE)
 get_filename_component (APIDevKitToolsFolderAbsolute "${AC_API_DEVKIT_DIR}/Support/Tools" ABSOLUTE)
+
+# Some DevKits (30.3000) ship without CompileResources.py; the script from another
+# kit works because it receives the DevKit path as an argument.
+set (AC_RESOURCE_COMPILER "${APIDevKitToolsFolderAbsolute}/CompileResources.py" CACHE FILEPATH
+	"Resource compiler script from the API DevKit.")
+if (NOT EXISTS "${AC_RESOURCE_COMPILER}")
+	message (FATAL_ERROR "CompileResources.py not found: ${AC_RESOURCE_COMPILER} (pass -DAC_RESOURCE_COMPILER=...)")
+endif ()
 if (WIN32)
 	add_custom_command (
 		OUTPUT "${ResourceObjectsDir}/AddOnResources.stamp"
 		DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles}
 		COMMENT "Compiling resources..."
 		COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
-		COMMAND python "${APIDevKitToolsFolderAbsolute}/CompileResources.py" "${AC_ADDON_LANGUAGE}" "${AC_API_DEVKIT_DIR}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${AC_ADDON_NAME}.res"
+		COMMAND python "${AC_RESOURCE_COMPILER}" "${AC_ADDON_LANGUAGE}" "${AC_API_DEVKIT_DIR}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${ResourceObjectsDir}/${AC_ADDON_NAME}.res"
 		COMMAND ${CMAKE_COMMAND} -E touch "${ResourceObjectsDir}/AddOnResources.stamp"
 	)
 else ()
@@ -140,7 +154,7 @@ else ()
 		DEPENDS ${AddOnResourceFiles} ${AddOnImageFiles}
 		COMMENT "Compiling resources..."
 		COMMAND ${CMAKE_COMMAND} -E make_directory "${ResourceObjectsDir}"
-		COMMAND python "${APIDevKitToolsFolderAbsolute}/CompileResources.py" "${AC_ADDON_LANGUAGE}" "${AC_API_DEVKIT_DIR}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${CMAKE_BINARY_DIR}/$<CONFIG>/${AC_ADDON_NAME}.bundle/Contents/Resources"
+		COMMAND python "${AC_RESOURCE_COMPILER}" "${AC_ADDON_LANGUAGE}" "${AC_API_DEVKIT_DIR}" "${AddOnSourcesFolderAbsolute}" "${AddOnResourcesFolderAbsolute}" "${ResourceObjectsDir}" "${CMAKE_BINARY_DIR}/$<CONFIG>/${AC_ADDON_NAME}.bundle/Contents/Resources"
 		COMMAND ${CMAKE_COMMAND} -E copy "${AC_API_DEVKIT_DIR}/Support/Inc/PkgInfo" "${CMAKE_BINARY_DIR}/$<CONFIG>/${AC_ADDON_NAME}.bundle/Contents/PkgInfo"
 		COMMAND ${CMAKE_COMMAND} -E touch "${ResourceObjectsDir}/AddOnResources.stamp"
 	)
@@ -214,6 +228,12 @@ file (GLOB GSIncludeFolders
 foreach (includeFolder ${GSIncludeFolders})
 	AddGSModuleIncludeFolder (AddOn ${includeFolder})
 endforeach ()
+
+# DevKit 27 keeps the RapidJSON headers flat (RapidJSON/document.h), 30 nests them
+# (RapidJSON/rapidjson/document.h). Adding the nested folder keeps #include "document.h".
+if (EXISTS "${APIDevKitModulesDir}/RapidJSON/rapidjson/document.h")
+	target_include_directories (AddOn PUBLIC "${APIDevKitModulesDir}/RapidJSON/rapidjson")
+endif ()
 
 if (WIN32)
 	set (APIDevKitLinkLibDir "${APIDevKitModulesDir}")

@@ -76,7 +76,7 @@ static std::string	JSString (const GS::Ref<JS::Base>& param)
 {
 	GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 	if (value != nullptr && value->GetType () == JS::Value::STRING)
-		return value->GetString ().ToCStr ().Get ();
+		return NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 	return std::string ();
 }
 
@@ -87,7 +87,7 @@ static GS::UniString	ListFolderJson (const GS::UniString& requested)
 	if (requested.IsEmpty ())
 		dir = fs::path (DefaultWorkspaceFolder ());
 	else
-		dir = fs::path (requested.ToCStr ().Get ());
+		dir = fs::path (NordLabUtf8 (requested.ToCStr ().Get ()));
 
 	std::string	json = "{\"path\":\"" + JsonEscape (dir.string ()) + "\",\"entries\":[";
 	bool		first = true;
@@ -96,7 +96,7 @@ static GS::UniString	ListFolderJson (const GS::UniString& requested)
 		if (fs::exists (dir) && fs::is_directory (dir)) {
 			for (const auto& entry : fs::directory_iterator (dir)) {
 				const bool isDir = entry.is_directory ();
-				std::string name = entry.path ().filename ().u8string ();
+				std::string name = NordLabPathUtf8 (entry.path ().filename ());
 				if (name.empty ())
 					continue;
 				if (!first)
@@ -348,7 +348,7 @@ void	NordLabPalette::RegisterBridge ()
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
 			payload = value->GetString ();
 
-		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
 		const std::string	id = nordlab::GetJsonString (raw, "id", "");
 		const std::string	json = nordlab::Base64Decode (nordlab::GetJsonString (raw, "jsonB64", ""));
 		nordlab::StartDocRead (id.empty () ? std::string ("doc") : id, json);
@@ -361,7 +361,7 @@ void	NordLabPalette::RegisterBridge ()
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
 			payload = value->GetString ();
 
-		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
 		const std::string	id = nordlab::GetJsonString (raw, "id", "");
 		const std::string	json = nordlab::Base64Decode (nordlab::GetJsonString (raw, "jsonB64", ""));
 		nordlab::StartDocOcr (id.empty () ? std::string ("ocr") : id, json);
@@ -393,7 +393,7 @@ void	NordLabPalette::RegisterBridge ()
 		std::string json;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			json = value->GetString ().ToCStr ().Get ();
+			json = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 		return new JS::Value (GS::UniString (nordlab::SaveSettings (json).c_str ()));
 	}));
 
@@ -402,7 +402,7 @@ void	NordLabPalette::RegisterBridge ()
 		std::string body;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			body = value->GetString ().ToCStr ().Get ();
+			body = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 
 		if (body.empty ())
 			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"empty request body\"}"));
@@ -439,7 +439,7 @@ void	NordLabPalette::RegisterBridge ()
 		std::string envelope;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			envelope = value->GetString ().ToCStr ().Get ();
+			envelope = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 
 		if (envelope.empty ())
 			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty tapir envelope\"}"));
@@ -497,7 +497,7 @@ void	NordLabPalette::RegisterBridge ()
 		std::string name;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			name = value->GetString ().ToCStr ().Get ();
+			name = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 		return new JS::Value (GS::UniString (nordlab::CatalogCommand (name).c_str ()));
 	}));
 
@@ -510,7 +510,7 @@ void	NordLabPalette::RegisterBridge ()
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
 			payload = value->GetString ();
 
-		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
 		const std::string	id = nordlab::GetJsonString (raw, "id", "");
 		const std::string	body = nordlab::Base64Decode (nordlab::GetJsonString (raw, "bodyB64", ""));
 		nordlab::StartChat (id.empty () ? std::string ("chat") : id, body);
@@ -523,7 +523,7 @@ void	NordLabPalette::RegisterBridge ()
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
 			payload = value->GetString ();
 
-		const std::string	raw = payload.ToCStr ().Get ();
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
 		const std::string	id = nordlab::GetJsonString (raw, "id", "");
 		const std::string	envelope = nordlab::Base64Decode (nordlab::GetJsonString (raw, "envB64", ""));
 		nordlab::StartTapir (id.empty () ? std::string ("tapir") : id, envelope);
@@ -543,7 +543,7 @@ void	NordLabPalette::RegisterBridge ()
 		std::string json;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			json = value->GetString ().ToCStr ().Get ();
+			json = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 		return new JS::Value (GS::UniString (nordlab::SavePlan (json).c_str ()));
 	}));
 

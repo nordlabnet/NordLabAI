@@ -35,7 +35,7 @@ std::string	JSString (const GS::Ref<JS::Base>& param)
 {
 	GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 	if (value != nullptr && value->GetType () == JS::Value::STRING)
-		return value->GetString ().ToCStr ().Get ();
+		return NordLabUtf8 (value->GetString ().ToCStr ().Get ());
 	return std::string ();
 }
 
@@ -50,7 +50,10 @@ GS::UniString	InjectKitCss (const GS::UniString& html, const GS::UniString& css)
 	style.Append (css);
 	style.Append ("</style>");
 
-	const GS::UniString	lower = html.ToLowerCase ();
+	// ToLowerCase() was renamed in DevKit 30; SetToLowerCase() exists in every
+	// version we build (27, 28, 29, 30), so lower a copy instead.
+	GS::UniString	lower = html;
+	lower.SetToLowerCase ();
 	const GS::UniString	head ("<head>");
 	if (lower.Contains (head)) {
 		const UIndex at = lower.FindFirst (head) + head.GetLength ();
@@ -206,7 +209,7 @@ void	NordLabScenarioPalette::LoadIntoBrowser ()
 	// here. Reloading the same HTML into the CefSharp control again and again is
 	// what crashes the browser wrapper, so load only when the page really changed:
 	// the context reaches the page through NordLabScenario.context().
-	const std::string	htmlUtf8 = html.ToCStr ().Get ();
+	const std::string	htmlUtf8 = NordLabUtf8 (html.ToCStr ().Get ());
 	const std::string	hash = std::to_string (std::hash<std::string> {} (htmlUtf8));
 	if (!loadedHash.empty () && hash == loadedHash) {
 		std::string title = GetJsonString (context, "title", owner);

@@ -5,6 +5,7 @@
 
 #include	"APIEnvir.h"
 #include	"ACAPinc.h"		// also includes APIdefs.h
+#include	"NordLabCompat.hpp"
 #include	"NordLabPalette.hpp"
 #include	"NordLabScenarioPalette.hpp"
 #include	"NordLabLocalization.hpp"
@@ -52,7 +53,7 @@ static GSErrCode __ACENV_CALL	NotificationHandler (API_NotifyEventID notifID, In
 
 API_AddonType	__ACDLL_CALL	CheckEnvironment (API_EnvirParams* envir)
 {
-	const std::string archicadLanguage = envir->serverInfo.language.ToCStr ().Get ();
+	const std::string archicadLanguage = NordLabUtf8 (envir->serverInfo.language.ToCStr ().Get ());
 	nordlab::SetArchicadLanguage (archicadLanguage);
 
 	const std::string addOnName = nordlab::AddOnName ();

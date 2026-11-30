@@ -11,6 +11,7 @@
 
 #include "APIEnvir.h"
 #include "ACAPinc.h"		// also includes APIdefs.h
+#include "NordLabCompat.hpp"
 #include "DGModule.hpp"
 #include "DGBrowser.hpp"
 
