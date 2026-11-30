@@ -9,6 +9,8 @@
 #include "NordLabLocalization.hpp"
 
 #include <string>
+#include <functional>
+#include <vector>
 
 using namespace nordlab;
 
@@ -85,6 +87,9 @@ NordLabScenarioPalette::NordLabScenarioPalette (Int32 slot_)
 	, browser (GetReference (), 1)
 {
 	Attach (*this);
+	// Deferred browser work (run/reload/close) runs from PanelIdle, and DG sends
+	// idle events only when they are enabled for the dialog.
+	EnableIdleEvent (true);
 	BeginEventProcessing ();
 	RegisterBridge ();
 }
@@ -196,7 +201,23 @@ void	NordLabScenarioPalette::LoadIntoBrowser ()
 		html = GS::UniString ("<html><body style=\"font-family:Segoe UI\">Scenario page is not available.</body></html>");
 
 	html = InjectKitCss (html, LoadHtmlFromResource (kScenarioUiCssResId));
+
+	// The chat page calls scenario_preview after every edit, and each call lands
+	// here. Reloading the same HTML into the CefSharp control again and again is
+	// what crashes the browser wrapper, so load only when the page really changed:
+	// the context reaches the page through NordLabScenario.context().
+	const std::string	htmlUtf8 = html.ToCStr ().Get ();
+	const std::string	hash = std::to_string (std::hash<std::string> {} (htmlUtf8));
+	if (!loadedHash.empty () && hash == loadedHash) {
+		std::string title = GetJsonString (context, "title", owner);
+		if (title.empty ())
+			title = PaletteTitle (3);
+		SetTitle (GS::UniString (title.c_str (), CC_UTF8));
+		return;
+	}
+
 	browser.LoadHTML (html);
+	loadedHash = hash;
 
 	std::string title = GetJsonString (context, "title", owner);
 	if (title.empty ())
@@ -231,31 +252,32 @@ void	NordLabScenarioPalette::RegisterBridge ()
 	js->AddItem (new JS::Function ("dryRun", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		if (instances[slot] == nullptr)
 			return new JS::Value (GS::UniString ("{\"started\":false}"));
-		return new JS::Value (GS::UniString (instances[slot]->RequestRun (true).c_str ()));
+		instances[slot]->pending.push_back ("dry");
+		return new JS::Value (GS::UniString ("{\"started\":true}"));
 	}));
 
 	js->AddItem (new JS::Function ("run", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		if (instances[slot] == nullptr)
 			return new JS::Value (GS::UniString ("{\"started\":false}"));
-		return new JS::Value (GS::UniString (instances[slot]->RequestRun (false).c_str ()));
+		instances[slot]->pending.push_back ("run");
+		return new JS::Value (GS::UniString ("{\"started\":true}"));
 	}));
 
 	js->AddItem (new JS::Function ("cancel", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
-		if (NordLabPalette::HasInstance (NordLabPalette::Application))
-			NordLabPalette::GetInstance (NordLabPalette::Application).ExecuteScript (
-				GS::UniString ("window.NordLabScenarioCancel && window.NordLabScenarioCancel ()"));
+		if (instances[slot] != nullptr)
+			instances[slot]->pending.push_back ("cancel");
 		return new JS::Value (GS::UniString ("ok"));
 	}));
 
 	js->AddItem (new JS::Function ("close", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		if (instances[slot] != nullptr)
-			instances[slot]->Hide ();
+			instances[slot]->pending.push_back ("hide");
 		return new JS::Value (GS::UniString ("ok"));
 	}));
 
 	js->AddItem (new JS::Function ("reload", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		if (instances[slot] != nullptr)
-			instances[slot]->LoadIntoBrowser ();
+			instances[slot]->pending.push_back ("reload");
 		return new JS::Value (GS::UniString ("ok"));
 	}));
 
@@ -290,9 +312,32 @@ std::string	NordLabScenarioPalette::Submit (const std::string& valuesJson)
 
 std::string	NordLabScenarioPalette::RequestRun (bool dryRun)
 {
+	// Running starts from the panel idle, not from inside the JS binding: calling
+	// into another browser (or reloading this one) while CefSharp is executing a
+	// callback re-enters its window procedure and used to crash Archicad.
+	pending.push_back (dryRun ? "dry" : "run");
+	return "{\"started\":true}";
+}
+
+void	NordLabScenarioPalette::DoRequestRun (bool dryRun)
+{
+	// The scenario runs inside the chat page, so the Application palette must be
+	// open. Open it ourselves when it is not, then retry from the next idle: the
+	// page needs a moment to load and define window.NordLabScenarioRun.
 	if (!NordLabPalette::HasInstance (NordLabPalette::Application)) {
-		events.push_back ("{\"type\":\"error\",\"text\":\"Open the Application palette to run a scenario.\"}");
-		return "{\"started\":false,\"error\":\"chat page is not available\"}";
+		NordLabPalette::CreateInstance (NordLabPalette::Application);
+		NordLabPalette::ShowKind (NordLabPalette::Application);
+	}
+
+	if (!NordLabPalette::HasInstance (NordLabPalette::Application)) {
+		events.push_back ("{\"type\":\"error\",\"text\":\"Cannot open the chat palette; open it from the menu and try again.\"}");
+		return;
+	}
+
+	if (runRetries++ > 60) {
+		runRetries = 0;
+		events.push_back ("{\"type\":\"error\",\"text\":\"The chat page did not load; open the Application palette by hand and try again.\"}");
+		return;
 	}
 
 	const std::string valuesJson = (values.empty () || values[0] != '{') ? std::string ("{}") : values;
@@ -303,11 +348,45 @@ std::string	NordLabScenarioPalette::RequestRun (bool dryRun)
 	const GS::UniString js = GS::UniString ("window.NordLabScenarioRun && window.NordLabScenarioRun (")
 							 + GS::UniString (request.c_str ()) + GS::UniString (")");
 	if (!NordLabPalette::GetInstance (NordLabPalette::Application).ExecuteScript (js)) {
-		events.push_back ("{\"type\":\"error\",\"text\":\"The chat page is not ready; open the Application palette and try again.\"}");
-		return "{\"started\":false,\"error\":\"chat page is not ready\"}";
+		pending.push_back (dryRun ? "dry" : "run");
+		return;
 	}
 
-	return "{\"started\":true}";
+	runRetries = 0;
+}
+
+void	NordLabScenarioPalette::DoCancel ()
+{
+	if (NordLabPalette::HasInstance (NordLabPalette::Application))
+		NordLabPalette::GetInstance (NordLabPalette::Application).ExecuteScript (
+			GS::UniString ("window.NordLabScenarioCancel && window.NordLabScenarioCancel ()"));
+}
+
+void	NordLabScenarioPalette::ProcessPending ()
+{
+	if (pending.empty ())
+		return;
+
+	std::vector<std::string> actions;
+	actions.swap (pending);
+
+	for (const std::string& action : actions) {
+		if (action == "reload")
+			LoadIntoBrowser ();
+		else if (action == "hide")
+			Hide ();
+		else if (action == "run")
+			DoRequestRun (false);
+		else if (action == "dry")
+			DoRequestRun (true);
+		else if (action == "cancel")
+			DoCancel ();
+	}
+}
+
+void	NordLabScenarioPalette::PanelIdle (const DG::PanelIdleEvent&)
+{
+	ProcessPending ();
 }
 
 std::string	NordLabScenarioPalette::Poll ()

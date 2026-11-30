@@ -1923,6 +1923,46 @@ const WRITE_STEP_RE = /^(Delete|Create|Modify|Set|Move|Rotate|Copy|Mirror|Elevat
 // no undo step, so the "Ctrl+Z N times" hint must not count them.
 const NO_UNDO_RE = /^(ChangeSelectionOfElements|DeselectAll|RedrawCurrentDatabase|RebuildView|RebuildCurrentDatabase|Zoom|FitInWindow|ShowElementsIn3D|SetZoom|ResetZoom|ChangeTextContent$)/i;
 
+// Commands that crash or hang Archicad 27. Source of truth:
+// tools/unsafe_commands.json → catalog/unsafe_commands.json (NordLab.catalogUnsafe).
+// Fallback keeps the block working if the catalog file is missing next to the .apx.
+const FALLBACK_UNSAFE_TAPIR = {
+  RedrawCurrentDatabase:
+    'blocked: do not call RedrawCurrentDatabase — the plan repaints itself after selection.',
+  RebuildCurrentDatabase:
+    'blocked: do not call RebuildCurrentDatabase from chat or scenarios.',
+  HighlightElements:
+    'blocked: do not invent HighlightElements for a table/find task; use ChangeSelectionOfElements only if the user asked to select.',
+  FitInWindow:
+    'blocked: do not invent FitInWindow for a table/find task; only if the user asked to zoom.',
+  ZoomToElements:
+    'blocked: do not invent ZoomToElements for a table/find task; only if the user asked to zoom.',
+  QuitArchicad:
+    'blocked: QuitArchicad is not allowed from NordLabAI chat or scenarios.'
+};
+let UNSAFE_TAPIR = Object.assign({}, FALLBACK_UNSAFE_TAPIR);
+
+async function loadUnsafeTapir() {
+  if (!window.NordLab || typeof NordLab.catalogUnsafe !== 'function') return;
+  try {
+    const raw = await NordLab.catalogUnsafe();
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const map = {};
+    for (const entry of (data.commands || [])) {
+      if (!entry || !entry.name) continue;
+      map[entry.name] = 'blocked: ' + (entry.reason || entry.name);
+    }
+    if (Object.keys(map).length) UNSAFE_TAPIR = map;
+  } catch (e) { /* keep fallback */ }
+}
+
+function unsafeTapirReason(command) {
+  return UNSAFE_TAPIR[String(command || '')] || null;
+}
+
+const SELECTION_ADD_LIMIT = 200;
+
 function summarizeDryRun(text) {
   try {
     const d = JSON.parse(text);
@@ -2722,6 +2762,8 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
     await say('undo: ' + writeSteps + ' step(s) — Ctrl+Z that many times to revert the run', 'log');
   }
 
+  let sawDeselectAll = false;
+
   for (const step of (scenario.steps || [])) {
     if (cancel()) {
       await say('cancelled', 'error');
@@ -2834,6 +2876,12 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
       const command = String(step.command || '');
       if (!command) { await say('call without command', 'error'); return { ok: false, text: 'call without command' }; }
 
+      const unsafe = unsafeTapirReason(command);
+      if (unsafe) {
+        await say(command + ': ' + unsafe, 'error');
+        return { ok: false, text: unsafe };
+      }
+
       const missingVars = [];
       const params = substitute(step.params || {}, vars, missingVars);
       if (missingVars.length) {
@@ -2844,6 +2892,21 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
       if (problem) {
         await say('schema check failed for ' + command + ': ' + problem, 'error');
         return { ok: false, text: problem };
+      }
+
+      if (command === 'DeselectAll') sawDeselectAll = true;
+
+      if (command === 'ChangeSelectionOfElements') {
+        const add = params && params.addElementsToSelection;
+        if (Array.isArray(add) && add.length > SELECTION_ADD_LIMIT) {
+          const msg = 'too many elements to select at once (' + add.length +
+                      ' > ' + SELECTION_ADD_LIMIT + '); narrow the filter';
+          await say(command + ': ' + msg, 'error');
+          return { ok: false, text: msg };
+        }
+        if (!sawDeselectAll) {
+          await say('warning: ChangeSelectionOfElements without DeselectAll earlier in this run — selection will grow', 'log');
+        }
       }
 
       if (dry) {
@@ -2871,7 +2934,16 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
       }
       if (step.as) {
         const out = response && response.result && response.result.addOnCommandResponse;
-        if (out !== undefined) vars[step.as] = out;
+        if (out !== undefined) {
+          vars[step.as] = out;
+          // A custom palette gets the data only through poll(): hand it the
+          // unwrapped response of every "as" step, so it can build its table.
+          let payload = '';
+          try { payload = JSON.stringify(out); } catch (e) { payload = ''; }
+          if (payload && payload.length < 2000000) {
+            await emit({ type: 'result', name: step.as, json: payload });
+          }
+        }
       }
       await say(command + ' ✓', 'ok');
       continue;
@@ -2967,6 +3039,9 @@ async function scenarioProblems(scenario) {
     }
     if (step.op !== 'call') { problems.push(where + ': unknown op ' + JSON.stringify(step.op)); continue; }
     if (!step.command) { problems.push(where + ': call without command'); continue; }
+
+    const unsafe = unsafeTapirReason(step.command);
+    if (unsafe) { problems.push(where + ': ' + unsafe); continue; }
 
     const entry = await commandSchema(step.command);
     if (!entry) { problems.push(where + ': command not found in the catalog'); continue; }
@@ -3074,7 +3149,11 @@ async function toolScenarioTest(args) {
   }
 }
 
-async function tapirRun(command, params, turn) {  const envelope = JSON.stringify({
+async function tapirRun(command, params, turn) {
+  const unsafe = unsafeTapirReason(command);
+  if (unsafe) return JSON.stringify({ nordlabError: unsafe, succeeded: false });
+
+  const envelope = JSON.stringify({
     command: 'API.ExecuteAddOnCommand',
     parameters: {
       addOnCommandId: { commandNamespace: 'TapirCommand', commandName: command },
@@ -3102,11 +3181,53 @@ async function chatRaw(body, turn) {
 const history = [];
 let settings = { model: 'deepseek-chat', lang: 'auto' };
 
+// An interrupted turn leaves an assistant message with tool_calls and no tool
+// answers; the provider rejects every following request with HTTP 400
+// ("tool_calls must be followed by tool messages"). Repair the sequence before
+// it is sent: unanswered calls get a synthetic result, orphan tool messages go.
+function sanitizeHistory(messages) {
+  const out = [];
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (!m || typeof m !== 'object') continue;
+
+    if (m.role === 'tool') {
+      const known = out.some(x => x.role === 'assistant' &&
+        (x.tool_calls || []).some(c => c && c.id === m.tool_call_id));
+      if (known) out.push(m);
+      continue;
+    }
+
+    if (m.role === 'assistant' && (m.tool_calls || []).length) {
+      out.push(m);
+      const answered = new Set();
+      let j = i + 1;
+      while (j < messages.length && messages[j] && messages[j].role === 'tool') {
+        answered.add(messages[j].tool_call_id);
+        out.push(messages[j]);
+        j++;
+      }
+      for (const call of m.tool_calls) {
+        if (call && call.id && !answered.has(call.id)) {
+          out.push({ role: 'tool', tool_call_id: call.id,
+                     content: JSON.stringify({ nordlabError: 'the call was interrupted; no result' }) });
+        }
+      }
+      i = j - 1;
+      continue;
+    }
+
+    out.push(m);
+  }
+  return out;
+}
+
 async function loadSettings() {
   if (!window.NordLab) return;
   try { Object.assign(settings, JSON.parse(await NordLab.settingsLoad())); } catch (e) {}
   const want = (settings.lang && settings.lang !== 'auto') ? settings.lang : (navigator.language || 'en').slice(0, 2);
   setLang(want, false);
+  await loadUnsafeTapir();
 }
 
 const SYSTEM = {
@@ -3154,13 +3275,20 @@ const SYSTEM = {
           'outputSchema — and copy the names from it; the call step stores exactly the outputSchema object. ' +
           'If recipe_find returns a recipe for the task, reuse its steps as the skeleton and adapt the ' +
           'parameters; do not invent a different chain. ' +
+          'PALETTE DATA: a custom palette gets the results only through poll(): run() answers {started:true} ' +
+          'and the steps arrive as events {type:"result", name:"found", json:"<addOnCommandResponse>"} ' +
+          'next to log/ok/error/done. Build the table from those results; never expect run() or submit() ' +
+          'to return the data. ' +
           'An unreachable placeholder aborts the run with "unknown variable". ' +
           'PROPERTY CRITERIA (GetElementsByCriteria): propertyCriteria[].value is always a STRING, and ' +
           'lengths are in internal units — metres with a dot ("1.5" is 1500 mm), areas m², angles radians. ' +
-          'SELECTION RECIPE: {"op":"call","command":"GetElementsByCriteria","as":"found","params":{...}} then ' +
-          '{"op":"call","command":"ChangeSelectionOfElements","params":' +
-          '{"addElementsToSelection":"{{found.elements}}"}} then {"op":"call","command":"RedrawCurrentDatabase",' +
-          '"params":{}}. ChangeSelectionOfElements takes exactly that array of {"elementId":{"guid":"..."}}. ' +
+          'TABLE RECIPE (default when the user asks for a table/list): ' +
+          '{"op":"call","command":"GetElementsByCriteria","as":"found","params":{...}} then optional ' +
+          'GetPropertyValuesOfElements; show rows in the palette. Do NOT add selection, highlight or zoom ' +
+          'unless the user explicitly asked. ' +
+          'SELECTION RECIPE (only if the user asked to select on the plan): GetElementsByCriteria → ' +
+          'DeselectAll → ChangeSelectionOfElements {"addElementsToSelection":"{{found.elements}}"}. ' +
+          'Never add RedrawCurrentDatabase, HighlightElements, FitInWindow or ZoomToElements on your own. ' +
           'If the scenario reads an Excel table, set ' +
           'aiSteps:true, add a param of type "file", and use {"op":"ai.extractTable","file":"{{file}}",' +
           '"as":"rows","prompt":"..."} followed by {"op":"csv.write","path":"data/out/result.csv",' +
@@ -3188,7 +3316,9 @@ function systemPrompt(mode) {
     'output schema, copy field names from them. ' +
     'For a common job (select by a property value, read properties of the selection, create walls, ' +
     'dimension walls) call recipe_find first and follow that recipe instead of inventing a chain; call ' +
-    'history_find before repeating a write. ' +
+    'history_find before repeating a write. Match the ask: a table/list → GetElementsByCriteria ' +
+    '(+ properties), no plan mutation; select on plan → DeselectAll + ChangeSelectionOfElements. ' +
+    'Never invent RedrawCurrentDatabase, HighlightElements, FitInWindow or ZoomToElements. ' +
     'Property criteria take value as a STRING, and lengths/areas are in internal units with a dot ' +
     '("1.5" metres, "12.5" m²).\n\n' +
     'IMPORTANT: reply in ' + lang + '. This applies to every sentence you write, including short ' +
@@ -3262,7 +3392,8 @@ async function send() {
       const turnModel = documentsInContext ? (settings.docModel || 'deepseek-flash')
                                            : (settings.model || 'deepseek-chat');
       const body = { model: turnModel,
-                     messages: [{ role: 'system', content: systemPrompt(mode) }, ...history], stream: false };
+                     messages: [{ role: 'system', content: systemPrompt(mode) }, ...sanitizeHistory(history)],
+                     stream: false };
       // Ask gets the read tools but never plan_write; Plan and Agent may write the plan.
       // File-writing tools (CSV, mkdir, trash, cloud cleanup) are for Agent only.
       const readTools = TOOLS.concat([HISTORY_TOOL, RECIPE_TOOL], DOC_READ_TOOLS);

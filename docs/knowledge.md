@@ -248,18 +248,31 @@ plugins\
 но и на **типы** (рекурсивно по массивам и объектам до глубины 4): `propertyCriteria[0].value`
 обязан быть строкой, поэтому число `1500` теперь отсекается до Archicad с внятным текстом.
 
-Готовый рецепт выделения (то, что нужно помнить):
-`GetElementsByCriteria` (`types`, `filters:["OnActualFloor"]`,
-`propertyCriteria:[{propertyName:"General_Width", propertyGroupName:"GeneralElemProperties",
-operator:"greaterThan", value:"1.5"}]` — значение **строка в метрах**) → `as:"found"` →
-`ChangeSelectionOfElements {"addElementsToSelection":"{{found.elements}}"}` →
-`RedrawCurrentDatabase`. Проверки без Archicad: `node tools/check_scenario_vars.js`.
+Готовый рецепт поиска (то, что нужно помнить):
+`GetElementsByCriteria` → показать `{{found.count}}` / `{{found.elements}}` в логе.
+Значения `propertyCriteria[].value` — **строки в метрах**. Без API-выделения и без
+redraw/rebuild. Проверки: `node tools/check_scenario_vars.js` и
+`node tools/check_unsafe.js`.
 
 Удаление сценария — из палитры «Команды»: кнопка × на карточке, два клика (× → Delete?),
 и пакет `scenarios\<id>` переезжает в `<root>\trash\<ГГГГ-ММ-ДД>\scenarios\<id>`
 (`nordlab::DeleteScenario`, мост `scenarioDelete`). Ничего не стирается безвозвратно,
 операция пишется в `data\tmp\audit.jsonl`. Карточка — `div`, а не `button`: вложенная
 кнопка невалидна в HTML и «съедала» клик по крестику.
+
+### Запрещённые команды и обвалы DrawingsAutoUpdater
+
+Единый список: [`tools/unsafe_commands.json`](../tools/unsafe_commands.json).
+**Выделение разрешено** (`DeselectAll` + `ChangeSelectionOfElements`) — оно у нас
+уже работало. В блоке только то, что модель сама дописывает зря: `Redraw*`,
+`RebuildCurrentDatabase`, `HighlightElements`, `FitInWindow`, `ZoomToElements`,
+`QuitArchicad`. Задача «таблица» → только чтение; «выдели на плане» → рецепт
+selection. ArchiFrame в дампах = корреляция в процессе, не доказанный вызов из
+NordLabAI.
+
+После crash с `DrawingsAutoUpdater`: смотри `unsafe_commands.json` / `check_unsafe.js`,
+не чини сценарий вслепую. Для проверки без выделения: чтение `GetElementsByCriteria`
+(не `smoke_selection.ps1` — он раньше звал selection).
 
 ### Вложения в диалог
 

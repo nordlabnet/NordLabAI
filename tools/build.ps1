@@ -15,6 +15,12 @@ if ($Clean -and (Test-Path build)) {
     Remove-Item build -Recurse -Force
 }
 
+# Static guards: scenario variables + unsafe Tapir commands must not regress.
+node (Join-Path $root "tools/check_scenario_vars.js")
+if ($LASTEXITCODE -ne 0) { throw "check_scenario_vars.js failed" }
+node (Join-Path $root "tools/check_unsafe.js")
+if ($LASTEXITCODE -ne 0) { throw "check_unsafe.js failed" }
+
 # Always configure: the Visual Studio generator does not honour CONFIGURE_DEPENDS,
 # so a newly added .cpp would otherwise fail to link (LNK2019).
 # -T v142 is mandatory: DevKit 27 refuses v143 in GSRoot/Definitions.hpp
@@ -65,6 +71,14 @@ if (Test-Path $catalog) {
         Write-Host "recipes copied"
     } else {
         Write-Warning "tools\recipes.json is missing - recipe_find will have nothing to answer"
+    }
+
+    $unsafe = Join-Path $root "tools/unsafe_commands.json"
+    if (Test-Path $unsafe) {
+        Copy-Item $unsafe (Join-Path $dest "unsafe_commands.json") -Force
+        Write-Host "unsafe_commands copied"
+    } else {
+        Write-Warning "tools\unsafe_commands.json is missing - StartTapir falls back to a hardcoded list"
     }
 } else {
     Write-Warning "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.0.0"

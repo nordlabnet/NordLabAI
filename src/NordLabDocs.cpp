@@ -57,9 +57,14 @@ int	CacheTtlDays (const std::string& settings)
 // Empty string = allowed; otherwise the reason the feature is unavailable.
 std::string	Gate (const std::string& settings)
 {
+	// "openai-compatible" with the DeepSeek URL is a normal setup: the Files API
+	// lives on api.deepseek.com, so the URL decides, not the provider label.
 	const std::string provider = GetJsonString (settings, "provider", "deepseek");
-	if (provider != "deepseek")
-		return "document reading requires the DeepSeek provider (Settings -> Provider)";
+	const std::string base = BaseUrl (settings);
+	const bool deepseekEndpoint = (provider == "deepseek") || base.find ("deepseek.com") != std::string::npos;
+	if (!deepseekEndpoint)
+		return "document reading needs a DeepSeek endpoint: choose DeepSeek in Settings -> Provider or set the "
+			   "URL to https://api.deepseek.com";
 	if (!GetJsonBool (settings, "cloudDocs", false))
 		return "cloud documents are disabled. Enable Settings -> Documents -> "
 			   "Allow sending documents to the cloud";

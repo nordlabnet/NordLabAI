@@ -1,0 +1,30 @@
+{
+  "version": 4,
+  "note": "Minimal block list. Selection via ChangeSelectionOfElements/DeselectAll is ALLOWED — it worked on live AC27. Block only full database redraw/rebuild, and Highlight/FitIn/Zoom workarounds the model invents instead of a plain table or an explicit selection the user asked for.",
+  "commands": [
+    {
+      "name": "RedrawCurrentDatabase",
+      "reason": "RedrawCurrentDatabase is a heavy database redraw; do not add it after selection — the plan repaints itself."
+    },
+    {
+      "name": "RebuildCurrentDatabase",
+      "reason": "RebuildCurrentDatabase is a full database rebuild; do not call it from chat or scenarios."
+    },
+    {
+      "name": "HighlightElements",
+      "reason": "Do not use HighlightElements as a substitute for a results table or for ChangeSelectionOfElements. Only if the user explicitly asks to highlight."
+    },
+    {
+      "name": "FitInWindow",
+      "reason": "Do not add FitInWindow to a find/table scenario. Only if the user explicitly asks to zoom the plan."
+    },
+    {
+      "name": "ZoomToElements",
+      "reason": "Do not add ZoomToElements to a find/table scenario unless the user asks to zoom."
+    },
+    {
+      "name": "QuitArchicad",
+      "reason": "QuitArchicad is not allowed from NordLabAI chat or scenarios."
+    }
+  ]
+}

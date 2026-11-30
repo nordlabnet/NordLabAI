@@ -290,6 +290,9 @@ function setRunning(value) {
 
 function handleEvent(ev) {
   if (!ev || typeof ev !== 'object') return;
+  // Step results are for custom pages that draw tables from them; this page
+  // shows the run log, so they are skipped instead of printed as empty lines.
+  if (ev.type === 'result') return;
   const text = ev.text || ev.message || JSON.stringify(ev);
   if (ev.type === 'done' || ev.type === 'error') {
     logLine(text, ev.type === 'error' ? 'err' : 'ok');

@@ -44,6 +44,9 @@ private:
 
 	void		LoadIntoBrowser ();
 	void		RegisterBridge ();
+	void		ProcessPending ();
+	void		DoRequestRun (bool dryRun);
+	void		DoCancel ();
 
 	std::string	Context () const { return context; }
 	std::string	Submit (const std::string& valuesJson);
@@ -56,10 +59,14 @@ private:
 	std::string					context;	// palette context JSON
 	std::string					values;		// last submitted values JSON
 	std::vector<std::string>	events;		// queued run events (JSON objects)
+	std::vector<std::string>	pending;	// actions deferred out of the JS callback
+	std::string					loadedHash;	// hash of the HTML currently in the browser
+	int							runRetries = 0;	// wait for the chat page to come up
 	bool						hiddenByForcedHideBegin = false;
 
 	virtual void	PanelCloseRequested (const DG::PanelCloseRequestEvent& ev, bool* accepted) override;
 	virtual void	PanelResized (const DG::PanelResizeEvent& ev) override;
+	virtual void	PanelIdle (const DG::PanelIdleEvent& ev) override;
 
 	static GSErrCode __ACENV_CALL	PaletteControlCallBack (Int32 paletteId, API_PaletteMessageID messageID, GS::IntPtr param);
 	static Int32	GetSlotOfPaletteId (Int32 paletteId);

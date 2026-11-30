@@ -4,10 +4,13 @@
   "recipes": [
     {
       "id": "select-by-property",
-      "title": { "ru": "Выделить элементы по значению свойства", "en": "Select elements by a property value" },
+      "title": {
+        "ru": "Выделить элементы по значению свойства",
+        "en": "Select elements by a property value"
+      },
       "when": {
-        "ru": "Нужно выделить на плане окна шире N, стены нужной толщины, зоны с площадью больше N и т.п.",
-        "en": "Select windows wider than N, walls of a given thickness, zones larger than N, and similar tasks."
+        "ru": "Нужно выделить на плане окна шире N, стены нужной толщины, зоны с площадью больше N и т.п. Если нужна только таблица — хватит GetElementsByCriteria без выделения.",
+        "en": "Select windows wider than N, walls of a given thickness, zones larger than N, and similar tasks. For a table only, GetElementsByCriteria is enough — no selection step."
       },
       "steps": [
         {
@@ -15,8 +18,12 @@
           "command": "GetElementsByCriteria",
           "as": "found",
           "params": {
-            "types": ["Window"],
-            "filters": ["OnActualFloor"],
+            "types": [
+              "Window"
+            ],
+            "filters": [
+              "OnActualFloor"
+            ],
             "propertyCriteria": [
               {
                 "propertyName": "General_Width",
@@ -30,29 +37,38 @@
         },
         {
           "op": "call",
-          "command": "ChangeSelectionOfElements",
-          "params": { "addElementsToSelection": "{{found.elements}}" }
+          "command": "DeselectAll",
+          "params": {}
         },
-        { "op": "call", "command": "RedrawCurrentDatabase", "params": {} }
+        {
+          "op": "call",
+          "command": "ChangeSelectionOfElements",
+          "params": {
+            "addElementsToSelection": "{{found.elements}}"
+          }
+        }
       ],
       "notes": {
         "ru": [
-          "propertyCriteria[].value — ВСЕГДА строка; длины в метрах с точкой: 1.5 это 1500 мм, площади в м², углы в радианах.",
-          "Ответ GetElementsByCriteria: {count, elements:[{elementId:{guid}}]} — ровно то, что принимает ChangeSelectionOfElements.",
-          "filters: [\"OnActualFloor\"] ограничивает текущим этажом; уберите, если нужны все этажи.",
-          "Выделение не изменяет модель и не создаёт шаг отмены."
+          "propertyCriteria[].value — ВСЕГДА строка; длины в метрах с точкой: 1.5 это 1500 мм.",
+          "Ответ GetElementsByCriteria: {count, elements:[{elementId:{guid}}]}.",
+          "DeselectAll перед add — заменить выделение, а не нарастить.",
+          "Не добавляйте RedrawCurrentDatabase, HighlightElements, FitInWindow — они не нужны для выделения."
         ],
         "en": [
-          "propertyCriteria[].value is ALWAYS a string; lengths are metres with a dot: 1.5 is 1500 mm, areas m², angles radians.",
-          "GetElementsByCriteria returns {count, elements:[{elementId:{guid}}]} — exactly what ChangeSelectionOfElements takes.",
-          "filters: [\"OnActualFloor\"] limits the query to the current story; drop it for all stories.",
-          "Selection does not change the model and creates no undo step."
+          "propertyCriteria[].value is ALWAYS a string; lengths in metres with a dot: 1.5 is 1500 mm.",
+          "GetElementsByCriteria returns {count, elements:[{elementId:{guid}}]}.",
+          "DeselectAll before add replaces the selection instead of growing it.",
+          "Do not add RedrawCurrentDatabase, HighlightElements, or FitInWindow — not needed for selection."
         ]
       }
     },
     {
       "id": "find-property-id",
-      "title": { "ru": "Найти идентификатор свойства по имени", "en": "Find a property id by name" },
+      "title": {
+        "ru": "Найти идентификатор свойства по имени",
+        "en": "Find a property id by name"
+      },
       "when": {
         "ru": "Перед чтением или записью значения свойства: команды принимают propertyId.guid, а не имя.",
         "en": "Before reading or writing a property value: the commands take propertyId.guid, not a name."
@@ -62,7 +78,10 @@
           "op": "call",
           "command": "SearchProperties",
           "as": "props",
-          "params": { "query": "Width", "limit": 20 }
+          "params": {
+            "query": "Width",
+            "limit": 20
+          }
         }
       ],
       "notes": {
@@ -80,21 +99,43 @@
     },
     {
       "id": "read-properties-of-selection",
-      "title": { "ru": "Прочитать свойства выделенного", "en": "Read properties of the selection" },
+      "title": {
+        "ru": "Прочитать свойства выделенного",
+        "en": "Read properties of the selection"
+      },
       "when": {
         "ru": "Показать ширину/высоту/площадь выделенных элементов или собрать таблицу для CSV.",
         "en": "Show width/height/area of the selected elements, or collect a table for CSV."
       },
       "steps": [
-        { "op": "call", "command": "GetSelectedElements", "as": "selected", "params": {} },
-        { "op": "call", "command": "SearchProperties", "as": "props", "params": { "query": "Width", "limit": 20 } },
+        {
+          "op": "call",
+          "command": "GetSelectedElements",
+          "as": "selected",
+          "params": {}
+        },
+        {
+          "op": "call",
+          "command": "SearchProperties",
+          "as": "props",
+          "params": {
+            "query": "Width",
+            "limit": 20
+          }
+        },
         {
           "op": "call",
           "command": "GetPropertyValuesOfElements",
           "as": "values",
           "params": {
             "elements": "{{selected.elements}}",
-            "properties": [{ "propertyId": { "guid": "{{props.properties[0].propertyId.guid}}" } }],
+            "properties": [
+              {
+                "propertyId": {
+                  "guid": "{{props.properties[0].propertyId.guid}}"
+                }
+              }
+            ],
             "useSIUnits": true
           }
         }
@@ -114,7 +155,10 @@
     },
     {
       "id": "create-walls",
-      "title": { "ru": "Создать стены по координатам", "en": "Create walls from coordinates" },
+      "title": {
+        "ru": "Создать стены по координатам",
+        "en": "Create walls from coordinates"
+      },
       "when": {
         "ru": "Нарисовать стены по точкам из таблицы, картинки или расчёта.",
         "en": "Draw walls from points taken from a table, a sketch or a calculation."
@@ -127,8 +171,14 @@
           "params": {
             "wallsData": [
               {
-                "begCoordinate": { "x": 0, "y": 0 },
-                "endCoordinate": { "x": 5, "y": 0 },
+                "begCoordinate": {
+                  "x": 0,
+                  "y": 0
+                },
+                "endCoordinate": {
+                  "x": 5,
+                  "y": 0
+                },
                 "height": 3,
                 "thickness": 0.15
               }
@@ -151,13 +201,21 @@
     },
     {
       "id": "dimension-wall-lengths",
-      "title": { "ru": "Поставить размеры по осям стен", "en": "Dimension wall lengths" },
+      "title": {
+        "ru": "Поставить размеры по осям стен",
+        "en": "Dimension wall lengths"
+      },
       "when": {
         "ru": "Нужна ассоциативная цепочка размеров по выделенным стенам.",
         "en": "An associative dimension chain along the selected walls is needed."
       },
       "steps": [
-        { "op": "call", "command": "GetSelectedElements", "as": "selected", "params": {} },
+        {
+          "op": "call",
+          "command": "GetSelectedElements",
+          "as": "selected",
+          "params": {}
+        },
         {
           "op": "call",
           "command": "CreateAssociativeDimensions",
@@ -165,11 +223,27 @@
             "dimensionsData": [
               {
                 "appearance": "Linear",
-                "referencePoint": { "x": 0, "y": 0 },
-                "direction": { "x": 1, "y": 0 },
+                "referencePoint": {
+                  "x": 0,
+                  "y": 0
+                },
+                "direction": {
+                  "x": 1,
+                  "y": 0
+                },
                 "witnessPoints": [
-                  { "elementId": { "guid": "{{selected.elements[0].elementId.guid}}" }, "inIndex": 1 },
-                  { "elementId": { "guid": "{{selected.elements[0].elementId.guid}}" }, "inIndex": 2 }
+                  {
+                    "elementId": {
+                      "guid": "{{selected.elements[0].elementId.guid}}"
+                    },
+                    "inIndex": 1
+                  },
+                  {
+                    "elementId": {
+                      "guid": "{{selected.elements[0].elementId.guid}}"
+                    },
+                    "inIndex": 2
+                  }
                 ]
               }
             ]
