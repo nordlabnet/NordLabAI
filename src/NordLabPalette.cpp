@@ -19,6 +19,11 @@
 #include	<string>
 #include	<cstdlib>
 
+#ifdef _WIN32
+#include	<windows.h>
+#include	<shellapi.h>
+#endif
+
 namespace fs = std::filesystem;
 
 // --- Static data -------------------------------------------------------------
@@ -375,6 +380,55 @@ void	NordLabPalette::RegisterBridge ()
 
 	js->AddItem (new JS::Function ("openFolder", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::OpenFolder (JSString (param)).c_str ()));
+	}));
+
+	// A link in the chat opens in the system browser; a path is revealed in
+	// Explorer. Nothing is executed: ShellExecute only gets "open" on an http(s)
+	// URL or explorer.exe /select on an existing file.
+	js->AddItem (new JS::Function ("openUrl", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+#ifdef _WIN32
+		const std::string url = JSString (param);
+		if (url.rfind ("http://", 0) != 0 && url.rfind ("https://", 0) != 0)
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"only http(s) links are opened\"}"));
+		const HINSTANCE result = ::ShellExecuteW (nullptr, L"open", nordlab::ToWide (url).c_str (),
+												  nullptr, nullptr, SW_SHOWNORMAL);
+		const bool ok = reinterpret_cast<INT_PTR> (result) > 32;
+		return new JS::Value (GS::UniString (ok ? "{\"ok\":true}"
+												: "{\"ok\":false,\"error\":\"the system could not open the link\"}"));
+#else
+		return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"not supported on this platform\"}"));
+#endif
+	}));
+
+	js->AddItem (new JS::Function ("revealPath", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+#ifdef _WIN32
+		std::string raw = JSString (param);
+		while (!raw.empty () && (raw.back () == '.' || raw.back () == ',' || raw.back () == ';' ||
+								 raw.back () == '"' || raw.back () == '\'' || raw.back () == ' '))
+			raw.pop_back ();
+		if (raw.empty ())
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"empty path\"}"));
+
+		std::error_code ec;
+		fs::path		path = fs::path (nordlab::ToWide (raw));
+		if (path.is_relative ()) {
+			const std::string root = nordlab::RootDir ();
+			if (root.empty ())
+				return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"root folder is not set\"}"));
+			path = fs::path (nordlab::ToWide (root)) / path;
+		}
+		if (!fs::exists (path, ec))
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"path not found: " + JsonEscape (raw) + "\"}"));
+
+		const std::wstring args = L"/select,\"" + path.wstring () + L"\"";
+		const HINSTANCE result = ::ShellExecuteW (nullptr, L"open", L"explorer.exe", args.c_str (),
+												  nullptr, SW_SHOWNORMAL);
+		const bool ok = reinterpret_cast<INT_PTR> (result) > 32;
+		return new JS::Value (GS::UniString (ok ? "{\"ok\":true}"
+												: "{\"ok\":false,\"error\":\"cannot open the folder\"}"));
+#else
+		return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"not supported on this platform\"}"));
+#endif
 	}));
 
 	js->AddItem (new JS::Function ("settingsExport", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {

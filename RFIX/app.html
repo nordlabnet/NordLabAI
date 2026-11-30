@@ -104,6 +104,11 @@
                   border:1px solid #ded9d1;border-radius:2px;padding:0 3px;overflow-wrap:anywhere}
   .msg .body a{color:var(--accent-d);text-decoration:underline;overflow-wrap:anywhere;cursor:pointer}
   .msg .body a.copied{color:var(--ok);text-decoration:none}
+  .msg .body .path{font-family:Consolas,monospace;font-size:.93em;background:#f6f4ef;
+                   border:1px solid #ded9d1;border-radius:3px;padding:0 3px;cursor:pointer;
+                   overflow-wrap:anywhere}
+  .msg .body .path:hover{border-color:var(--accent);color:var(--accent-d)}
+  .msg .body .failed{color:var(--err,#b03a2e);text-decoration:line-through}
   .composer{border-top:1px solid var(--line2);background:var(--panel);padding:7px 10px 9px;flex:0 0 auto}
   .modes{display:flex;gap:4px;margin-bottom:6px}
   .mode{padding:2px 10px;border-radius:2px;border:1px solid var(--line2);background:#e0ddd8;
@@ -710,42 +715,61 @@ function copyToClipboard(text) {
 }
 
 // ------------------------------------------------------------- rich text ---
-// The model answers in Markdown. Rendering it inline keeps the chat readable and
-// stops raw "[text](url)" noise from stretching the bubble. Everything is escaped
-// before any tag is added, so model output can never inject markup.
 const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => HTML_ESC[c]);
 
+// Escape first, then park Markdown links and inline code in placeholders, then
+// linkify bare URLs and file paths. A click opens the link in the browser or
+// reveals the path in Explorer; Ctrl/Shift-click copies it. When the bridge is
+// missing or the system refuses, the click falls back to copying.
 function renderRich(el, text) {
   let html = escapeHtml(text);
-  const links = [];
+  const slots = [];
+  const park = (markup) => { slots.push(markup); return '\u0000' + (slots.length - 1) + '\u0000'; };
+  const attr = (value) => String(value).replace(/"/g, '&quot;');
 
-  // Markdown links first, parked in placeholders so later passes cannot touch them.
-  html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) => {
-    links.push({ label, url });
-    return '\u0000' + (links.length - 1) + '\u0000';
-  });
+  html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) =>
+    park('<a href="#" class="link" data-url="' + attr(url) + '" title="' + attr(url) +
+         ' — клик: открыть в браузере, Ctrl+клик: скопировать">' + label + '</a>'));
 
-  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  html = html.replace(/`([^`\n]+)`/g, (m, code) => park('<code>' + code + '</code>'));
+
+  html = html.replace(/\bhttps?:\/\/[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]/g, (url) =>
+    park('<a href="#" class="link" data-url="' + attr(url) + '" title="' + attr(url) +
+         ' — клик: открыть в браузере, Ctrl+клик: скопировать">' + url + '</a>'));
+
+  html = html.replace(/\b(?:[A-Za-z]:\\[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]|\\\\[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]|(?:data|scenarios|trash)[\\\/][^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)])/g, (path) =>
+    park('<span class="path" data-path="' + attr(path) + '" title="' + attr(path) +
+         ' — клик: показать в проводнике, Ctrl+клик: скопировать">' + path + '</span>'));
+
   html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-
-  html = html.replace(/\u0000(\d+)\u0000/g, (m, i) => {
-    const l = links[Number(i)];
-    return '<a href="#" data-url="' + l.url + '" title="' + l.url + '">' + l.label + '</a>';
-  });
-
+  html = html.replace(/\u0000(\d+)\u0000/g, (m, i) => slots[Number(i)]);
   el.innerHTML = html;
 
-  // A real navigation would replace the panel page, so a click copies the URL.
-  el.querySelectorAll('a[data-url]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (copyToClipboard(a.dataset.url)) {
-        a.classList.add('copied');
-        setTimeout(() => a.classList.remove('copied'), 1200);
-      }
-    });
-  });
+  const flash = (node, ok) => {
+    node.classList.add(ok ? 'copied' : 'failed');
+    setTimeout(() => node.classList.remove('copied', 'failed'), 1200);
+  };
+  const bridge = (fn, value) => (window.NordLab && typeof NordLab[fn] === 'function'
+    ? NordLab[fn](String(value))
+    : Promise.resolve('{"ok":false}'));
+
+  el.querySelectorAll('.link').forEach((a) => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const url = a.dataset.url || '';
+    if (e.ctrlKey || e.shiftKey || e.metaKey) { flash(a, copyToClipboard(url)); return; }
+    let ok = false;
+    try { ok = JSON.parse(await bridge('openUrl', url)).ok === true; } catch (err) { ok = false; }
+    if (!ok) flash(a, copyToClipboard(url));
+  }));
+
+  el.querySelectorAll('.path').forEach((p) => p.addEventListener('click', async (e) => {
+    const path = p.dataset.path || '';
+    if (e.ctrlKey || e.shiftKey || e.metaKey) { flash(p, copyToClipboard(path)); return; }
+    let ok = false;
+    try { ok = JSON.parse(await bridge('revealPath', path)).ok === true; } catch (err) { ok = false; }
+    if (!ok) flash(p, copyToClipboard(path));
+  }));
 }
 
 function messageShell(cls) {
