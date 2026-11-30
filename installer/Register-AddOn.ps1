@@ -1,0 +1,126 @@
+# Register NordLabAI in every installed Archicad, or remove it on uninstall.
+#
+# Called by the MSI custom action (deferred, impersonated: it writes HKCU of the
+# installing user, which is where Archicad keeps the Add-On Manager list).
+#
+#   powershell -File Register-AddOn.ps1 -Mode install   -Root "C:\Program Files\NordLabAI"
+#   powershell -File Register-AddOn.ps1 -Mode uninstall -Root "C:\Program Files\NordLabAI"
+param(
+    [ValidateSet("install", "uninstall")]
+    [string]$Mode = "install",
+    [string]$Root = "C:\Program Files\NordLabAI",
+    [string]$Graphisoft = "C:\Program Files\Graphisoft"
+)
+
+$ErrorActionPreference = "SilentlyContinue"
+
+$packages = @{
+    27 = "NordLabAI-27.apx"
+    28 = "NordLabAI-28.apx"
+    29 = "NordLabAI-29.apx"
+    30 = "NordLabAI-30.apx"
+}
+
+function Normalize-Path([string]$path) {
+    return ($path -replace '\\', '/')
+}
+
+function Get-IncludeKey([string]$version) {
+    $base = "HKCU:\Software\Graphisoft\Archicad"
+    if (-not (Test-Path $base)) { return @() }
+    $keys = @()
+    foreach ($key in Get-ChildItem $base) {
+        if ($key.PSChildName -match "^Archicad $version\.") {
+            $keys += (Join-Path $key.PSPath "Add-On Manager\Include")
+        }
+    }
+    return $keys
+}
+
+function Add-Include([string]$includeKey, [string]$apx) {
+    if (-not (Test-Path $includeKey)) {
+        New-Item -Path $includeKey -Force | Out-Null
+    }
+    $props = Get-ItemProperty -Path $includeKey
+    $count = 0
+    if ($props -and $props.'Include Number') { $count = [int]$props.'Include Number' }
+
+    # Already registered from the same folder? Keep a single entry.
+    for ($i = 1; $i -le $count; $i++) {
+        $name = "#$i."
+        if ($props.$name -and ((Normalize-Path $props.$name) -like ("*" + (Normalize-Path $apx)))) {
+            return
+        }
+    }
+
+    $valueName = "#" + ($count + 1) + "."
+    New-ItemProperty -Path $includeKey -Name $valueName -Value ("lan.flat:///" + (Normalize-Path $apx)) -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $includeKey -Name "Include Number" -Value ([string]($count + 1)) -PropertyType String -Force | Out-Null
+}
+
+function Remove-Include([string]$includeKey, [string]$rootPrefix) {
+    if (-not (Test-Path $includeKey)) { return }
+    $props = Get-ItemProperty -Path $includeKey
+    if (-not $props) { return }
+    $count = 0
+    if ($props.'Include Number') { $count = [int]$props.'Include Number' }
+
+    $kept = @()
+    for ($i = 1; $i -le $count; $i++) {
+        $name = "#$i."
+        $value = $props.$name
+        if (-not $value) { continue }
+        if ((Normalize-Path $value) -like ("*" + (Normalize-Path $rootPrefix) + "*")) { continue }
+        $kept += $value
+    }
+
+    Remove-ItemProperty -Path $includeKey -Name "Include Number" -Force
+    for ($i = 1; $i -le $count; $i++) { Remove-ItemProperty -Path $includeKey -Name "#$i." -Force }
+    for ($i = 0; $i -lt $kept.Count; $i++) {
+        New-ItemProperty -Path $includeKey -Name ("#" + ($i + 1) + ".") -Value $kept[$i] -PropertyType String -Force | Out-Null
+    }
+    if ($kept.Count -gt 0) {
+        New-ItemProperty -Path $includeKey -Name "Include Number" -Value ([string]$kept.Count) -PropertyType String -Force | Out-Null
+    }
+}
+
+$installs = @()
+foreach ($folder in Get-ChildItem $Graphisoft -Directory -Filter "Archicad *") {
+    if (-not (Test-Path (Join-Path $folder.FullName "Archicad.exe"))) { continue }
+    $number = 0
+    if (-not [int]::TryParse(($folder.Name -replace '^Archicad\s+', ''), [ref]$number)) { continue }
+    if (-not $packages.ContainsKey($number)) { continue }
+    $installs += [pscustomobject]@{
+        Version = $number
+        Folder  = $folder.FullName
+        Package = (Join-Path (Join-Path $Root "apx") $packages[$number])
+    }
+}
+
+if ($Mode -eq "install") {
+    foreach ($install in $installs) {
+        if (-not (Test-Path $install.Package)) { continue }
+        $keys = Get-IncludeKey $install.Version
+        if ($keys.Count -eq 0) {
+            # Archicad has never been started for this user: drop the add-on into
+            # its own Add-Ons folder instead, where Archicad finds it on start.
+            $addons = Join-Path $install.Folder "Add-Ons"
+            if (Test-Path $addons) {
+                Copy-Item $install.Package (Join-Path $addons "NordLabAI.apx") -Force
+            }
+        } else {
+            foreach ($key in $keys) { Add-Include $key $install.Package }
+        }
+    }
+} else {
+    $prefix = Normalize-Path (Join-Path $Root "apx")
+    for ($version = 27; $version -le 30; $version++) {
+        foreach ($key in Get-IncludeKey $version) { Remove-Include $key $prefix }
+    }
+    foreach ($install in $installs) {
+        $copy = Join-Path (Join-Path $install.Folder "Add-Ons") "NordLabAI.apx"
+        if (Test-Path $copy) { Remove-Item $copy -Force }
+    }
+}
+
+exit 0

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NordLabAI installer.
+
+  Per-machine: files go to Program Files\NordLabAI\apx (the .apx files and the
+  catalog next to them), docs and the registration script. A deferred custom
+  action registers the matching .apx in every installed Archicad of the
+  installing user and removes it on uninstall.
+
+  Build with tools\build-installer.ps1 (it prepares the payload folder).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="NordLabAI"
+           Manufacturer="NordLab"
+           Version="$(var.Version)"
+           UpgradeCode="6B1F0C42-8D2A-4F0B-9E1C-3D6A5B7C9E10"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of NordLabAI is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="NordLabAI" />
+    </StandardDirectory>
+
+    <Feature Id="Product" Title="NordLabAI" Level="1">
+      <ComponentGroupRef Id="Payload" />
+    </Feature>
+
+    <!-- Archicad keeps its add-on list in HKCU, so the action impersonates the
+         installing user; on failure it still leaves files for a manual add. -->
+    <CustomAction Id="RegisterAddOn"
+                  Directory="INSTALLFOLDER"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  Return="ignore"
+                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install -Root "[INSTALLFOLDER]"' />
+
+    <CustomAction Id="UnregisterAddOn"
+                  Directory="INSTALLFOLDER"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  Return="ignore"
+                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode uninstall -Root "[INSTALLFOLDER]"' />
+
+    <InstallExecuteSequence>
+      <Custom Action="RegisterAddOn" After="InstallFiles" Condition="NOT Installed" />
+      <Custom Action="UnregisterAddOn" Before="RemoveFiles" Condition="Installed AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Payload)\license.rtf" />
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="Payload" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Payload)\**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>
