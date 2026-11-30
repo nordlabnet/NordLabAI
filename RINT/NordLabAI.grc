@@ -14,6 +14,7 @@
 /* [  1] */			"Application"
 /* [  2] */			"Settings"
 /* [  3] */			"Commands"
+/* [  4] */			"Help"
 }
 
 /* --- 1. Application palette ------------------------------------------------*/
@@ -54,4 +55,14 @@
 
 'DLGH'  32503  DLG_32503_Scenario_Palette {
 1	"Scenario"		Browser_0
+}
+
+/* --- 5. Help palette (the whole manual inside Archicad) -------------------*/
+
+'GDLG'  32504    Palette | topCaption | close | grow   0   0  900  660  "NordLabAI - Help"  {
+/* [  1] */ Browser			0   0  900  660
+}
+
+'DLGH'  32504  DLG_32504_Help_Palette {
+1	"Help"		Browser_0
 }

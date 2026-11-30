@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI — Помощь</title>
+<style>
+  :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e;--bad:#b03a2e}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI",Arial,sans-serif}
+  a{color:var(--accent-d)}
+  header.top{position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--line2);
+             padding:9px 16px;display:flex;align-items:center;gap:12px}
+  header.top h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  header.top .sub{color:var(--dim);font-size:11.5px}
+  header.top input{margin-left:auto;width:220px;padding:4px 8px;border:1px solid var(--line2);border-radius:5px;background:#fff;font:inherit}
+  main{display:grid;grid-template-columns:210px 1fr;gap:0;max-width:1180px;margin:0 auto}
+  nav.toc{position:sticky;top:44px;align-self:start;padding:12px 10px 40px;border-right:1px solid var(--line);min-height:calc(100vh - 44px)}
+  nav.toc a{display:block;padding:3px 8px;border-radius:4px;font-size:12px;color:#444;text-decoration:none}
+  nav.toc a:hover{background:#e2dfda;color:var(--accent-d)}
+  nav.toc .grp{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:12px 8px 4px}
+  article{padding:18px 26px 60px;min-width:0}
+  h2{font-size:19px;margin:26px 0 10px;letter-spacing:-.2px}
+  h2:first-child{margin-top:6px}
+  h3{font-size:14.5px;margin:18px 0 6px}
+  p{margin:7px 0;color:#3b3b3b}
+  ul,ol{margin:7px 0 7px 20px;padding:0}
+  li{margin:3px 0}
+  code,kbd{font-family:Consolas,monospace;font-size:11.5px;background:#fff;border:1px solid var(--line);
+           border-radius:3px;padding:0 4px}
+  kbd{border-bottom-width:2px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:12px 0}
+  .tip{border-left:3px solid var(--ok)}
+  .warn{border-left:3px solid var(--warn)}
+  .bad{border-left:3px solid var(--bad)}
+  .steps{counter-reset:s;list-style:none;margin:10px 0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:8px 0 8px 38px;border-bottom:1px dashed var(--line)}
+  .steps li:last-child{border-bottom:0}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;
+                    background:var(--accent);color:#fff;text-align:center;line-height:24px;font-size:12px;font-weight:600}
+  table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top;font-size:12.5px}
+  th{background:#f3f1ed;font-weight:600;color:#444}
+  tr:last-child td{border-bottom:0}
+  .ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ex div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12.5px}
+  .ex b{display:block;font-size:11px;color:var(--dim);font-weight:500;margin-bottom:2px}
+  .pill{display:inline-block;font-size:10.5px;border:1px solid var(--line);border-radius:9px;padding:0 7px;color:var(--dim);background:#faf9f7}
+  .pill.ok{border-color:#b6d3c0;color:var(--ok)}
+  .pill.warn{border-color:#e3c79b;color:var(--warn)}
+  .pill.bad{border-color:#e0a49c;color:var(--bad)}
+  .kbdrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  details{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}
+  summary{cursor:pointer;font-weight:600}
+  .hidden{display:none}
+  footer{grid-column:1 / -1;border-top:1px solid var(--line);padding:12px 26px;color:var(--dim);font-size:11px}
+  @media (max-width:820px){main{grid-template-columns:1fr}nav.toc{display:none}.ex{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>NordLabAI — Помощь</h1>
+  <span class="sub">полное руководство: что нажимать и в каком порядке</span>
+  <input id="filter" type="search" placeholder="Найти: сценарий, ключ, Tapir…">
+</header>
+
+<main>
+<nav class="toc" id="toc">
+  <div class="grp">Начало</div>
+  <a href="#what">Что это такое</a>
+  <a href="#before">Что нужно заранее</a>
+  <a href="#quick">Первый результат за 5 минут</a>
+  <a href="#map">Карта: меню и палитры</a>
+  <div class="grp">Работа</div>
+  <a href="#modes">Четыре режима</a>
+  <a href="#phrases">Что писать в чат</a>
+  <a href="#answers">Как читать ответ</a>
+  <a href="#scenarios">Сценарии</a>
+  <a href="#commands">Палитра «Команды»</a>
+  <a href="#docs">Документы и таблицы</a>
+  <a href="#settings">Настройки</a>
+  <div class="grp">Если что-то не так</div>
+  <a href="#safety">Безопасность</a>
+  <a href="#errors">Ошибки и решения</a>
+  <a href="#files">Где лежат файлы</a>
+  <a href="#faq">Вопросы и ответы</a>
+</nav>
+
+<article id="content">
+
+<h2 id="what">Что это такое</h2>
+<p>NordLabAI — палитра внутри Archicad, в которой вы пишете задачу обычными словами, а плагин сам
+подбирает команды, выполняет их в проекте и показывает результат. Внутри — каталог из 789 команд
+Tapir, проверенные сценарии и журнал действий.</p>
+<div class="card tip">
+<b>Одна фраза — одно действие.</b> «Выдели окна первого этажа ниже 900 мм» работает лучше, чем
+«сделай что-нибудь с окнами». Плагин не угадывает намерения: если задача размытая, он спросит.
+</div>
+
+<h2 id="before">Что нужно заранее</h2>
+<table>
+<tr><th>Что</th><th>Зачем</th><th>Как проверить</th></tr>
+<tr><td><b>Archicad 27–30</b></td><td>версия плагина должна совпадать с версией Archicad</td><td>меню <b>Справка → О программе</b></td></tr>
+<tr><td><b>Tapir Add-On 2.0.0</b></td><td>мост между плагином и моделью Archicad</td><td>меню Archicad → <b>Параметры → Менеджер дополнений</b>: в списке должен быть Tapir</td></tr>
+<tr><td><b>Ключ модели</b></td><td>DeepSeek API или совместимый сервис</td><td>палитра <b>Настройки → Провайдер и модель</b> → кнопка «Проверить»</td></tr>
+<tr><td><b>Интернет</b></td><td>запросы к модели; команды в Archicad работают и без него</td><td>любая страница в браузере</td></tr>
+</table>
+<div class="card warn">
+<b>Плагин не работает без Tapir.</b> Если в менеджере дополнений Tapir нет, сначала установите его
+(файл <code>TapirAddOn_AC&lt;версия&gt;_Win.apx</code>) и перезапустите Archicad.
+</div>
+
+<h2 id="quick">Первый результат за 5 минут</h2>
+<ol class="steps">
+<li>Откройте меню Archicad → <b>NordLabAI</b> → <b>Настройки</b>. В поле ключа вставьте ключ DeepSeek,
+   нажмите <b>Проверить</b>. Если всё верно — появится «соединение ok».</li>
+<li>Откройте меню → <b>NordLabAI</b> → <b>Приложение</b>. Это чат-палитра, она же главная.</li>
+<li>Выберите режим <b>Спросить</b> (сегменты над полем ввода), если просто хотите вопрос по проекту.</li>
+<li>Напишите: <code>Сколько окон на текущем этаже?</code> и нажмите синюю кнопку отправки.</li>
+<li>Прочитайте ответ. Если понадобится действие — переключитесь на <b>Агент</b> и попросите словами:
+   <code>выдели эти окна</code>.</li>
+</ol>
+<div class="card">
+<b>Первый запуск сам проверит окружение.</b> Если что-то не настроено, в чате появится карточка с
+кнопкой «Исправить» — она ведёт в Настройки или подсказывает, чего не хватает.
+</div>
+
+<h2 id="map">Карта: меню и палитры</h2>
+<p>В меню Archicad появился раздел <b>NordLabAI</b>. В нём четыре пункта:</p>
+<table>
+<tr><th>Пункт меню</th><th>Что открывает</th><th>Когда нужен</th></tr>
+<tr><td><b>Приложение</b></td><td>чат с моделью, история диалогов, рабочие области, план</td><td>90% работы: вопросы, задачи, сценарии</td></tr>
+<tr><td><b>Настройки</b></td><td>провайдер, модель, ключ, язык, поиск, документы, корневая папка</td><td>первый запуск и смена ключа</td></tr>
+<tr><td><b>Команды</b></td><td>каталог 789 команд Tapir, библиотека сценариев, запуск вручную</td><td>когда нужно выполнить конкретную команду</td></tr>
+<tr><td><b>Помощь</b></td><td>эта страница</td><td>когда забыли, что где нажимать</td></tr>
+</table>
+<p>Слева в «Приложении» — <b>рабочие области</b> и <b>диалоги</b>. Область — это папка под
+проект/тему, диалог — отдельная беседа внутри неё. История, журнал и инструкции живут в области.</p>
+
+<h2 id="modes">Четыре режима</h2>
+<p>Переключатель режимов — сегментами над полем ввода в «Приложении». Режим определяет, <b>что плагину
+разрешено</b>, а не только стиль ответа.</p>
+<table>
+<tr><th>Режим</th><th>Может</th><th>Не может</th><th>Для чего</th></tr>
+<tr><td><b>Спросить</b></td><td>читать модель, искать в интернете, читать документы</td><td>менять модель, строить план</td><td>вопросы: сколько, где, какие, почему</td></tr>
+<tr><td><b>План</b></td><td>то же + построить план шагов в правой панели</td><td>менять модель</td><td>подготовка сложной работы</td></tr>
+<tr><td><b>Создать</b></td><td>писать сценарий: параметры, шаги, палитра</td><td>выполнять изменения на модели</td><td>разработка повторяемых операций</td></tr>
+<tr><td><b>Агент</b></td><td>выполнять команды: выбирать, создавать, менять, удалять</td><td>—</td><td>собственно работа с моделью</td></tr>
+</table>
+<div class="card warn">
+<b>Зачем ограничения.</b> «Спросить» физически не может изменить модель — в этом режиме плагин не
+передаёт модели записывающие команды. Это защита от случайного «а заодно подвинь стены».
+</div>
+
+<h2 id="phrases">Что писать в чат</h2>
+<p>Модель понимает русский, английский, испанский и немецкий. Чем конкретнее объект и признак, тем
+точнее результат.</p>
+
+<h3>Выборки и подсчёты</h3>
+<div class="ex">
+  <div><b>Хорошо</b>Сколько окон на текущем этаже?</div>
+  <div><b>Хорошо</b>Выдели стены толщиной от 120 до 150 мм</div>
+  <div><b>Хорошо</b>Покажи все двери на этаже 0, которые выше 2.1 м</div>
+  <div><b>Хорошо</b>Сколько элементов в проекте и сколько из них на скрытых слоях?</div>
+</div>
+
+<h3>Свойства и таблицы</h3>
+<div class="ex">
+  <div><b>Хорошо</b>Собери таблицу окон: ID, ширина, высота, отметка низа</div>
+  <div><b>Хорошо</b>Выгрузи в CSV площади всех зон по этажам</div>
+  <div><b>Хорошо</b>Сравни толщину стен на этаже 0 и 1</div>
+  <div><b>Хорошо</b>Найди окна, у которых низ ниже 900 мм</div>
+</div>
+
+<h3>Изменения (только режим «Агент»)</h3>
+<div class="ex">
+  <div><b>Хорошо</b>Выдели эти окна и подними их низ на 100 мм</div>
+  <div><b>Хорошо</b>Скопируй выбранные стены на этаж 2</div>
+  <div><b>Хорошо</b>Удали отмеченные элементы — сначала покажи список</div>
+  <div><b>Плохо</b>Приведи проект в порядок (слишком размыто)</div>
+</div>
+
+<h3>Документы</h3>
+<div class="ex">
+  <div><b>Хорошо</b>Что в этом PDF? Нужны номера позиций и размеры</div>
+  <div><b>Хорошо</b>Сделай CSV из таблицы на странице 3 этого счёта</div>
+  <div><b>Хорошо</b>Сверь спецификацию из Excel с окнами в проекте</div>
+  <div><b>Плохо</b>Посмотри файл (не сказано, что искать)</div>
+</div>
+
+<h3>Сценарии</h3>
+<div class="ex">
+  <div><b>Хорошо</b>Сделай сценарий: окна выбранного этажа по высоте, таблица с низом</div>
+  <div><b>Хорошо</b>Добавь в сценарий параметр «этаж» и кнопку выделения отмеченных</div>
+  <div><b>Хорошо</b>Проверь сценарий пробным прогоном и покажи, что он сделает</div>
+  <div><b>Плохо</b>Сделай красиво (нет задачи)</div>
+</div>
+
+<h2 id="answers">Как читать ответ</h2>
+<table>
+<tr><th>Что видите</th><th>Что это значит</th></tr>
+<tr><td><b>Синяя карточка с задачей</b></td><td>ваше сообщение</td></tr>
+<tr><td><b>Серые строки с командами</b></td><td>лог: какую команду плагин выполнил, с какими параметрами и что ответил Archicad</td></tr>
+<tr><td><b>Зелёная галочка ✓</b></td><td>команда выполнена; ниже может быть «элементов: 12»</td></tr>
+<tr><td><b>Красная строка</b></td><td>ошибка: текст от Archicad или провайдера, а не «что-то пошло не так»</td></tr>
+<tr><td><b>Карточка «Выполнить / Отмена»</b></td><td>опасное действие: удаление или массовое изменение (от 10 элементов) — нужно подтверждение</td></tr>
+<tr><td><b>Карточка документа</b></td><td>файл прикреплён к диалогу; хранится в папке вложений</td></tr>
+</table>
+
+<h2 id="scenarios">Сценарии</h2>
+<p>Сценарий — это сохранённая последовательность команд с параметрами и своей палитрой. Один раз
+собрали — дальше запускаете кнопкой.</p>
+<h3>Как запустить готовый</h3>
+<ol class="steps">
+<li>Меню → <b>Команды</b> → вкладка <b>Сценарии</b>.</li>
+<li>Нажмите карточку сценария — откроется его палитра.</li>
+<li>Заполните параметры (этаж, диапазон высот и т.п.). У каждого поля есть подсказка.</li>
+<li><b>Читаю окна…</b> (или «Выполнить») — сценарий попросит чат-палитру запустить прогон; она
+    откроется сама, если была закрыта.</li>
+<li>Дождитесь таблицы. Если она не появилась — смотрите лог внизу палитры: там будет причина.</li>
+</ol>
+<div class="card tip">
+<b>Пробный прогон.</b> У многих сценариев есть режим без изменений (dry-run): он показывает, что
+сделал бы, но модель не трогает. Пользуйтесь им перед первым запуском.
+</div>
+<h3>Как создать свой</h3>
+<ol class="steps">
+<li>В «Приложении» переключитесь на режим <b>Создать</b>.</li>
+<li>Опишите задачу и параметры: <code>нужен сценарий: выбрать окна выбранного этажа по высоте и
+    показать таблицу с ID, шириной, высотой и низом</code>.</li>
+<li>Модель соберёт сценарий и откроет предпросмотр палитры (preview). Проверьте поля и кнопки.</li>
+<li>Скажите «сохранить» — сценарий появится в «Командах» и его можно запускать.</li>
+</ol>
+
+<h2 id="commands">Палитра «Команды»</h2>
+<p>Это прямой доступ к каталогу Tapir — 789 команд с описаниями и схемами.</p>
+<table>
+<tr><th>Элемент</th><th>Что делает</th></tr>
+<tr><td><b>Поиск</b></td><td>ищет по имени, описанию и переводу: «окна», «стены», «удалить»</td></tr>
+<tr><td><b>Группы</b></td><td>фильтр по разделу каталога (элементы, свойства, слои…)</td></tr>
+<tr><td><b>Карточка команды</b></td><td>клик открывает форму параметров справа</td></tr>
+<tr><td><b>Серая карточка с пунктиром</b></td><td>команда заблокирована: она ломает Archicad или слишком опасна</td></tr>
+<tr><td><b>Форма параметров</b></td><td>поля по схеме команды; обязательные помечены</td></tr>
+<tr><td><b>Параметры JSON</b></td><td>ручной режим для сложных команд (например, критерии поиска)</td></tr>
+<tr><td><b>dryRun</b></td><td>пробный прогон, если команда его поддерживает</td></tr>
+<tr><td><b>Выполнить</b></td><td>отправляет команду в Archicad и показывает ответ</td></tr>
+</table>
+<div class="card">
+<b>Почему Archicad «замирает» на секунду.</b> Команда выполняется синхронно, чтобы ответ был
+достоверным. Долгие команды лучше запускать сценарием.
+</div>
+
+<h2 id="docs">Документы и таблицы</h2>
+<p>В поле ввода есть скрепка. Прикреплять можно PDF, Word, Excel, PowerPoint, картинки и текст.</p>
+<ol class="steps">
+<li>Сначала включите галочку <b>Настройки → Документы → Разрешить отправку документов в облако</b>.
+    Без неё плагин принципиально не отправляет файлы.</li>
+<li>Нажмите скрепку, выберите файл. Под сообщением появится карточка документа.</li>
+<li>Спросите словами, что нужно: <code>найди в этом счёте номера окон и размеры</code>.</li>
+<li>Если нужна таблица — попросите CSV: файл появится в папке <code>data\out</code>.</li>
+</ol>
+<div class="card warn">
+<b>Документы уходят в DeepSeek.</b> Не прикрепляйте то, что нельзя отправлять наружу (договоры с
+запретом, персональные данные). Кэш загрузок хранится локально и истекает через 7 дней.
+</div>
+
+<h2 id="settings">Настройки</h2>
+<table>
+<tr><th>Раздел</th><th>Что настраивается</th></tr>
+<tr><td><b>Провайдер и модель</b></td><td>DeepSeek или совместимый endpoint, ключ, модель, температура, лимит токенов</td></tr>
+<tr><td><b>Язык</b></td><td>интерфейс и ответы: RU / EN / ES / DE</td></tr>
+<tr><td><b>Документы</b></td><td>разрешение на облако, модель для документов, разделитель и BOM для CSV, срок кэша</td></tr>
+<tr><td><b>Поиск в интернете</b></td><td>сервис (Brave, Tavily, SerpAPI, Яндекс) и ключ. Если ключа нет — поиск не выполняется, отвечает модель</td></tr>
+<tr><td><b>Корневая папка</b></td><td>где лежат сценарии, документы и выгрузки (по умолчанию <code>Документы\NordLabAI</code>)</td></tr>
+</table>
+<div class="card tip">
+<b>Кнопка «Проверить»</b> в разделе провайдера делает настоящий маленький запрос к модели. Если она
+молчит или ругается — ключ/URL/лимит, а не плагин.
+</div>
+
+<h2 id="safety">Безопасность</h2>
+<ul>
+<li><b>Подтверждение.</b> Удаление и массовые изменения (от 10 элементов) всегда показывают карточку
+    «Выполнить / Отмена» с человеческим описанием: что и сколько.</li>
+<li><b>Запрещённые команды.</b> Часть команд заблокирована в коде: полная перерисовка базы, выход из
+    Archicad, подсветка вместо выделения. Их нельзя выполнить даже через сценарий.</li>
+<li><b>Корзина.</b> Удалённые сценарии попадают в <code>trash\</code>, а не исчезают.</li>
+<li><b>Журнал.</b> Каждая команда записывается: что, когда, с какими параметрами и чем закончилось.
+    Ассистент сам смотрит в журнал, чтобы не повторять уже сделанное.</li>
+<li><b>Только одна папка.</b> Плагин читает и пишет только внутри своей корневой папки и папок
+    рабочей области.</li>
+</ul>
+
+<h2 id="errors">Ошибки и решения</h2>
+<table>
+<tr><th>Что видите</th><th>Что делать</th></tr>
+<tr><td><b>Tapir не отвечает</b> / «мост недоступен»</td><td>Откройте Archicad → Менеджер дополнений → убедитесь, что Tapir включён. Перезапустите Archicad. Плагин ходит на <code>127.0.0.1:19723</code> — порт должен быть свободен.</td></tr>
+<tr><td><b>HTTP 400</b></td><td>Провайдер отклонил запрос. Теперь в тексте ошибки есть его сообщение. Частые причины: ключ, неверная модель, «messages с tool_calls без ответа» (чинится сам).</td></tr>
+<tr><td><b>401 / 403</b></td><td>Ключ неверный или закончился лимит. Проверьте в Настройках кнопкой «Проверить».</td></tr>
+<tr><td><b>«Данные не получены»</b></td><td>Сценарий не дождался результатов. Смотрите лог палитры: обычно там ошибка шага или «жду данные». Проверьте, что чат-палитра открыта (она запускает прогон).</td></tr>
+<tr><td><b>Таблица пустая</b></td><td>Фильтры не нашли элементов: другой этаж, другой диапазон высот. Попробуйте «все этажи» и диапазон от 0 до 10.</td></tr>
+<tr><td><b>Палитра не открывается</b></td><td>Проверьте, что версия плагина совпадает с версией Archicad (27/28/29/30).</td></tr>
+<tr><td><b>Archicad закрылся</b></td><td>Сохраните отчёт из <code>C:\Users\&lt;имя&gt;\Graphisoft\BugReporting-27\</code> и пришлите разработчику — по нему видно, что именно упало.</td></tr>
+<tr><td><b>«Команда не найдена»</b></td><td>Каталог из другой версии Tapir. Обновите плагин или Tapir до 2.0.0.</td></tr>
+</table>
+
+<h2 id="files">Где лежат файлы</h2>
+<table>
+<tr><th>Что</th><th>Путь</th></tr>
+<tr><td>Настройки</td><td><code>%APPDATA%\NordLabAI\settings.json</code></td></tr>
+<tr><td>Рабочие области</td><td><code>%APPDATA%\NordLabAI\workspaces.jsonl</code></td></tr>
+<tr><td>Диалоги и журнал области</td><td><code>&lt;область&gt;\.nordlab\dialogs\*.jsonl</code>, <code>journal.jsonl</code></td></tr>
+<tr><td>Сценарии</td><td><code>Документы\NordLabAI\scenarios\&lt;id&gt;\</code></td></tr>
+<tr><td>Вложения</td><td><code>Документы\NordLabAI\data\in\attachments\</code></td></tr>
+<tr><td>Выгрузки CSV</td><td><code>Документы\NordLabAI\data\out\</code></td></tr>
+<tr><td>Корзина</td><td><code>Документы\NordLabAI\trash\&lt;дата&gt;\</code></td></tr>
+</table>
+<div class="card">
+<b>Бэкап.</b> Достаточно скопировать две папки: <code>%APPDATA%\NordLabAI</code> и
+<code>Документы\NordLabAI</code>. Ключи не храните в публичных папках.
+</div>
+
+<h2 id="faq">Вопросы и ответы</h2>
+<details><summary>Нужен ли интернет?</summary>
+<p>Для модели — да. Команды Archicad выполняются локально, но план запрос к модели. Без ключа можно
+пользоваться только палитрой «Команды» (ручной запуск), если она разрешает модель без ИИ — сейчас нет.</p></details>
+<details><summary>Можно ли работать без Tapir?</summary>
+<p>Нет. Tapir — единственный способ плагина общаться с моделью Archicad. Без него плагин покажет
+ошибку соединения.</p></details>
+<details><summary>Почему модель иногда просит уточнить?</summary>
+<p>Если задача двусмысленная, плагин обязан спросить, а не гадать. Это дешевле, чем откатывать
+неправильное изменение модели.</p></details>
+<details><summary>Как отменить действие?</summary>
+<p>В Archicad — обычный <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Плагин не отключает отмену. Для сценариев с
+изменениями используйте пробный прогон.</p></details>
+<details><summary>Сколько стоит?</summary>
+<p>Плагин бесплатный. Платите только за модель (DeepSeek или совместимый сервис) и, если нужно,
+поиск в интернете.</p></details>
+<details><summary>Куда сообщить об ошибке?</summary>
+<p>Разработчику NordLabAI: приложите текст из лога палитры и, если Archicad падал, файл отчёта из
+папки BugReporting.</p></details>
+
+<footer>
+NordLabAI · Помощь · версия страницы 1.0 · команды: Tapir 2.0.0 · лицензия MIT
+</footer>
+</article>
+</main>
+
+<script>
+// Простой фильтр: прячет разделы, где нет искомого текста, и подсвечивает совпадения.
+const input = document.getElementById('filter');
+input.addEventListener('input', () => {
+  const query = input.value.trim().toLowerCase();
+  const heads = document.querySelectorAll('#content h2');
+
+  if (!query) {
+    document.querySelectorAll('#content h2, #content h3, #content p, #content table, #content .card, #content .ex, #content .steps, #content details, #content ul, #content ol')
+      .forEach(el => el.classList.remove('hidden'));
+    document.querySelectorAll('#content mark').forEach(el => el.replaceWith(el.textContent));
+    return;
+  }
+
+  for (const head of heads) {
+    let node = head.nextElementSibling;
+    let found = head.textContent.toLowerCase().includes(query);
+    while (node && node.tagName !== 'H2') {
+      if (!node.classList.contains('hidden') && node.textContent.toLowerCase().includes(query)) found = true;
+      node = node.nextElementSibling;
+    }
+    let cursor = head.nextElementSibling;
+    while (cursor && cursor.tagName !== 'H2') {
+      cursor.classList.toggle('hidden', !found);
+      cursor = cursor.nextElementSibling;
+    }
+    head.classList.toggle('hidden', !found);
+  }
+});
+</script>
+</body>
+</html>

@@ -23,6 +23,7 @@ static GSErrCode __ACENV_CALL	MenuCommandHandler (const API_MenuParams* menuPara
 		case 1:		NordLabPalette::ShowOrHide (NordLabPalette::Application);	break;
 		case 2:		NordLabPalette::ShowOrHide (NordLabPalette::Settings);		break;
 		case 3:		NordLabPalette::ShowOrHide (NordLabPalette::Commands);		break;
+		case 4:		NordLabPalette::ShowOrHide (NordLabPalette::Help);			break;
 		default:	break;
 	}
 

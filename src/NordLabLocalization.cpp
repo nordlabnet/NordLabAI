@@ -70,6 +70,7 @@ const char*	kAddOnDescription[] = {
 const char*	kMenuApplication[] = { "Application", "Anwendung", "Aplicación", "Приложение" };
 const char*	kMenuSettings[]    = { "Settings", "Einstellungen", "Ajustes", "Настройки" };
 const char*	kMenuScenarios[]   = { "Scenarios", "Szenarien", "Escenarios", "Сценарии" };
+const char*	kMenuHelp[]        = { "Help", "Hilfe", "Ayuda", "Помощь" };
 
 const char*	kTitleApplication[] = {
 	"NordLabAI - Application",
@@ -94,6 +95,12 @@ const char*	kTitleScenario[] = {
 	"NordLabAI - Szenario",
 	"NordLabAI - Escenario",
 	"NordLabAI — Сценарий"
+};
+const char*	kTitleHelp[] = {
+	"NordLabAI - Help",
+	"NordLabAI - Hilfe",
+	"NordLabAI - Ayuda",
+	"NordLabAI — Помощь"
 };
 
 GS::UniString	Utf8 (const char* text)
@@ -123,7 +130,8 @@ std::string	PaletteTitle (int kind)
 	switch (kind) {
 		case 1:		return Pick (kTitleSettings);
 		case 2:		return Pick (kTitleScenarios);
-		case 3:		return Pick (kTitleScenario);
+		case 3:		return Pick (kTitleHelp);
+		case 4:		return Pick (kTitleScenario);
 		default:	return Pick (kTitleApplication);
 	}
 }
@@ -137,10 +145,11 @@ void	ApplyMenuTexts ()
 	const char* items[] = {
 		Pick (kMenuApplication),
 		Pick (kMenuSettings),
-		Pick (kMenuScenarios)
+		Pick (kMenuScenarios),
+		Pick (kMenuHelp)
 	};
 
-	for (short i = 0; i < 3; ++i) {
+	for (short i = 0; i < 4; ++i) {
 		ref.itemIndex = (short) (i + 1);
 		GS::UniString text = Utf8 (items[i]);
 		ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &text);

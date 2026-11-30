@@ -29,3 +29,7 @@
 'DATA' 104 "NordLab UI CSS" {
 	"nordlab-ui.css"
 }
+
+'DATA' 105 "Help Html" {
+	"help.html"
+}

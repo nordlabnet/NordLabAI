@@ -24,7 +24,8 @@ public:
 		Application = 0,
 		Settings    = 1,
 		Commands    = 2,
-		KindCount   = 3
+		Help        = 3,
+		KindCount   = 4
 	};
 
 	// Resource ids and palette GUIDs are public: the resource compiler callback

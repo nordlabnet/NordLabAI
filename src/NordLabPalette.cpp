@@ -23,13 +23,14 @@ namespace fs = std::filesystem;
 
 // --- Static data -------------------------------------------------------------
 
-const short	NordLabPalette::kDialogResIds[NordLabPalette::KindCount] = { 32500, 32501, 32502 };
-const short	NordLabPalette::kDataResIds[NordLabPalette::KindCount]   = { 100, 101, 102 };
+const short	NordLabPalette::kDialogResIds[NordLabPalette::KindCount] = { 32500, 32501, 32502, 32504 };
+const short	NordLabPalette::kDataResIds[NordLabPalette::KindCount]   = { 100, 101, 102, 105 };
 
 const GS::Guid	NordLabPalette::kGuids[NordLabPalette::KindCount] = {
 	GS::Guid ("{A1111111-1111-4111-8111-111111111111}"),
 	GS::Guid ("{A2222222-2222-4222-8222-222222222222}"),
-	GS::Guid ("{A3333333-3333-4333-8333-333333333333}")
+	GS::Guid ("{A3333333-3333-4333-8333-333333333333}"),
+	GS::Guid ("{A4444444-4444-4444-8444-444444444444}")
 };
 
 GS::Ref<NordLabPalette>	NordLabPalette::instances[NordLabPalette::KindCount];

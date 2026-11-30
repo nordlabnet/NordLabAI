@@ -214,7 +214,7 @@ void	NordLabScenarioPalette::LoadIntoBrowser ()
 	if (!loadedHash.empty () && hash == loadedHash) {
 		std::string title = GetJsonString (context, "title", owner);
 		if (title.empty ())
-			title = PaletteTitle (3);
+			title = PaletteTitle (4);
 		SetTitle (GS::UniString (title.c_str (), CC_UTF8));
 		return;
 	}
@@ -224,7 +224,7 @@ void	NordLabScenarioPalette::LoadIntoBrowser ()
 
 	std::string title = GetJsonString (context, "title", owner);
 	if (title.empty ())
-		title = PaletteTitle (3);
+		title = PaletteTitle (4);
 	SetTitle (GS::UniString (title.c_str (), CC_UTF8));
 }
 
