@@ -156,6 +156,12 @@ void	ApplyMenuTexts ()
 		const GSErrCode err = ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &text);
 		Log ("menu text " + std::to_string (i + 1) + " err=" + std::to_string (err));
 	}
+
+	// Control probe: an index that cannot exist must fail. If it returns NoError
+	// too, the setter is permissive and tells us nothing about the item count.
+	ref.itemIndex = 99;
+	GS::UniString probe ("probe");
+	Log ("menu text 99 err=" + std::to_string (ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &probe)));
 }
 
 } // namespace nordlab

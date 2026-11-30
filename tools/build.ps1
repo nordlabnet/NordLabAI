@@ -27,6 +27,10 @@ if ($LASTEXITCODE -ne 0) { throw "check_unsafe.js failed" }
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T v142
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
 
+# Resources carry the menu and the palette pages. CMake's stamp occasionally
+# misses a .grc edit, which leaves the old menu in the .apx - force it.
+Remove-Item (Join-Path $root 'build/ResourceObjects/AddOnResources.stamp') -ErrorAction SilentlyContinue
+
 cmake --build build --config $Config
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 

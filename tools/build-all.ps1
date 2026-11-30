@@ -92,6 +92,10 @@ foreach ($version in $versions) {
         continue
     }
 
+    # Force the resource compile: a stale stamp leaves the old menu inside
+    # the .apx even though the sources changed.
+    Remove-Item (Join-Path $buildDir "ResourceObjects/AddOnResources.stamp") -ErrorAction SilentlyContinue
+
     & cmake --build $buildDir --config $Config | Out-Null
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "Archicad $version : build failed (rerun the cmake --build command to see the errors)"
