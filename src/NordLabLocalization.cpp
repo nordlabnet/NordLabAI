@@ -5,6 +5,7 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
 #include "NordLabLocalization.hpp"
+#include "NordLabDiag.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -152,7 +153,8 @@ void	ApplyMenuTexts ()
 	for (short i = 0; i < 4; ++i) {
 		ref.itemIndex = (short) (i + 1);
 		GS::UniString text = Utf8 (items[i]);
-		ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &text);
+		const GSErrCode err = ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &text);
+		Log ("menu text " + std::to_string (i + 1) + " err=" + std::to_string (err));
 	}
 }
 

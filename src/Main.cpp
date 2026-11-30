@@ -6,6 +6,7 @@
 #include	"APIEnvir.h"
 #include	"ACAPinc.h"		// also includes APIdefs.h
 #include	"NordLabCompat.hpp"
+#include	"NordLabDiag.hpp"
 #include	"NordLabPalette.hpp"
 #include	"NordLabScenarioPalette.hpp"
 #include	"NordLabLocalization.hpp"
@@ -76,6 +77,8 @@ API_AddonType	__ACDLL_CALL	CheckEnvironment (API_EnvirParams* envir)
 GSErrCode	__ACDLL_CALL	RegisterInterface (void)
 {
 	GSErrCode err = ACAPI_MenuItem_RegisterMenu (NordLabMenuResId, 0, MenuCode_UserDef, MenuFlag_Default);
+	nordlab::Log (std::string ("build ") + __DATE__ + " " + __TIME__ +
+				  " | registerMenu err=" + std::to_string (err));
 	if (DBERROR (err != NoError))
 		return err;
 
@@ -85,20 +88,24 @@ GSErrCode	__ACDLL_CALL	RegisterInterface (void)
 GSErrCode	__ACENV_CALL	Initialize (void)
 {
 	GSErrCode err = ACAPI_MenuItem_InstallMenuHandler (NordLabMenuResId, MenuCommandHandler);
+	nordlab::Log ("installMenuHandler err=" + std::to_string (err));
 	if (DBERROR (err != NoError))
 		return err;
 
 	nordlab::ApplyMenuTexts ();
 
 	err = ACAPI_ProjectOperation_CatchProjectEvent (APINotify_Quit, NotificationHandler);
+	nordlab::Log ("catchQuit err=" + std::to_string (err));
 	if (DBERROR (err != NoError))
 		return err;
 
 	err = ACAPI_Notification_CatchSelectionChange (NordLabPalette::SelectionChangeHandler);
+	nordlab::Log ("selectionHandler err=" + std::to_string (err));
 	if (DBERROR (err != NoError))
 		return err;
 
 	err = NordLabPalette::RegisterPaletteControlCallBack ();
+	nordlab::Log ("palettes err=" + std::to_string (err));
 	if (DBERROR (err != NoError))
 		return err;
 
