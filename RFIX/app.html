@@ -3382,7 +3382,10 @@ async function send() {
   // Ask answers questions, so it needs room for a few read-only lookups (project
   // state, web) before the final answer — it just never writes. Plan needs room
   // to research, then write the plan; Agent needs room for read-act-observe loops.
-  const maxIter = mode === 'Ask' ? 8 : (mode === 'Plan' ? 25 : (mode === 'Create' ? 30 : 20));
+  // One turn may need many read-act-observe steps: 20 was too tight for real
+  // jobs (a search plus a few schema reads and calls already eats half of it),
+  // so every mode gets the same generous 50. The user can always press Stop.
+  const maxIter = 50;
 
   const stopNotice = () => toolLine('⏹ ' + t('stop'), true);
 
