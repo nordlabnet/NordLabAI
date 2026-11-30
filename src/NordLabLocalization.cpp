@@ -145,9 +145,9 @@ void	ApplyMenuTexts ()
 
 	const char* items[] = {
 		Pick (kMenuApplication),
+		Pick (kMenuHelp),
 		Pick (kMenuSettings),
-		Pick (kMenuScenarios),
-		Pick (kMenuHelp)
+		Pick (kMenuScenarios)
 	};
 
 	for (short i = 0; i < 4; ++i) {
@@ -159,9 +159,12 @@ void	ApplyMenuTexts ()
 
 	// Control probe: an index that cannot exist must fail. If it returns NoError
 	// too, the setter is permissive and tells us nothing about the item count.
-	ref.itemIndex = 99;
-	GS::UniString probe ("probe");
-	Log ("menu text 99 err=" + std::to_string (ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &probe)));
+	for (short probeIndex = 5; probeIndex <= 7; ++probeIndex) {
+		ref.itemIndex = probeIndex;
+		GS::UniString probe ("probe");
+		Log ("menu text " + std::to_string (probeIndex) + " err=" +
+			 std::to_string (ACAPI_MenuItem_SetMenuItemText (&ref, nullptr, &probe)));
+	}
 }
 
 } // namespace nordlab
