@@ -81,14 +81,34 @@
   </div>
 
   <div class="field">
-    <label>Brave Search API key (web_search tool)</label>
-    <input id="brave" type="password" placeholder="BSA...">
-    <div class="hint">Optional. Enables the web_search tool in Plan and Agent modes.</div>
-  </div>
-
-  <div class="field">
     <label>Base URL</label>
     <input id="base" value="https://api.deepseek.com">
+  </div>
+</div>
+
+<div class="sect">
+  <h3>Поиск в интернете</h3>
+  <div class="field">
+    <label>Сервис</label>
+    <select id="searchProvider">
+      <option value="auto">Авто — первый, у которого есть ключ</option>
+      <option value="brave">Brave</option>
+      <option value="tavily">Tavily</option>
+      <option value="serpapi">SerpAPI</option>
+      <option value="yandex">Яндекс (XML API)</option>
+      <option value="off">Выключен</option>
+    </select>
+    <div class="hint">Если ключа нет, поиск не выполняется: модель отвечает из своих знаний и честно
+      говорит, что не проверяла информацию.</div>
+  </div>
+  <div class="field" id="searchKeyField">
+    <label id="searchKeyLabel">Ключ сервиса</label>
+    <input id="searchKey" type="password" placeholder="ключ">
+    <div class="hint" id="searchKeyHint"></div>
+  </div>
+  <div class="field" id="searchUserField" hidden>
+    <label>Яндекс: логин</label>
+    <input id="searchUser" placeholder="логин из xml.yandex.ru">
   </div>
 </div>
 
@@ -200,7 +220,9 @@ async function waitBridge(ms = 3000) {
 
 const DEFAULTS = {
   lang: 'auto', provider: 'deepseek', url: 'https://api.deepseek.com',
-  apiKey: '', braveKey: '', model: 'deepseek-chat', mode: 'Agent',
+  apiKey: '', braveKey: '', tavilyKey: '', serpapiKey: '', yandexKey: '',
+  searchProvider: 'auto', yandexUser: '',
+  model: 'deepseek-chat', mode: 'Agent',
   temperature: '0.2', maxTokens: '8192',
   rootDir: '', cloudDocs: false, docModel: 'deepseek-flash',
   csvDelimiter: ';', csvBom: true, cacheTtlDays: '7'
@@ -272,13 +294,48 @@ function applyProvider(keepModel) {
   refreshModels(keep);
 }
 
+// Каждый сервис поиска хранит свой ключ: переключение не теряет остальные.
+const SEARCH = {
+  auto:    { key: null,        label: 'Ключ сервиса',    hint: 'Берётся ключ того сервиса, для которого он задан' },
+  brave:   { key: 'braveKey',  label: 'Brave API key',   hint: 'platform.search.brave.com → API keys' },
+  tavily:  { key: 'tavilyKey', label: 'Tavily API key',  hint: 'app.tavily.com → API Keys' },
+  serpapi: { key: 'serpapiKey',label: 'SerpAPI key',     hint: 'serpapi.com/manage-api-key' },
+  yandex:  { key: 'yandexKey', label: 'Яндекс: ключ',    hint: 'xml.yandex.ru → ключ доступа' },
+  off:     { key: null,        label: 'Ключ сервиса',    hint: 'Поиск выключен' }
+};
+
+let searchKeys = { braveKey: '', tavilyKey: '', serpapiKey: '', yandexKey: '' };
+
+function applySearchProvider() {
+  const provider = $('#searchProvider').value;
+  const config = SEARCH[provider] || SEARCH.auto;
+  const hasKey = !!config.key;
+  $('#searchKeyField').hidden = !hasKey;
+  $('#searchUserField').hidden = provider !== 'yandex';
+  $('#searchKeyLabel').textContent = config.label;
+  $('#searchKeyHint').textContent = config.hint;
+  $('#searchKey').disabled = !hasKey;
+  $('#searchKey').value = hasKey ? (searchKeys[config.key] || '') : '';
+}
+
+function rememberSearchKey() {
+  const config = SEARCH[$('#searchProvider').value];
+  if (config && config.key) searchKeys[config.key] = $('#searchKey').value.trim();
+}
+
 function fillForm() {
   $('#lang').value = settings.lang || 'auto';
   const provider = PROVIDER_ALIASES[settings.provider] || settings.provider || 'deepseek';
   $('#provider').value = provider;
   $('#base').value = settings.url || providerOf(provider).url || '';
   $('#key').value = settings.apiKey || '';
-  $('#brave').value = settings.braveKey || '';
+  searchKeys = {
+    braveKey: settings.braveKey || '', tavilyKey: settings.tavilyKey || '',
+    serpapiKey: settings.serpapiKey || '', yandexKey: settings.yandexKey || ''
+  };
+  $('#searchProvider').value = settings.searchProvider || 'auto';
+  $('#searchUser').value = settings.yandexUser || '';
+  applySearchProvider();
   $('#model').value = settings.model || '';
   refreshModels(settings.model || providerOf(provider).models[0] || '');
   $('#mode').value = settings.mode || 'Agent';
@@ -293,12 +350,18 @@ function fillForm() {
 }
 
 function readForm() {
+  rememberSearchKey();
   return {
     lang:        $('#lang').value,
     provider:    $('#provider').value,
     url:         $('#base').value.trim(),
     apiKey:      $('#key').value.trim(),
-    braveKey:    $('#brave').value.trim(),
+    searchProvider: $('#searchProvider').value,
+    braveKey:    searchKeys.braveKey,
+    tavilyKey:   searchKeys.tavilyKey,
+    serpapiKey:  searchKeys.serpapiKey,
+    yandexKey:   searchKeys.yandexKey,
+    yandexUser:  $('#searchUser').value.trim(),
     model:       $('#model').value,
     mode:        $('#mode').value,
     temperature: $('#temp').value.trim(),
@@ -391,6 +454,7 @@ $('#openOut').addEventListener('click', () => NordLab.openFolder('out'));
 $('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenarios'));
 
 $('#provider').addEventListener('change', () => applyProvider(false));
+$('#searchProvider').addEventListener('change', () => { rememberSearchKey(); applySearchProvider(); });
 
 $('#test').addEventListener('click', async () => {
   if (!window.NordLab) { status('bridge: none', 'err'); return; }

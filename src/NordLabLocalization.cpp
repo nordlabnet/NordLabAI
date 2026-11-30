@@ -145,9 +145,9 @@ void	ApplyMenuTexts ()
 
 	const char* items[] = {
 		Pick (kMenuApplication),
-		Pick (kMenuHelp),
 		Pick (kMenuSettings),
-		Pick (kMenuScenarios)
+		Pick (kMenuScenarios),
+		Pick (kMenuHelp)
 	};
 
 	for (short i = 0; i < 4; ++i) {

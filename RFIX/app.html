@@ -888,8 +888,11 @@ const TOOLS = [
         params: { type: 'object', description: 'addOnCommandParameters, {} when none' } }, required: ['command'] } } },
   { type: 'function', function: {
       name: 'web_search',
-      description: 'Search the web with Brave. Use it for documentation, standards, product data and anything ' +
-                   'not present in the project. Returns the top 5 results: title, URL, snippet.',
+      description: 'Search the web (whichever service is configured in Settings: Brave, Tavily, SerpAPI or ' +
+                   'Yandex). Use it for documentation, standards, product data and anything not present in the ' +
+                   'project. Returns the top 5 results: title, URL, snippet. When the tool answers that search ' +
+                   'is not configured, do not retry: answer from your own knowledge and say clearly that you ' +
+                   'could not verify the information online.',
       parameters: { type: 'object', properties: {
         query: { type: 'string', description: 'Search query, any language' } }, required: ['query'] } } },
 ];
@@ -2066,18 +2069,25 @@ function requestApproval(info) {
 }
 
 async function webSearch(query, turn) {
-  const ev = await callAsync('webStart', { q: encodeURIComponent(String(query || '')) }, turn);
+  const ev = await callAsync('webStart', { q: String(query || '') }, turn);
   if (ev.aborted) return JSON.stringify({ nordlabError: 'aborted' });
   if (!ev.ok) return JSON.stringify({ nordlabError: ev.error || ('HTTP ' + ev.status) });
 
   let data;
   try { data = JSON.parse(ev.body); } catch (e) { return 'search returned non-JSON'; }
-  const items = (data.web && data.web.results) || [];
+  if (data && data.ok === false) {
+    // No key or the service is off: the model answers from its own knowledge.
+    return JSON.stringify({ nordlabError: data.error || 'web search is not available' });
+  }
+
+  const items = (data && data.results) ||
+                (data && data.web && data.web.results) || [];
   if (!items.length) return 'no results for: ' + query;
 
-  return items.slice(0, 5).map((r, i) =>
-    (i + 1) + '. ' + (r.title || '') + '\n   ' + (r.url || '') + '\n   ' +
-    String(r.description || '').replace(/\s+/g, ' ').slice(0, 300)
+  const provider = (data && data.provider) ? ' (' + data.provider + ')' : '';
+  return ('results' + provider + ' for: ' + query + '\n') + items.slice(0, 5).map((r, i) =>
+    (i + 1) + '. ' + (r.title || r.name || '') + '\n   ' + (r.url || r.link || '') + '\n   ' +
+    String(r.snippet || r.description || r.content || '').replace(/\s+/g, ' ').slice(0, 300)
   ).join('\n');
 }
 

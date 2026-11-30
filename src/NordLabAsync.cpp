@@ -8,6 +8,9 @@
 #include "NordLabHttp.hpp"
 #include "NordLabSettings.hpp"
 
+#include <document.h>		// RapidJSON, shipped with the DevKit (search results)
+
+#include <cstdio>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -183,24 +186,261 @@ void	StartTapir (const std::string& requestId, const std::string& envelope)
 	}).detach ();
 }
 
-void	StartWebSearch (const std::string& requestId, const std::string& encodedQuery)
-{
-	std::thread ([requestId, encodedQuery] () {
-		const std::string	settings = LoadSettings ();
-		const std::string	token = GetJsonString (settings, "braveKey", "");
+namespace {
 
-		HttpResult	result;
-		if (token.empty ()) {
-			result.ok = false;
-			result.error = "Brave Search key is not set (Settings -> Brave Search API key)";
-		} else if (encodedQuery.empty ()) {
+struct SearchHit {
+	std::string	title;
+	std::string	url;
+	std::string	snippet;
+};
+
+std::string	KeyForProvider (const std::string& settings, const std::string& provider)
+{
+	if (provider == "brave")	return GetJsonString (settings, "braveKey", "");
+	if (provider == "tavily")	return GetJsonString (settings, "tavilyKey", "");
+	if (provider == "serpapi")	return GetJsonString (settings, "serpapiKey", "");
+	if (provider == "yandex")	return GetJsonString (settings, "yandexKey", "");
+	return std::string ();
+}
+
+// "auto" means the first provider that has a key; anything else is explicit.
+std::string	ResolveProvider (const std::string& settings, std::string* key)
+{
+	const std::string wanted = GetJsonString (settings, "searchProvider", "auto");
+	if (wanted == "off")
+		return std::string ("off");
+
+	if (!wanted.empty () && wanted != "auto") {
+		*key = KeyForProvider (settings, wanted);
+		return key->empty () ? std::string () : wanted;
+	}
+
+	for (const char* candidate : { "brave", "tavily", "serpapi", "yandex" }) {
+		const std::string value = KeyForProvider (settings, candidate);
+		if (!value.empty ()) {
+			*key = value;
+			return candidate;
+		}
+	}
+	return std::string ();
+}
+
+std::string	UrlEncode (const std::string& in)
+{
+	std::string out;
+	for (unsigned char c : in) {
+		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+			c == '-' || c == '_' || c == '.' || c == '~') {
+			out += (char) c;
+		} else {
+			char buffer[8] = { 0 };
+			std::snprintf (buffer, sizeof (buffer), "%%%02X", (unsigned) c);
+			out += buffer;
+		}
+	}
+	return out;
+}
+
+std::string	JsonHits (const std::string& provider, const std::vector<SearchHit>& hits)
+{
+	std::string out = "{\"ok\":true,\"provider\":\"" + JsonEscape (provider) + "\",\"results\":[";
+	for (size_t i = 0; i < hits.size (); ++i) {
+		if (i > 0)
+			out += ",";
+		out += "{\"title\":\"" + JsonEscape (hits[i].title) + "\",\"url\":\"" + JsonEscape (hits[i].url) +
+			   "\",\"snippet\":\"" + JsonEscape (hits[i].snippet) + "\"}";
+	}
+	out += "]}";
+	return out;
+}
+
+std::string	TagText (const std::string& block, const std::string& tag)
+{
+	const std::string open = "<" + tag;
+	const std::size_t start = block.find (open);
+	if (start == std::string::npos)
+		return std::string ();
+	const std::size_t after = block.find ('>', start);
+	if (after == std::string::npos)
+		return std::string ();
+	const std::size_t end = block.find ("</" + tag + ">", after);
+	if (end == std::string::npos)
+		return std::string ();
+	return block.substr (after + 1, end - after - 1);
+}
+
+bool	ParseBrave (const std::string& body, std::vector<SearchHit>* hits)
+{
+	rapidjson::Document doc;
+	if (doc.Parse (body.c_str ()).HasParseError () || !doc.IsObject ())
+		return false;
+	const auto web = doc.FindMember ("web");
+	if (web == doc.MemberEnd () || !web->value.IsObject ())
+		return false;
+	const auto results = web->value.FindMember ("results");
+	if (results == web->value.MemberEnd () || !results->value.IsArray ())
+		return false;
+
+	for (const auto& item : results->value.GetArray ()) {
+		if (hits->size () >= 5)
+			break;
+		SearchHit hit;
+		auto take = [&item] (const char* key) -> std::string {
+			const auto found = item.FindMember (key);
+			return (found != item.MemberEnd () && found->value.IsString ()) ? found->value.GetString () : "";
+		};
+		hit.title = take ("title");
+		hit.url = take ("url");
+		hit.snippet = take ("description");
+		hits->push_back (hit);
+	}
+	return true;
+}
+
+bool	ParseTavily (const std::string& body, std::vector<SearchHit>* hits)
+{
+	rapidjson::Document doc;
+	if (doc.Parse (body.c_str ()).HasParseError () || !doc.IsObject ())
+		return false;
+	const auto results = doc.FindMember ("results");
+	if (results == doc.MemberEnd () || !results->value.IsArray ())
+		return false;
+
+	for (const auto& item : results->value.GetArray ()) {
+		if (hits->size () >= 5)
+			break;
+		SearchHit hit;
+		auto take = [&item] (const char* key) -> std::string {
+			const auto found = item.FindMember (key);
+			return (found != item.MemberEnd () && found->value.IsString ()) ? found->value.GetString () : "";
+		};
+		hit.title = take ("title");
+		hit.url = take ("url");
+		hit.snippet = take ("content");
+		hits->push_back (hit);
+	}
+	return true;
+}
+
+bool	ParseSerpApi (const std::string& body, std::vector<SearchHit>* hits)
+{
+	rapidjson::Document doc;
+	if (doc.Parse (body.c_str ()).HasParseError () || !doc.IsObject ())
+		return false;
+	const auto results = doc.FindMember ("organic_results");
+	if (results == doc.MemberEnd () || !results->value.IsArray ())
+		return false;
+
+	for (const auto& item : results->value.GetArray ()) {
+		if (hits->size () >= 5)
+			break;
+		SearchHit hit;
+		auto take = [&item] (const char* key) -> std::string {
+			const auto found = item.FindMember (key);
+			return (found != item.MemberEnd () && found->value.IsString ()) ? found->value.GetString () : "";
+		};
+		hit.title = take ("title");
+		hit.url = take ("link");
+		hit.snippet = take ("snippet");
+		hits->push_back (hit);
+	}
+	return true;
+}
+
+bool	ParseYandexXml (const std::string& xml, std::vector<SearchHit>* hits)
+{
+	std::size_t pos = 0;
+	while (hits->size () < 5) {
+		const std::size_t start = xml.find ("<doc", pos);
+		if (start == std::string::npos)
+			break;
+		const std::size_t end = xml.find ("</doc>", start);
+		if (end == std::string::npos)
+			break;
+		const std::string block = xml.substr (start, end - start);
+		SearchHit hit;
+		hit.url = TagText (block, "url");
+		hit.title = TagText (block, "title");
+		hit.snippet = TagText (block, "passage");
+		if (!hit.url.empty ())
+			hits->push_back (hit);
+		pos = end + 6;
+	}
+	return true;
+}
+
+} // namespace
+
+void	StartWebSearch (const std::string& requestId, const std::string& query)
+{
+	std::thread ([requestId, query] () {
+		const std::string settings = LoadSettings ();
+		HttpResult		  result;
+
+		if (query.empty ()) {
 			result.ok = false;
 			result.error = "empty query";
 		} else {
-			const std::string url = "https://api.search.brave.com/res/v1/web/search?count=5&extra_snippets=true&q=" +
-									encodedQuery;
-			result = HttpGetWithHeader (url, "X-Subscription-Token", token, 30000);
+			std::string key;
+			const std::string provider = ResolveProvider (settings, &key);
+			if (provider == "off") {
+				result.ok = false;
+				result.error = "web search is disabled in Settings";
+			} else if (provider.empty () || key.empty ()) {
+				result.ok = false;
+				result.error = "web search is not configured: add a key for Brave, Tavily, SerpAPI or Yandex in "
+							   "Settings. If you cannot search, answer from your own knowledge and say that you "
+							   "could not verify the information.";
+			} else {
+				std::vector<SearchHit> hits;
+				const std::string encoded = UrlEncode (query);
+
+				if (provider == "brave") {
+					result = HttpGetWithHeader (
+						"https://api.search.brave.com/res/v1/web/search?count=5&extra_snippets=true&q=" + encoded,
+						"X-Subscription-Token", key, 30000);
+					if (result.ok && !ParseBrave (result.body, &hits)) {
+						result.ok = false;
+						result.error = "Brave returned an unexpected response";
+					}
+				} else if (provider == "tavily") {
+					const std::string body = "{\"api_key\":\"" + JsonEscape (key) + "\",\"query\":\"" +
+											 JsonEscape (query) + "\",\"max_results\":5,\"search_depth\":\"basic\"}";
+					result = PostJson ("https://api.tavily.com/search", "", body, 30000);
+					if (result.ok && !ParseTavily (result.body, &hits)) {
+						result.ok = false;
+						result.error = "Tavily returned an unexpected response";
+					}
+				} else if (provider == "serpapi") {
+					result = HttpGet ("https://serpapi.com/search.json?engine=google&num=5&q=" + encoded +
+									  "&api_key=" + UrlEncode (key), "", 30000);
+					if (result.ok && !ParseSerpApi (result.body, &hits)) {
+						result.ok = false;
+						result.error = "SerpAPI returned an unexpected response";
+					}
+				} else if (provider == "yandex") {
+					const std::string user = GetJsonString (settings, "yandexUser", "");
+					if (user.empty ()) {
+						result.ok = false;
+						result.error = "Yandex needs both the user name and the key in Settings";
+					} else {
+						result = HttpGet ("https://yandex.com/search/xml?user=" + UrlEncode (user) +
+										  "&key=" + UrlEncode (key) + "&query=" + encoded + "&lr=", "", 30000);
+						if (result.ok && !ParseYandexXml (result.body, &hits)) {
+							result.ok = false;
+							result.error = "Yandex returned an unexpected response";
+						}
+					}
+				}
+
+				if (result.ok) {
+					result.body = JsonHits (provider, hits);
+					if (hits.empty ())
+						result.error = "";
+				}
+			}
 		}
+
 		Push (requestId, ResultJson (requestId, result));
 	}).detach ();
 }

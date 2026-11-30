@@ -12,9 +12,9 @@
 /* [   ] */		"NordLab"
 /* [   ] */		"NordLabAI"
 /* [  1] */			"Application"
-/* [  2] */			"Help"
-/* [  3] */			"Settings"
-/* [  4] */			"Commands"
+/* [  2] */			"Settings"
+/* [  3] */			"Commands"
+/* [  4] */			"Help"
 }
 
 /* --- 1. Application palette ------------------------------------------------*/
