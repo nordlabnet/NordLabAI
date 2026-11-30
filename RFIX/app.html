@@ -3436,10 +3436,10 @@ async function send() {
         try {
           if (fn === 'tapir_list') {
             if (!INDEX) await loadSearchData();
-            toolLine('tapir_list «' + (args.query || '') + '» → ' + expandQuery(args.query, LANG).join(' '));
+            toolLine('поиск: «' + (args.query || '') + '» → ' + expandQuery(args.query, LANG).join(' '));
             out = await toolList(args);
           } else if (fn === 'tapir_schema') {
-            toolLine('tapir_schema ' + args.command);
+            toolLine('схема: ' + args.command);
             out = await toolSchema(args);
           } else if (fn === 'history_find') {
             out = await historyFind(args);
@@ -3598,7 +3598,7 @@ async function send() {
         try {
           const p = JSON.parse(out);
           if (p.nordlabError && !turn.aborted) toolLine(p.nordlabError, true);
-          else if (p.succeeded === false && p.error) toolLine('Tapir: ' + (p.error.message || JSON.stringify(p.error)), true);
+          else if (p.succeeded === false && p.error) toolLine('Archicad: ' + (p.error.message || JSON.stringify(p.error)), true);
         } catch (e) {}
 
         const cap = (fn === 'doc_ocr' || fn === 'doc_read') ? 200000 : 20000;
