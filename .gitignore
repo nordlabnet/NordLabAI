@@ -30,3 +30,6 @@ out_*.txt
 _tapir/
 __pycache__/
 *.pyc
+
+dist/
+
