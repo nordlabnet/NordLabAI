@@ -142,6 +142,12 @@ JS-мост (проверка в правом верхнем углу каждо
 set (AC_API_DEVKIT_DIR "C:/Program Files/Graphisoft/API Development Kit 27.6003" CACHE PATH "")
 ```
 
+## Документация состояния
+
+- `PROJECT_STATE.md` — состояние плагина: сборка 27–30, палитры, сценарии, известные проблемы.
+- `docs/site-state.md` — состояние сайта каталога (репозиторий `D:\Tapir_Test\nordlab-site`).
+- `docs/archive/PROJECT_STATE-2026-11-23.md` — предыдущая версия состояния.
+
 ## Лицензия
 
 NordLabAI распространяется по лицензии **MIT** — см. `LICENSE`. Сторонние компоненты и их
