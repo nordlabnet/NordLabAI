@@ -141,7 +141,7 @@ def check_js_syntax():
         check("js: node available", False, "set NODE")
         return
 
-    for page in ("app.html", "scenario.html", "commands.html", "help.html"):
+    for page in ("app.html", "scenario.html", "commands.html", "help.html", "settings.html"):
         path = os.path.join(ROOT, "RFIX", page)
         with open(path, encoding="utf-8") as handle:
             html = handle.read()
