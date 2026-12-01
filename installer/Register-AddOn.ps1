@@ -37,6 +37,20 @@ function Get-IncludeKey([string]$version) {
     if (-not (Test-Path $base)) { return @() }
     $keys = @()
     foreach ($key in Get-ChildItem $base) {
+        # RC keys belong to an old release-candidate installation. Registering the same
+        # APX there made Archicad load it twice and show the menu twice.
+        if ($key.PSChildName -match "^Archicad $version\." -and $key.PSChildName -notmatch 'RC') {
+            $keys += (Join-Path $key.PSPath "Add-On Manager\Include")
+        }
+    }
+    return $keys
+}
+
+function Get-AllIncludeKey([string]$version) {
+    $base = "HKCU:\Software\Graphisoft\Archicad"
+    if (-not (Test-Path $base)) { return @() }
+    $keys = @()
+    foreach ($key in Get-ChildItem $base) {
         if ($key.PSChildName -match "^Archicad $version\.") {
             $keys += (Join-Path $key.PSPath "Add-On Manager\Include")
         }
@@ -166,6 +180,15 @@ if ($Mode -eq "install") {
             foreach ($key in $keys) { Add-Include $key $install.Package }
         }
         Clear-Disable $install.Version $install.Package
+    }
+
+    # Older installers also registered the APX under "Archicad NN... RC..." keys, which
+    # made Archicad load it twice (two menus). Drop those entries.
+    $prefix = Normalize-Path (Join-Path $Root "apx")
+    for ($version = 27; $version -le 30; $version++) {
+        foreach ($key in Get-AllIncludeKey $version) {
+            if ($key -match 'RC') { Remove-Include $key $prefix }
+        }
     }
 } else {
     $prefix = Normalize-Path (Join-Path $Root "apx")
