@@ -91,6 +91,45 @@ function Remove-Include([string]$includeKey, [string]$rootPrefix) {
     }
 }
 
+# Archicad remembers add-ons the user switched off in the Add-On Manager. If our path
+# sits in that list, a fresh registration would stay disabled until the user ticks it
+# again - so drop our entries from the Disable list as well.
+function Clear-Disable([int]$version, [string]$pathPrefix) {
+    $base = "HKCU:\Software\Graphisoft\Archicad"
+    if (-not (Test-Path $base)) { return }
+    foreach ($key in Get-ChildItem $base) {
+        if ($key.PSChildName -notmatch "^Archicad $version\.") { continue }
+        $disableKey = Join-Path $key.PSPath "Add-On Manager\Disable"
+        if (-not (Test-Path $disableKey)) { continue }
+        $props = Get-ItemProperty -Path $disableKey
+        $count = 0
+        if ($props.'Disable Number') { $count = [int]$props.'Disable Number' }
+        if ($count -le 0) { continue }
+
+        $kept = @()
+        $removed = $false
+        for ($i = 1; $i -le $count; $i++) {
+            $value = $props."#$i."
+            if (-not $value) { continue }
+            if ((Normalize-Path $value) -like ("*" + (Normalize-Path $pathPrefix) + "*")) {
+                $removed = $true
+                continue
+            }
+            $kept += $value
+        }
+        if (-not $removed) { continue }
+
+        Remove-ItemProperty -Path $disableKey -Name "Disable Number" -Force
+        for ($i = 1; $i -le $count; $i++) { Remove-ItemProperty -Path $disableKey -Name "#$i." -Force }
+        for ($i = 0; $i -lt $kept.Count; $i++) {
+            New-ItemProperty -Path $disableKey -Name ("#" + ($i + 1) + ".") -Value $kept[$i] -PropertyType String -Force | Out-Null
+        }
+        if ($kept.Count -gt 0) {
+            New-ItemProperty -Path $disableKey -Name "Disable Number" -Value ([string]$kept.Count) -PropertyType String -Force | Out-Null
+        }
+    }
+}
+
 $installs = @()
 foreach ($folder in Get-ChildItem $Graphisoft -Directory -Filter "Archicad *") {
     if (-not (Test-Path (Join-Path $folder.FullName "Archicad.exe"))) { continue }
@@ -126,11 +165,13 @@ if ($Mode -eq "install") {
         } else {
             foreach ($key in $keys) { Add-Include $key $install.Package }
         }
+        Clear-Disable $install.Version $install.Package
     }
 } else {
     $prefix = Normalize-Path (Join-Path $Root "apx")
     for ($version = 27; $version -le 30; $version++) {
         foreach ($key in Get-IncludeKey $version) { Remove-Include $key $prefix }
+        Clear-Disable $version $prefix
     }
     foreach ($install in $installs) {
         $copy = Join-Path (Join-Path $install.Folder "Add-Ons") "NordLabAI.apx"
