@@ -7,6 +7,8 @@
 
 - **Чат по проекту** в четырёх режимах: Спросить, План, Создать, Агент (до 50 шагов на ход).
 - **Каталог 789 команд** Archicad со схемами входа и выхода и подписями RU/EN/ES/DE.
+- **Движок команд внутри плагина**: команды выполняет вкомпилированный движок Tapir (MIT),
+  отдельное дополнение Tapir ставить не нужно.
 - **Сценарии**: параметры, своя палитра, пробный прогон, таблицы, выделение, обмен пакетами
   `.nlscenario`.
 - **Документы**: PDF, Excel, Word, PowerPoint, картинки; таблицы в CSV.
@@ -24,8 +26,6 @@
 
 - Windows 10/11 x64.
 - Archicad 27, 28, 29 или 30 (по версии подставляется свой `.apx`).
-- Tapir Additional JSON Commands Add-On 2.0.0 — отдельное дополнение, без него команды не
-  выполняются.
 - Ключ модели (DeepSeek или другой провайдер) и интернет.
 
 ## Установка
@@ -47,20 +47,20 @@
 ## Установщик
 
 ```
-NordLabAI-Setup-1.0.0.exe     11 285 504 байта
-SHA-256 E1AC0CEFE38DEE36A22EA74E1D3F7A12F28B3A9ACEA813192BE4944A941AE866
+NordLabAI-Setup-1.0.0.exe        43 766 784 байта
+SHA-256 58D3765E65B1BD20DCFD0D4269F7AE3AA9747B2028856330BA25FA9C8A94F3BC
 
-NordLabAI-1.0.0-ru.msi        2 826 532 байт
-SHA-256 BBA962288C0C6D950EA79BA16FA5063D94A564D659483116D3542DA9466653BB
+NordLabAI-1.0.0-ru.msi        10 944 804 байта
+SHA-256 1D3DD7F18B8BC0F35EB196A86B8C2673622FD83E61698175EE7C4C3B51AFF2FE
 
-NordLabAI-1.0.0-en.msi        2 801 932 байт
-SHA-256 1C51E5FFB8B1B3C5C0F3AB58099DF85EAD1B51F1236588ABD5653D42F9F7DEE1
+NordLabAI-1.0.0-en.msi        10 920 204 байта
+SHA-256 0540D3792FF9837E59305F698C133C08FB1D84514635C007DEFF1958E9F15D21
 
-NordLabAI-1.0.0-de.msi        2 801 932 байт
-SHA-256 7311B8FE0A7CB239E401C32D65EA33D0AC48B3C3E95B5DCB1F32FBC2803C2A2D
+NordLabAI-1.0.0-de.msi        10 924 300 байт
+SHA-256 5F2BA0A3C8F3EB051D69DA88F7E72C93CD8EBA050C120CA8CE06ADCA6B7CD514
 
-NordLabAI-1.0.0-es.msi        2 801 944 байта
-SHA-256 A0DF244D74DD464437CB70FAFAF3267CD8241F56E88A55C831E7F7603879F191
+NordLabAI-1.0.0-es.msi        10 924 312 байт
+SHA-256 C284534A76A604770F149301410AEB9E5EAB98BFDB9ED9578B97EFB8D22312B7
 ```
 
 В окне launcher'а — найденные версии Archicad с галочками (снятая галочка = не регистрировать плагин

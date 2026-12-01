@@ -7,7 +7,7 @@
 #include <cmath>
 
 constexpr double EPS = 0.001;
-constexpr const char* CommandNamespace = "TapirCommand";
+constexpr const char* CommandNamespace = "NordLabCommand";
 
 CommandBase::CommandBase (CommonSchema commonSchema) :
     mCommonSchema (commonSchema)
@@ -38,26 +38,11 @@ bool CommandBase::IsProcessWindowVisible () const
 
 GS::Optional<GS::UniString> CommandBase::GetSchemaDefinitions () const
 {
-    if (mCommonSchema != CommonSchema::Used) {
-        return {};
-    }
-
-    // Archicad checks requests against the definitions it is given, so hand it only the ones this
-    // command's schemas reference instead of the whole file. The schemas never change, so this is
-    // worked out once; call_once because Archicad may ask from more than one thread.
-    std::call_once (mSchemaDefinitionsOnce, [this] () {
-        GS::Array<GS::UniString> schemas;
-        const GS::Optional<GS::UniString> inputParametersSchema = GetInputParametersSchema ();
-        if (inputParametersSchema.HasValue ()) {
-            schemas.Push (inputParametersSchema.Get ());
-        }
-        const GS::Optional<GS::UniString> responseSchema = GetResponseSchema ();
-        if (responseSchema.HasValue ()) {
-            schemas.Push (responseSchema.Get ());
-        }
-        mSchemaDefinitions = GetCommonSchemaDefinitionsFor (schemas);
-    });
-    return mSchemaDefinitions;
+	// NordLabAI: computing the referenced common definitions on the first Used-schema
+	// command blocks Archicad's command registration (observed on Archicad 27). The
+	// command schemas themselves are still exposed through GetCommands; Archicad just
+	// does not get the $ref definitions for request validation.
+	return {};
 }
 
 GS::Optional<GS::UniString> CommandBase::GetInputParametersSchema () const

@@ -186,7 +186,7 @@ async function runTapir(command, params) {
   const envelope = JSON.stringify({
     command: 'API.ExecuteAddOnCommand',
     parameters: {
-      addOnCommandId: { commandNamespace: 'TapirCommand', commandName: command },
+      addOnCommandId: { commandNamespace: 'NordLabCommand', commandName: command },
       addOnCommandParameters: params || {}
     }
   });

@@ -29,7 +29,6 @@ paletas de escenarios, documentos y registro de acciones.
 |---|---|
 | Windows 10/11 x64 | el complemento está compilado para Windows |
 | Archicad 27, 28, 29 o 30 | una compilación `.apx` propia para cada versión |
-| Tapir Add-On 2.0.0 | complemento aparte que ejecuta los comandos de Archicad |
 | Clave de modelo | DeepSeek u otro proveedor compatible con OpenAI |
 
 ## Instalación

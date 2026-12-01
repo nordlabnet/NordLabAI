@@ -3,15 +3,15 @@
 NordLabAI распространяется по лицензии MIT (см. `LICENSE`). Ниже — то, что используется
 внутри и требует сохранения уведомлений.
 
-## Tapir Additional JSON Commands Add-On
+## Tapir Additional JSON Commands Add-On (embedded command engine)
 
-- Источник: https://github.com/ENZYME-APD/tapir-archicad-automation (тег `2.0.0`).
+- Источник: https://github.com/ENZYME-APD/tapir-archicad-automation (тег `2.0.0`, коммит `26d4b7a`).
 - Лицензия: MIT, Copyright (c) 2024 Enzyme APD.
-- Как используется: NordLabAI обращается к Tapir по HTTP (`127.0.0.1:19723`) и поставляет
-  каталог команд `catalog/`, собранный из `docs/commands.json` этого репозитория. Каталог —
-  производная работа, поэтому уведомление сохраняется вместе с ним (см. `catalog/meta.json`).
-- Если в поставку включается сам `.apx` Tapir (например, в инсталляторе), рядом кладётся
-  копия этой лицензии.
+- Как используется: командный движок Tapir (классы команд и их регистрация) вкомпилирован в
+  NordLabAI — `vendor/tapir`; команды регистрируются в JSON API Archicad. Отдельный `.apx`
+  Tapir больше не требуется.
+- Каталог `catalog/` собран из `docs/commands.json` этого репозитория; это производная работа,
+  поэтому уведомление сохраняется вместе с каталогом (см. `catalog/meta.json`).
 
 Текст лицензии:
 
@@ -76,7 +76,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SO
 NordLabAI собирается с помощью Archicad API Development Kit и работает внутри Archicad.
 Это отдельные продукты Graphisoft со своими условиями (API Development Kit License
 Agreement / EULA Archicad); они не входят в MIT-лицензию NordLabAI. Плагин не включает
-и не перераспространяет двоичные файлы Graphisoft, а требует установленных Archicad и Tapir.
+и не перераспространяет двоичные файлы Graphisoft, а требует установленного Archicad.
 
 Archicad, Graphisoft и связанные обозначения — товарные знаки Graphisoft SE.
 

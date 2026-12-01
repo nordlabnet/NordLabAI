@@ -170,6 +170,15 @@ file (GLOB AddOnSourceFiles CONFIGURE_DEPENDS
 	${AddOnSourcesFolder}/*.c
 	${AddOnSourcesFolder}/*.cpp
 )
+
+# The embedded Tapir command engine (MIT, vendor/tapir). Its UI, palettes, version
+# checker and the standalone entry point are not compiled: NordLabAI registers the
+# command classes from NordLabTapirEngine.cpp instead.
+file (GLOB TAPIR_SOURCES CONFIGURE_DEPENDS
+	vendor/tapir/Sources/*.cpp
+)
+list (FILTER TAPIR_SOURCES EXCLUDE REGEX "/AddOnMain\\.cpp$")
+list (APPEND AddOnSourceFiles ${TAPIR_SOURCES})
 file (GLOB AllCFiles
 	${AddOnSourcesFolder}/*.c
 )
@@ -203,6 +212,7 @@ endif ()
 target_include_directories (AddOn PUBLIC
 	${AddOnSourcesFolder}
 	${AC_API_DEVKIT_DIR}/Support/Inc
+	vendor/tapir/Sources
 )
 
 if (WIN32)

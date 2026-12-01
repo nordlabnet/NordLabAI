@@ -890,21 +890,21 @@ async function toolSchema(args) {
 const TOOLS = [
   { type: 'function', function: {
       name: 'tapir_list',
-      description: 'Search the Tapir command catalog. The catalog is English, but the query may be in any ' +
+      description: 'Search the command catalog. The catalog is English, but the query may be in any ' +
                    'language (EN/ES/DE/RU): a multilingual thesaurus maps the terms. Returns "Name — description (params: yes/no)".',
       parameters: { type: 'object', properties: {
         query: { type: 'string', description: 'What to do, in any supported language' },
         limit: { type: 'number', description: 'Max results, default 20' } }, required: ['query'] } } },
   { type: 'function', function: {
       name: 'tapir_schema',
-      description: 'Exact JSON schema of one Tapir command: inputSchema (parameters) AND outputSchema (the ' +
+      description: 'Exact JSON schema of one command: inputSchema (parameters) AND outputSchema (the ' +
                    'response shape). Call it before the first use of a command and before writing a scenario ' +
                    'step that reads its result.',
       parameters: { type: 'object', properties: {
         command: { type: 'string', description: 'Exact command name, e.g. DeleteElements' } }, required: ['command'] } } },
   { type: 'function', function: {
       name: 'tapir',
-      description: 'Run an Archicad command through Tapir (namespace TapirCommand). Parameters are validated ' +
+      description: 'Run an Archicad command (namespace NordLabCommand). Parameters are validated ' +
                    'against the shipped catalog schema before the call: unknown keys and missing required ' +
                    'fields are rejected with the list of allowed names. When in doubt call tapir_schema first.',
       parameters: { type: 'object', properties: {
@@ -939,12 +939,12 @@ const HISTORY_TOOL = {
   type: 'function',
   function: {
     name: 'history_find',
-    description: 'What has already been done in this workspace: executed Tapir commands with their status, ' +
+    description: 'What has already been done in this workspace: executed commands with their status, ' +
                  'a short summary and the affected element ids, newest first. Check it before repeating a ' +
                  'write or re-running an expensive read; failures are recorded too.',
     parameters: { type: 'object', properties: {
       query: { type: 'string', description: 'Free text: matches the command name, the summary and the error' },
-      command: { type: 'string', description: 'Exact Tapir command name, e.g. DeleteElements' },
+      command: { type: 'string', description: 'Exact command name, e.g. DeleteElements' },
       status: { type: 'string', enum: ['ok', 'error'] },
       minutes: { type: 'number', description: 'Only the last N minutes' },
       days: { type: 'number', description: 'Only the last N days, 30 by default' },
@@ -3190,7 +3190,7 @@ async function tapirRun(command, params, turn) {
   const envelope = JSON.stringify({
     command: 'API.ExecuteAddOnCommand',
     parameters: {
-      addOnCommandId: { commandNamespace: 'TapirCommand', commandName: command },
+      addOnCommandId: { commandNamespace: 'NordLabCommand', commandName: command },
       addOnCommandParameters: params || {}
     }
   });

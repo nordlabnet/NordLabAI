@@ -23,9 +23,10 @@ NordLabAI — C++ add-on для Archicad 27–30 с HTML-палитрами вн
 - **журнал** действий, рецепты, рабочие области и диалоги;
 - **справка** внутри Archicad (пятая палитра).
 
-Про Tapir: это **чужое** дополнение (Enzyme APD, MIT). Плагин обращается к нему по HTTP
-(`127.0.0.1:19723`, namespace `TapirCommand`), а каталог 789 команд — **наша локальная копия**
-его документации (`docs/commands.json`, тег 2.0.0 → `catalog/`). Подробнее — раздел 10.
+Движок команд: MIT-код Tapir (Enzyme APD) **вкомпилирован** в NordLabAI (`vendor/tapir`), команды
+регистрируются в JSON API Archicad под namespace `NordLabCommand`. Отдельный `.apx` Tapir больше
+не нужен. Каталог 789 команд — **наша локальная копия** документации Tapir (`docs/commands.json`,
+тег 2.0.0 → `catalog/`). Подробнее — раздел 10.
 
 ---
 
@@ -33,12 +34,12 @@ NordLabAI — C++ add-on для Archicad 27–30 с HTML-палитрами вн
 
 | Archicad | Файл | Размер | Toolset | Проверено |
 |---|---|---|---|---|
-| 27 | `plugins\NordLabAI.apx` (основной), `dist\27\NordLabAI-27.apx` | 1 243 136 / 1 243 136 | v142 | **да, вживую** (30.11) |
-| 28 | `dist\28\NordLabAI-28.apx` | 1 222 144 | v142 | компиляция |
-| 29 | `dist\29\NordLabAI-29.apx` | 1 224 704 | v143 | только компиляция |
-| 30 | `dist\30\NordLabAI-30.apx` | 1 092 096 | v143 | только компиляция |
+| 27 | `plugins\NordLabAI.apx` (основной), `dist\27\NordLabAI-27.apx` | 8 359 424 / 8 359 424 | v142 | **да, вживую** (30.11) |
+| 28 | `dist\28\NordLabAI-28.apx` | 9 018 368 | v142 | компиляция |
+| 29 | `dist\29\NordLabAI-29.apx` | 9 399 296 | v143 | только компиляция |
+| 30 | `dist\30\NordLabAI-30.apx` | 9 417 216 | v143 | только компиляция |
 
-- `dist\*` пересобраны 01.12.2026 в 12:57 (`tools\build-all.ps1`): пара идентификаторов, выданная
+- `dist\*` пересобраны 01.12.2026 в 13:52 (`tools\build-all.ps1`): пара идентификаторов, выданная
   Graphisoft, плюс встроенные справки EN/DE/ES (встроенный текст проверен поиском по бинарникам).
 - `plugins\NordLabAI.apx` обновлён той же сборкой AC27; регистрацию старой dev-копии в Archicad 27
   убрали, поэтому второй аддон больше не загружается.
@@ -198,17 +199,17 @@ Archicad
  │   ├─ DG::Palette + DG::Browser (CEF) — HTML-палитры из ресурсов
  │   ├─ JS-мост NordLab (Application/Settings/Commands/Help)
  │   ├─ JS-мост NordLabScenario (палитра сценария)
- │   └─ worker-потоки: HTTP к провайдеру, к Tapir, к Files API; UI опрашивает pollEvents
- └─ TapirAddOn_AC27_Win.apx (чужое дополнение) — исполняет команды по JSON
+ │   └─ worker-потоки: HTTP к провайдеру, к JSON API Archicad, к Files API; UI опрашивает pollEvents
+ └─ встроенный движок команд (vendor/tapir) — регистрирует команды в JSON API Archicad
 ```
 
 - Мост: JS-функции возвращают Promise; долгие вызовы стартуют поток и складывают результат в
   очередь событий (`id` в событии, страница выбирает свои).
-- Обмен с Tapir идёт с рабочего потока: `tapirStart` (чат) и `tapirCallStart`/`tapirCallPoll`
-  (палитра «Команды», свой слот результатов, чтобы не воровать события чата). Синхронный
-  `tapirCall` из UI-потока вешал Archicad: Tapir живёт в том же процессе и выполняет команду
-  на UI-потоке — первый случай был `GetAddOnVersion`.
-- Перед первым обращением к Tapir плагин спрашивает `GetAddOnVersion` и кэширует версию: если она старее 2.0.0, команды не отправляются, а возвращается понятная ошибка — иначе Archicad на каждый вызов показывает модальное «нет команды TapirCommand.GetCommands».
+- Обмен с JSON API Archicad идёт с рабочего потока: `tapirStart` (чат) и `tapirCallStart`/
+  `tapirCallPoll` (палитра «Команды», свой слот результатов, чтобы не воровать события чата).
+  Синхронный вызов из UI-потока вешал Archicad: JSON API выполняет команду на UI-потоке — первый
+  случай был `GetAddOnVersion`.
+- Внешний Tapir больше не проверяется: команды `NordLabCommand.*` регистрирует сам NordLabAI.
 - «Проверить» в настройках тоже асинхронный (`providerTestStart`/`providerTestPoll`): раньше
   запрос к модели блокировал Archicad до трёх минут.
 - Файлы: настройки `%APPDATA%\NordLabAI\settings.json`, области
@@ -309,8 +310,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 2. **База знаний для ИИ** (`knowledge\` + `knowledge_read`) согласована, но не сделана; сейчас
    знания живут в промпте и `docs/knowledge.md`.
 3. **Установщик собран, но не установлен**: в `installer\out` лежат `NordLabAI-Setup-1.0.0.exe`
-   (11 285 504 байта, SHA-256 `E1AC0CEF…`) и четыре пакета: ru (2 826 532 байта), en (2 801 932),
-   de (2 801 932) и es (2 801 944). Пакеты проверены административным извлечением (`msiexec /a`):
+   (43 766 784 байта, SHA-256 `58D3765E…`) и четыре пакета: ru (10 944 804 байта), en (10 920 204),
+   de (10 924 300) и es (10 924 312). Пакеты проверены административным извлечением (`msiexec /a`):
    файлы и справка совпали с источниками по SHA-256, 4 apx, 789 команд; launcher `/detect`
    выбирает ru для AC26–29 RUS, а подставные ключи DEU/ESN/INT дают de/es/en; окно launcher'а
    открывается на нужном языке; `wix msi validate` проходит (одно ожидаемое ICE61 из-за
@@ -338,7 +339,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 
 ## 10. Принятые решения
 
-- **Tapir — отдельное дополнение**, не часть NordLabAI: свой `.apx`, свой процесс, только HTTP.
+- **Движок команд Tapir вкомпилирован** (MIT, `vendor/tapir`): отдельный `.apx` не нужен, команды
+  регистрируются под namespace `NordLabCommand`.
   Каталог команд — наша копия его документации (MIT), поэтому схемы читаются локально.
 - **Не упоминать Tapir в пользовательских текстах** (сайт, справка, лог чата). Упоминания
   допустимы в JSON, промпте и технических документах.
@@ -363,7 +365,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 | 2026-11-30 | Локальный сайт каталога (Django): модели, импорт `.nlscenario`, страницы, `catalog.json`, руководство |
 | 2026-11-30 | Поиск в интернете: четыре сервиса и правило «нет ключа — отвечает модель»; «Помощь» возвращена в конец меню |
 | 2026-11-30 | Ссылки и пути в чате кликабельны; шаг цикла 50; собран MSI-установщик 1.0.0 |
-| 2026-12-01 | Tapir-вызовы переведены на рабочий поток (`tapirCallStart/Poll`, `providerTestStart/Poll`) — `GetAddOnVersion` больше не вешает Archicad; `dist\27..30` пересобраны с парой, выданной Graphisoft (самодельная пара отвергалась Archicad с «cannot be validated»); справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 11 285 504 байта, SHA-256 `E1AC0CEF…` |
+| 2026-12-01 | Tapir-вызовы переведены на рабочий поток (`tapirCallStart/Poll`, `providerTestStart/Poll`) — `GetAddOnVersion` больше не вешает Archicad; `dist\27..30` пересобраны с парой, выданной Graphisoft (самодельная пара отвергалась Archicad с «cannot be validated»); справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 43 766 784 байта, SHA-256 `58D3765E…` |
 
 ---
 

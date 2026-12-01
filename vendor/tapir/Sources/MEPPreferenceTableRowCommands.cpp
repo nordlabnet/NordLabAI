@@ -1452,7 +1452,7 @@ GS::ObjectState DeleteMEPPreferenceTableRowsCommand::Execute (const GS::ObjectSt
             return CreateFailedPreferenceTableRowResults (keys.GetSize (), APIERR_NOTSUPPORTED, KeylessPreferenceTableRowsError);
         } else {
             std::vector<PreferenceTableRowInput> inputs = ParsePreferenceTableRowInputs (table, keys, false);
-            return ModifyPreferenceTableRows (table, inputs, "Delete MEP Preference Table Rows", [] (typename TableT::Modifier& modifier, const PreferenceTableRowInput& input) {
+            return ModifyPreferenceTableRows (table, inputs, "Delete MEP Preference Table Rows", [] (auto& modifier, const PreferenceTableRowInput& input) {
 #ifdef ServerMainVers_2900
                 ACAPI::Result<void> result = [&] () {
                     if constexpr (IsSegmentRowTable<TableT>) {

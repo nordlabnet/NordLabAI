@@ -11,6 +11,9 @@
 #include	"NordLabScenarioPalette.hpp"
 #include	"NordLabLocalization.hpp"
 
+// Registers the embedded Tapir command engine (vendor/tapir) with Archicad's JSON API.
+GSErrCode	NordLabRegisterTapirCommands ();
+
 // -----------------------------------------------------------------------------
 // MenuCommandHandler
 // -----------------------------------------------------------------------------
@@ -112,6 +115,9 @@ GSErrCode	__ACENV_CALL	Initialize (void)
 	err = NordLabScenarioPalette::RegisterPaletteControlCallBack ();
 	if (DBERROR (err != NoError))
 		return err;
+
+	const GSErrCode engineErr = NordLabRegisterTapirCommands ();
+	nordlab::Log ("engine err=" + std::to_string (engineErr));
 
 	return NoError;
 }

@@ -27,7 +27,6 @@ documents and an action journal.
 |---|---|
 | Windows 10/11 x64 | the add-in is built for Windows |
 | Archicad 27, 28, 29 or 30 | a separate `.apx` build for each version |
-| Tapir Add-On 2.0.0 | a separate add-on that executes Archicad commands |
 | Model key | DeepSeek or another OpenAI-compatible provider |
 
 ## Installation
