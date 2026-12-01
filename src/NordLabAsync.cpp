@@ -11,6 +11,7 @@
 #include <document.h>		// RapidJSON, shipped with the DevKit (search results)
 
 #include <cstdio>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -26,6 +27,11 @@ struct Event {
 
 std::mutex			queueMutex;
 std::vector<Event>	queue;
+
+// The Commands palette gets its own result slots: it cannot share the event queue
+// (the chat page polls it and would swallow those events).
+std::mutex							callMutex;
+std::map<std::string, std::string>	callResults;
 
 void	Push (const std::string& id, const std::string& json)
 {
@@ -184,6 +190,76 @@ void	StartTapir (const std::string& requestId, const std::string& envelope)
 		}
 		Push (requestId, ResultJson (requestId, result));
 	}).detach ();
+}
+
+void	StartTapirCall (const std::string& requestId, const std::string& envelope)
+{
+	std::thread ([requestId, envelope] () {
+		HttpResult	result;
+		std::string	blockedReason;
+		if (envelope.empty ()) {
+			result.ok = false;
+			result.error = "empty tapir envelope";
+		} else if (IsUnsafeTapirEnvelope (envelope, &blockedReason)) {
+			result.ok = true;
+			result.status = 200;
+			result.body = std::string ("{\"succeeded\":false,\"error\":{\"message\":\"") +
+				JsonEscape (blockedReason) + "\"},\"nordlabError\":\"" +
+				JsonEscape (blockedReason) + "\"}";
+		} else {
+			result = PostJson ("http://127.0.0.1:19723/", "", envelope, 180000);
+		}
+		const std::string json = ResultJson (requestId, result);
+		std::lock_guard<std::mutex> lock (callMutex);
+		callResults[requestId] = json;
+	}).detach ();
+}
+
+std::string	PollTapirCall (const std::string& requestId)
+{
+	std::lock_guard<std::mutex> lock (callMutex);
+	std::map<std::string, std::string>::iterator it = callResults.find (requestId);
+	if (it == callResults.end ())
+		return std::string ();
+	const std::string json = it->second;
+	callResults.erase (it);
+	return json;
+}
+
+void	StartProviderTest (const std::string& requestId, const std::string& body)
+{
+	std::thread ([requestId, body] () {
+		std::string out;
+		if (body.empty ()) {
+			out = "{\"ok\":false,\"error\":\"empty request body\"}";
+		} else {
+			const std::string	settings = LoadSettings ();
+			std::string			baseUrl = GetJsonString (settings, "url", "https://api.deepseek.com");
+			const std::string	apiKey = GetJsonString (settings, "apiKey", "");
+			while (!baseUrl.empty () && (baseUrl.back () == '/' || baseUrl.back () == ' '))
+				baseUrl.pop_back ();
+
+			if (apiKey.empty ()) {
+				out = "{\"ok\":false,\"error\":\"API key is not set in Settings\"}";
+			} else {
+				const HttpResult result = PostJson (baseUrl + "/chat/completions", apiKey, body, 180000);
+				out = std::string ("{\"ok\":") + (result.ok ? "true" : "false");
+				out += ",\"status\":" + std::to_string (result.status);
+				if (result.ok)
+					out += ",\"body\":\"" + JsonEscape (result.body) + "\"";
+				else
+					out += ",\"error\":\"" + JsonEscape (result.error) + "\"";
+				out += "}";
+			}
+		}
+		std::lock_guard<std::mutex> lock (callMutex);
+		callResults[requestId] = out;
+	}).detach ();
+}
+
+std::string	PollProviderTest (const std::string& requestId)
+{
+	return PollTapirCall (requestId);
 }
 
 namespace {

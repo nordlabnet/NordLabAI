@@ -464,71 +464,73 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString (nordlab::SaveSettings (json).c_str ()));
 	}));
 
-	// --- DeepSeek chat (non-streaming) --------------------------------------
-	js->AddItem (new JS::Function ("chatSend", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
-		std::string body;
+	// --- Settings "Check": provider test on a worker thread ------------------
+	// This used to call PostJson directly from the bridge, which froze Archicad
+	// for up to three minutes while the model answered.
+	js->AddItem (new JS::Function ("providerTestStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			body = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+			payload = value->GetString ();
 
-		if (body.empty ())
-			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"empty request body\"}"));
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	body = nordlab::Base64Decode (nordlab::GetJsonString (raw, "bodyB64", ""));
+		if (id.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty id\"}"));
 
-		const std::string	settings = nordlab::LoadSettings ();
-		std::string			baseUrl = nordlab::GetJsonString (settings, "url", "https://api.deepseek.com");
-		const std::string	apiKey = nordlab::GetJsonString (settings, "apiKey", "");
+		nordlab::StartProviderTest (id, body);
+		return new JS::Value (GS::UniString ("started"));
+	}));
 
-		while (!baseUrl.empty () && (baseUrl.back () == '/' || baseUrl.back () == ' '))
-			baseUrl.pop_back ();
+	js->AddItem (new JS::Function ("providerTestPoll", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
 
-		if (apiKey.empty ())
-			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"API key is not set in Settings\"}"));
-
-		const nordlab::HttpResult	result = nordlab::PostJson (baseUrl + "/chat/completions", apiKey, body, 180000);
-
-		std::string	out = "{\"ok\":";
-		out += result.ok ? "true" : "false";
-		out += ",\"status\":";
-		out += std::to_string (result.status);
-		if (result.ok)
-			out += ",\"body\":\"" + nordlab::JsonEscape (result.body) + "\"";
-		else
-			out += ",\"error\":\"" + nordlab::JsonEscape (result.error) + "\"";
-		out += "}";
-
-		return new JS::Value (GS::UniString (out.c_str ()));
+		const std::string raw = NordLabUtf8 (payload.ToCStr ().Get ());
+		const std::string id = nordlab::GetJsonString (raw, "id", "");
+		if (id.empty ())
+			return new JS::Value (GS::UniString (""));
+		return new JS::Value (GS::UniString (nordlab::PollProviderTest (id).c_str ()));
 	}));
 
 	// --- Tapir bridge: the model's hands ------------------------------------
 	// JS builds the full Tapir envelope, C++ only transports it to the local
 	// Archicad JSON server (127.0.0.1:19723, the first running instance).
-	js->AddItem (new JS::Function ("tapirCall", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
-		std::string envelope;
+	//
+	// Tapir lives in this same Archicad process and needs the UI thread to execute
+	// the command. A blocking HTTP call from the UI thread therefore deadlocked the
+	// whole application (GetAddOnVersion was the first command to show it), so the
+	// request runs on a worker thread and the page polls its own result slot.
+	js->AddItem (new JS::Function ("tapirCallStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
 		if (value != nullptr && value->GetType () == JS::Value::STRING)
-			envelope = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+			payload = value->GetString ();
 
-		if (envelope.empty ())
-			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty tapir envelope\"}"));
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		const std::string	envelope = nordlab::Base64Decode (nordlab::GetJsonString (raw, "envB64", ""));
+		if (id.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty id\"}"));
 
-		const nordlab::HttpResult result = nordlab::PostJson ("http://127.0.0.1:19723/", "", envelope, 120000);
-		if (!result.ok) {
-			const std::string out = "{\"nordlabError\":\"" + nordlab::JsonEscape (result.error) + "\"}";
-			return new JS::Value (GS::UniString (out.c_str ()));
-		}
-		return new JS::Value (GS::UniString (result.body.c_str ()));
+		nordlab::StartTapirCall (id, envelope);
+		return new JS::Value (GS::UniString ("started"));
 	}));
 
-	js->AddItem (new JS::Function ("tapirPing", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
-		const char* envelope =
-			"{\"command\":\"API.ExecuteAddOnCommand\",\"parameters\":{\"addOnCommandId\":"
-			"{\"commandNamespace\":\"TapirCommand\",\"commandName\":\"GetAddOnVersion\"},"
-			"\"addOnCommandParameters\":{}}}";
+	js->AddItem (new JS::Function ("tapirCallPoll", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
 
-		const nordlab::HttpResult result = nordlab::PostJson ("http://127.0.0.1:19723/", "", envelope, 20000);
-		const std::string out = result.ok ? result.body
-										  : ("{\"nordlabError\":\"" + nordlab::JsonEscape (result.error) + "\"}");
-		return new JS::Value (GS::UniString (out.c_str ()));
+		const std::string raw = NordLabUtf8 (payload.ToCStr ().Get ());
+		const std::string id = nordlab::GetJsonString (raw, "id", "");
+		if (id.empty ())
+			return new JS::Value (GS::UniString (""));
+		return new JS::Value (GS::UniString (nordlab::PollTapirCall (id).c_str ()));
 	}));
 
 	// --- Tapir command catalog (shipped in the plugin folder) ----------------

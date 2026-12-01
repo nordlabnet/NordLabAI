@@ -456,6 +456,18 @@ $('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenario
 $('#provider').addEventListener('change', () => applyProvider(false));
 $('#searchProvider').addEventListener('change', () => { rememberSearchKey(); applySearchProvider(); });
 
+// The "Check" request runs on a worker thread inside the add-on (a blocking bridge
+// call froze Archicad while the model was answering); payloads travel base64-encoded.
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 $('#test').addEventListener('click', async () => {
   if (!window.NordLab) { status('bridge: none', 'err'); return; }
   status('testing...', '');
@@ -466,8 +478,20 @@ $('#test').addEventListener('click', async () => {
     messages: [{ role: 'user', content: 'ping' }],
     max_tokens: 8, stream: false
   });
+
+  const id = 'test:' + Date.now() + ':' + Math.floor(Math.random() * 1000000);
   try {
-    const r = JSON.parse(await NordLab.chatSend(body));
+    await NordLab.providerTestStart(JSON.stringify({ id: id, bodyB64: toBase64(body) }));
+
+    let raw = '';
+    for (let i = 0; i < 1800; i++) {
+      raw = await NordLab.providerTestPoll(JSON.stringify({ id: id }));
+      if (raw) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (!raw) { status('error: timeout', 'err'); return; }
+
+    const r = JSON.parse(raw);
     if (!r.ok) { status('error: ' + (r.error || r.status), 'err'); return; }
     const d = JSON.parse(r.body);
     const text = d.choices?.[0]?.message?.content || '(no text)';

@@ -168,8 +168,20 @@ function riskOf(name) {
 
 // ---------------------------------------------------------------- run ----
 
-// tapirCall is synchronous and does not touch the shared event queue: the chat
-// page owns that queue, and a second poller would swallow its results.
+// Tapir runs inside the same Archicad process and needs the UI thread to execute a
+// command. A blocking bridge call therefore froze Archicad (GetAddOnVersion was the
+// first command to show it), so the request runs on a worker thread and this page
+// polls its own result slot instead of the chat's event queue.
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 async function runTapir(command, params) {
   const envelope = JSON.stringify({
     command: 'API.ExecuteAddOnCommand',
@@ -178,11 +190,29 @@ async function runTapir(command, params) {
       addOnCommandParameters: params || {}
     }
   });
-  const raw = await NordLab.tapirCall(envelope);
+
+  const id = 'cmd:' + Date.now() + ':' + Math.floor(Math.random() * 1000000);
+  await NordLab.tapirCallStart(JSON.stringify({ id: id, envB64: toBase64(envelope) }));
+
+  let raw = '';
+  for (let i = 0; i < 1800; i++) {
+    const chunk = await NordLab.tapirCallPoll(JSON.stringify({ id: id }));
+    if (chunk) { raw = chunk; break; }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!raw) return { ok: false, error: 'timeout: Tapir did not answer' };
+
+  let result = null;
+  try { result = JSON.parse(raw); } catch (e) { result = null; }
+  if (!result) return { ok: false, error: String(raw).slice(0, 120) };
+  if (result.nordlabError) return { ok: false, error: result.nordlabError };
+  if (!result.ok) return { ok: false, error: result.error || ('HTTP ' + result.status) };
+
+  const body = typeof result.body === 'string' ? result.body : '';
   let parsed = null;
-  try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+  try { parsed = JSON.parse(body); } catch (e) { parsed = null; }
   if (parsed && parsed.nordlabError) return { ok: false, error: parsed.nordlabError };
-  return { ok: true, body: raw };
+  return { ok: true, body: body };
 }
 
 function summarize(body) {

@@ -20,6 +20,18 @@ void	StartChat (const std::string& requestId, const std::string& body);
 // Starts a Tapir command envelope. Returns immediately ("started").
 void	StartTapir (const std::string& requestId, const std::string& envelope);
 
+// The Commands palette talks to the same in-process Tapir server. It must not block
+// Archicad's UI thread either, and it has its own result slot so that the chat page
+// keeps owning the shared event queue. Start returns immediately; Poll returns the
+// finished JSON once and an empty string while the request is still running.
+void		StartTapirCall (const std::string& requestId, const std::string& envelope);
+std::string	PollTapirCall (const std::string& requestId);
+
+// "Check" button in Settings: a tiny chat completion used to validate the model
+// and the key. Also runs on a worker thread, with the same result-slot pattern.
+void		StartProviderTest (const std::string& requestId, const std::string& body);
+std::string	PollProviderTest (const std::string& requestId);
+
 // Brave Search: builds the URL from an already percent-encoded query and the
 // token stored in settings ("braveKey").
 void	StartWebSearch (const std::string& requestId, const std::string& encodedQuery);
