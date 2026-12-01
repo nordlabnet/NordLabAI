@@ -77,7 +77,7 @@ Details that must not be lost:
 
 ```powershell
 python tools\test_all.py      # 45 checks without Archicad
-python tools\live_checks.py   # checks on a live project via Tapir
+python tools\live_checks.py   # checks on a live project through Archicad's JSON API
 ```
 
 `test_all.py` checks build artifacts, the catalog and labels, recipes, scenarios, page syntax,
@@ -88,7 +88,7 @@ node suites (`check_scenario_vars.js`, `check_journal.js`, `check_command_labels
 
 ```
 CMakeLists.txt          add-in build
-src/                    C++: menu, palettes, JS bridge, chat, Tapir, documents, scenarios, journal
+src/                    C++: menu, palettes, JS bridge, chat, embedded command engine, documents, scenarios, journal
 RFIX/                   HTML palettes (app, settings, commands, scenario, help), UI kit, resources
 RINT/NordLabAI.grc      menu and palette descriptions
 catalog/                generated command catalog (not stored in git)

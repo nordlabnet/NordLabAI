@@ -81,7 +81,7 @@ Puntos que no se deben perder:
 
 ```powershell
 python tools\test_all.py      # 45 comprobaciones sin Archicad
-python tools\live_checks.py   # comprobaciones sobre un proyecto real mediante Tapir
+python tools\live_checks.py   # comprobaciones sobre un proyecto real mediante la API JSON de Archicad
 ```
 
 `test_all.py` comprueba los artefactos de compilación, el catálogo y las etiquetas, las recetas,
@@ -93,7 +93,7 @@ distribuidos y los archivos de licencia.
 
 ```
 CMakeLists.txt          compilación del complemento
-src/                    C++: menú, paletas, puente JS, chat, Tapir, documentos, escenarios, registro
+src/                    C++: menú, paletas, puente JS, chat, motor de comandos integrado, documentos, escenarios, registro
 RFIX/                   paletas HTML (app, settings, commands, scenario, help), kit de UI, recursos
 RINT/NordLabAI.grc      menú y descripciones de las paletas
 catalog/                catálogo de comandos generado (no se guarda en git)

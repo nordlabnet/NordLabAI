@@ -84,7 +84,7 @@ Details, die nicht verloren gehen dürfen:
 
 ```powershell
 python tools\test_all.py      # 45 Prüfungen ohne Archicad
-python tools\live_checks.py   # Prüfungen am laufenden Projekt über Tapir
+python tools\live_checks.py   # Prüfungen am laufenden Projekt über die JSON-API von Archicad
 ```
 
 `test_all.py` prüft die Build-Artefakte, Katalog und Bezeichnungen, Rezepte, Szenarien, die Syntax
@@ -96,7 +96,7 @@ und die Lizenzdateien.
 
 ```
 CMakeLists.txt          Build des Add-ins
-src/                    C++: Menü, Paletten, JS-Brücke, Chat, Tapir, Dokumente, Szenarien, Journal
+src/                    C++: Menü, Paletten, JS-Brücke, Chat, eingebettete Befehls-Engine, Dokumente, Szenarien, Journal
 RFIX/                   HTML-Paletten (app, settings, commands, scenario, help), UI-Kit, Ressourcen
 RINT/NordLabAI.grc      Menü und Palettenbeschreibungen
 catalog/                generierter Befehlskatalog (nicht in git gespeichert)

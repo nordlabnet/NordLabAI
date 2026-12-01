@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
 
 ```powershell
 python tools\test_all.py      # 45 проверок без Archicad
-python tools\live_checks.py   # проверки на живом проекте через Tapir
+python tools\live_checks.py   # проверки на живом проекте через JSON API Archicad
 ```
 
 `test_all.py` проверяет артефакты сборки, каталог и подписи, рецепты, сценарии, синтаксис страниц,
@@ -88,7 +88,7 @@ node-наборы (`check_scenario_vars.js`, `check_journal.js`, `check_command_
 
 ```
 CMakeLists.txt          сборка add-on
-src/                    C++: меню, палитры, мост JS, чат, Tapir, документы, сценарии, журнал
+src/                    C++: меню, палитры, мост JS, чат, встроенный движок команд, документы, сценарии, журнал
 RFIX/                   HTML-палитры (app, settings, commands, scenario, help), UI-кит, ресурсы
 RINT/NordLabAI.grc      меню и описания палитр
 catalog/                сгенерированный каталог команд (в git не хранится)
