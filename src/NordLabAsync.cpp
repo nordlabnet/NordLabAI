@@ -11,6 +11,7 @@
 #include <document.h>		// RapidJSON, shipped with the DevKit (search results)
 
 #include <cstdio>
+#include <cctype>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -169,6 +170,68 @@ bool	IsUnsafeTapirEnvelope (const std::string& envelope, std::string* reason)
 	return false;
 }
 
+// Tapir 1.x does not implement the command-list API (GetCommands and friends) that
+// the 2.0 catalogue expects; Archicad answers each such call with a modal error.
+// Ask the add-on for its version once and refuse to send commands to an old Tapir.
+std::mutex			versionMutex;
+std::string			g_tapirVersion;
+bool				g_tapirVersionKnown = false;
+
+std::string	ParseTapirVersion (const std::string& body)
+{
+	const std::string	key = "\"version\":\"";
+	const std::size_t	start = body.find (key);
+	if (start == std::string::npos)
+		return std::string ();
+	const std::size_t	from = start + key.size ();
+	const std::size_t	end = body.find ('"', from);
+	if (end == std::string::npos)
+		return std::string ();
+	return body.substr (from, end - from);
+}
+
+bool	TapirTooOld (const std::string& version)
+{
+	if (version.empty ())
+		return false;
+	int major = 0;
+	for (std::size_t i = 0; i < version.size () && std::isdigit ((unsigned char) version[i]); ++i)
+		major = major * 10 + (version[i] - '0');
+	return major < 2;
+}
+
+std::string	TapirTooOldBody (const std::string& version)
+{
+	const std::string message = "Tapir " + version +
+		" is installed, but NordLabAI needs Tapir 2.0.0. Install the current Tapir add-on and restart Archicad.";
+	return std::string ("{\"succeeded\":false,\"error\":{\"message\":\"") + JsonEscape (message) +
+		"\"},\"nordlabError\":\"" + JsonEscape (message) + "\"}";
+}
+
+std::string	TapirVersion ()		// blocking: only from worker threads
+{
+	{
+		std::lock_guard<std::mutex> lock (versionMutex);
+		if (g_tapirVersionKnown)
+			return g_tapirVersion;
+	}
+
+	const char* envelope =
+		"{\"command\":\"API.ExecuteAddOnCommand\",\"parameters\":{\"addOnCommandId\":"
+		"{\"commandNamespace\":\"TapirCommand\",\"commandName\":\"GetAddOnVersion\"},"
+		"\"addOnCommandParameters\":{}}}";
+
+	std::string version;
+	const HttpResult result = PostJson ("http://127.0.0.1:19723/", "", envelope, 5000);
+	if (result.ok)
+		version = ParseTapirVersion (result.body);
+
+	std::lock_guard<std::mutex> lock (versionMutex);
+	g_tapirVersion = version;
+	g_tapirVersionKnown = true;
+	return version;
+}
+
 } // namespace
 
 void	StartTapir (const std::string& requestId, const std::string& envelope)
@@ -176,7 +239,12 @@ void	StartTapir (const std::string& requestId, const std::string& envelope)
 	std::thread ([requestId, envelope] () {
 		HttpResult	result;
 		std::string	blockedReason;
-		if (envelope.empty ()) {
+		const std::string version = TapirVersion ();
+		if (TapirTooOld (version)) {
+			result.ok = true;
+			result.status = 200;
+			result.body = TapirTooOldBody (version);
+		} else if (envelope.empty ()) {
 			result.ok = false;
 			result.error = "empty tapir envelope";
 		} else if (IsUnsafeTapirEnvelope (envelope, &blockedReason)) {
@@ -197,7 +265,12 @@ void	StartTapirCall (const std::string& requestId, const std::string& envelope)
 	std::thread ([requestId, envelope] () {
 		HttpResult	result;
 		std::string	blockedReason;
-		if (envelope.empty ()) {
+		const std::string version = TapirVersion ();
+		if (TapirTooOld (version)) {
+			result.ok = true;
+			result.status = 200;
+			result.body = TapirTooOldBody (version);
+		} else if (envelope.empty ()) {
 			result.ok = false;
 			result.error = "empty tapir envelope";
 		} else if (IsUnsafeTapirEnvelope (envelope, &blockedReason)) {
