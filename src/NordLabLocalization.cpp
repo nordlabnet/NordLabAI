@@ -37,7 +37,7 @@ Lang	MenuLanguage ()
 		return Lang::Ru;
 	if (code.find ("GER") == 0 || code.find ("DEU") == 0 || code == "DE" || code == "DEU")
 		return Lang::De;
-	if (code.find ("ESP") == 0 || code.find ("SPA") == 0 || code == "ES")
+	if (code.find ("ESP") == 0 || code.find ("SPA") == 0 || code.find ("ESN") == 0 || code == "ES")
 		return Lang::Es;
 	return Lang::En;
 }
@@ -114,6 +114,11 @@ GS::UniString	Utf8 (const char* text)
 void	SetArchicadLanguage (const std::string& code)
 {
 	g_archicadLanguage = code;
+}
+
+int	LanguageIndex ()
+{
+	return (int) MenuLanguage ();
 }
 
 std::string	AddOnName ()

@@ -7,8 +7,10 @@
 #
 #   NordLabAI-1.0.0-ru.msi     Russian wizard and Russian docs
 #   NordLabAI-1.0.0-en.msi     English wizard and English docs
-#   NordLabAI-Setup-1.0.0.exe  launcher: detects the Archicad language and runs
-#                              the matching MSI (English when nothing matches)
+#   NordLabAI-1.0.0-de.msi     German wizard and German docs
+#   NordLabAI-1.0.0-es.msi     Spanish wizard and Spanish docs
+#   NordLabAI-Setup-1.0.0.exe  launcher: finds the Archicad language, shows what it
+#                              found and runs the matching MSI (English fallback)
 #
 # The launcher is the file users should run; the MSIs stay available for silent
 # deployment (msiexec /i ... /qn) and for administrators who pick the language.
@@ -29,16 +31,41 @@ $installer = Join-Path $root "installer"
 $payload = Join-Path $installer "payload"
 $outDir = Join-Path $installer "out"
 $branding = Join-Path $installer "branding"
-$docsEn = Join-Path $installer "docs-en"
+
+# Code is the package suffix and the launcher's language order; Culture is the WiX
+# culture that localizes the wizard.
+$languages = @(
+    @{ Code = "ru"; Culture = "ru-RU" },
+    @{ Code = "en"; Culture = "en-US" },
+    @{ Code = "de"; Culture = "de-DE" },
+    @{ Code = "es"; Culture = "es-ES" }
+)
 
 foreach ($required in @("banner.bmp", "dialog.bmp", "nordlab.ico")) {
     if (-not (Test-Path (Join-Path $branding $required))) {
         throw "missing installer\branding\$required - run tools\make-installer-art.ps1"
     }
 }
-if (-not (Test-Path (Join-Path $docsEn "help.html")) -or -not (Test-Path (Join-Path $docsEn "README.md"))) {
-    throw "missing installer\docs-en\help.html or README.md - the English docs are required for the English package"
+
+# Documentation follows the wizard language: Russian lives in the repository itself,
+# the other languages in installer\docs-<lang> (README) and RFIX (help page).
+function Get-Docs([string]$language) {
+    $readme = if ($language -eq "ru") {
+        Join-Path $root "README.md"
+    } else {
+        Join-Path $installer ("docs-{0}\README.md" -f $language)
+    }
+    $help = if ($language -eq "ru") {
+        Join-Path $root "RFIX\help.html"
+    } else {
+        Join-Path $root ("RFIX\help.{0}.html" -f $language)
+    }
+    if (-not (Test-Path $readme)) { throw "missing documentation for '$language': $readme" }
+    if (-not (Test-Path $help)) { throw "missing help page for '$language': $help" }
+    return @{ Readme = $readme; Help = $help }
 }
+
+foreach ($language in $languages) { $null = Get-Docs $language.Code }
 
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
@@ -69,20 +96,25 @@ function New-Payload([string]$language) {
     }
     Copy-Item $catalog (Join-Path $payload "apx\catalog") -Recurse -Force
 
+    # catalog/ is generated; the curated recipes and the unsafe-command list live in
+    # tools/ and must sit next to it, otherwise recipe_find and the safety list are empty.
+    Copy-Item (Join-Path $root "tools\recipes.json") (Join-Path $payload "apx\catalog") -Force
+    Copy-Item (Join-Path $root "tools\unsafe_commands.json") (Join-Path $payload "apx\catalog") -Force
+
+    # Translator review sheet, not part of the shipped catalogue.
+    $review = Join-Path $payload "apx\catalog\labels.review.tsv"
+    if (Test-Path $review) { Remove-Item $review -Force }
+
     Copy-Item (Join-Path $root "LICENSE") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $installer "Register-AddOn.ps1") (Join-Path $payload "scripts") -Force
     Copy-Item (Join-Path $installer "license.rtf") $payload -Force
 
-    # Documentation follows the wizard language. The Russian set is the repository
-    # documentation itself; the English set is translated in installer\docs-en.
+    $docs = Get-Docs $language
+    Copy-Item $docs.Readme (Join-Path $payload "docs\README.md") -Force
+    Copy-Item $docs.Help (Join-Path $payload "docs\help.html") -Force
     if ($language -eq "ru") {
-        Copy-Item (Join-Path $root "README.md") (Join-Path $payload "docs") -Force
         Copy-Item (Join-Path $root "docs\knowledge.md") (Join-Path $payload "docs") -Force
-        Copy-Item (Join-Path $root "RFIX\help.html") (Join-Path $payload "docs") -Force
-    } else {
-        Copy-Item (Join-Path $docsEn "README.md") (Join-Path $payload "docs") -Force
-        Copy-Item (Join-Path $docsEn "help.html") (Join-Path $payload "docs") -Force
     }
 
     Write-Host ("payload {0}: {1} files" -f $language, (Get-ChildItem $payload -Recurse -File).Count)
@@ -120,11 +152,11 @@ function Find-Csc {
 
 # --- packages ---------------------------------------------------------------
 
-New-Payload "ru"
-$msiRu = New-Msi "ru" "ru-RU"
-
-New-Payload "en"
-$msiEn = New-Msi "en" "en-US"
+$msiPaths = @{}
+foreach ($language in $languages) {
+    New-Payload $language.Code
+    $msiPaths[$language.Code] = New-Msi $language.Code $language.Culture
+}
 
 # --- launcher ---------------------------------------------------------------
 
@@ -146,13 +178,18 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$numeric")]
 "@ | Set-Content -Path $versionSource -Encoding UTF8
 
+$resourceArgs = @()
+foreach ($language in $languages) {
+    $resourceArgs += "/resource:{0},NordLabAI-{1}.msi" -f $msiPaths[$language.Code], $language.Code
+}
+
 Write-Host "csc: launcher ..."
 $iconPath = Join-Path $branding "nordlab.ico"
 $manifestPath = Join-Path $installer "Setup.manifest"
 $setupSource = Join-Path $installer "Setup.cs"
 & $csc /nologo /target:winexe /codepage:65001 "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$manifestPath" `
-    "/resource:$msiRu,NordLabAI-ru.msi" "/resource:$msiEn,NordLabAI-en.msi" `
-    $versionSource $setupSource
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+    @resourceArgs $versionSource $setupSource
 $cscExit = $LASTEXITCODE
 Remove-Item $versionSource -Force -ErrorAction SilentlyContinue
 if ($cscExit -ne 0) { throw "csc failed to build the setup launcher" }
@@ -168,5 +205,5 @@ Get-ChildItem $outDir -Filter "NordLabAI-*" | Sort-Object Name | ForEach-Object 
 Write-Host ""
 Write-Host "Run:      NordLabAI-Setup-$buildVersion.exe            (picks the language)"
 Write-Host "Silent:   NordLabAI-Setup-$buildVersion.exe /quiet"
-Write-Host "Direct:   msiexec /i `"NordLabAI-$buildVersion-ru.msi`"   (or -en)"
-Write-Host "Uninstall: msiexec /x `"NordLabAI-$buildVersion-ru.msi`"  (or the -en package)"
+Write-Host "Direct:   msiexec /i `"NordLabAI-$buildVersion-ru.msi`"   (also -en, -de, -es)"
+Write-Host "Uninstall: msiexec /x `"NordLabAI-$buildVersion-ru.msi`"  (or the installed language)"

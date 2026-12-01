@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>NordLabAI — Ayuda</title>
+<style>
+  :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e;--bad:#b03a2e}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font:13px/1.5 "Segoe UI",Arial,sans-serif}
+  a{color:var(--accent-d)}
+  header.top{position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--line2);
+             padding:9px 16px;display:flex;align-items:center;gap:12px}
+  header.top h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  header.top .sub{color:var(--dim);font-size:11.5px}
+  header.top input{margin-left:auto;width:220px;padding:4px 8px;border:1px solid var(--line2);border-radius:5px;background:#fff;font:inherit}
+  main{display:grid;grid-template-columns:210px 1fr;gap:0;max-width:1180px;margin:0 auto}
+  nav.toc{position:sticky;top:44px;align-self:start;padding:12px 10px 40px;border-right:1px solid var(--line);min-height:calc(100vh - 44px)}
+  nav.toc a{display:block;padding:3px 8px;border-radius:4px;font-size:12px;color:#444;text-decoration:none}
+  nav.toc a:hover{background:#e2dfda;color:var(--accent-d)}
+  nav.toc .grp{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:12px 8px 4px}
+  article{padding:18px 26px 60px;min-width:0}
+  h2{font-size:19px;margin:26px 0 10px;letter-spacing:-.2px}
+  h2:first-child{margin-top:6px}
+  h3{font-size:14.5px;margin:18px 0 6px}
+  p{margin:7px 0;color:#3b3b3b}
+  ul,ol{margin:7px 0 7px 20px;padding:0}
+  li{margin:3px 0}
+  code,kbd{font-family:Consolas,monospace;font-size:11.5px;background:#fff;border:1px solid var(--line);
+           border-radius:3px;padding:0 4px}
+  kbd{border-bottom-width:2px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:12px 0}
+  .tip{border-left:3px solid var(--ok)}
+  .warn{border-left:3px solid var(--warn)}
+  .bad{border-left:3px solid var(--bad)}
+  .steps{counter-reset:s;list-style:none;margin:10px 0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:8px 0 8px 38px;border-bottom:1px dashed var(--line)}
+  .steps li:last-child{border-bottom:0}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;
+                    background:var(--accent);color:#fff;text-align:center;line-height:24px;font-size:12px;font-weight:600}
+  table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top;font-size:12.5px}
+  th{background:#f3f1ed;font-weight:600;color:#444}
+  tr:last-child td{border-bottom:0}
+  .ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ex div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12.5px}
+  .ex b{display:block;font-size:11px;color:var(--dim);font-weight:500;margin-bottom:2px}
+  .pill{display:inline-block;font-size:10.5px;border:1px solid var(--line);border-radius:9px;padding:0 7px;color:var(--dim);background:#faf9f7}
+  .pill.ok{border-color:#b6d3c0;color:var(--ok)}
+  .pill.warn{border-color:#e3c79b;color:var(--warn)}
+  .pill.bad{border-color:#e0a49c;color:var(--bad)}
+  .kbdrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  details{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}
+  summary{cursor:pointer;font-weight:600}
+  .hidden{display:none}
+  footer{grid-column:1 / -1;border-top:1px solid var(--line);padding:12px 26px;color:var(--dim);font-size:11px}
+  @media (max-width:820px){main{grid-template-columns:1fr}nav.toc{display:none}.ex{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>NordLabAI — Ayuda</h1>
+  <span class="sub">la guía completa: qué pulsar y en qué orden</span>
+  <input id="filter" type="search" placeholder="Buscar: escenario, clave, comando…">
+</header>
+
+<main>
+<nav class="toc" id="toc">
+  <div class="grp">Inicio</div>
+  <a href="#what">Qué es esto</a>
+  <a href="#before">Qué necesita de antemano</a>
+  <a href="#quick">Primer resultado en 5 minutos</a>
+  <a href="#map">Mapa: menú y paletas</a>
+  <div class="grp">Trabajo</div>
+  <a href="#modes">Cuatro modos</a>
+  <a href="#phrases">Qué escribir en el chat</a>
+  <a href="#answers">Cómo leer la respuesta</a>
+  <a href="#scenarios">Escenarios</a>
+  <a href="#commands">La paleta «Comandos»</a>
+  <a href="#docs">Documentos y tablas</a>
+  <a href="#settings">Configuración</a>
+  <div class="grp">Si algo va mal</div>
+  <a href="#safety">Seguridad</a>
+  <a href="#errors">Errores y soluciones</a>
+  <a href="#files">Dónde están los archivos</a>
+  <a href="#faq">Preguntas y respuestas</a>
+</nav>
+
+<article id="content">
+
+<h2 id="what">Qué es esto</h2>
+<p>NordLabAI es una paleta dentro de Archicad en la que usted escribe la tarea con palabras corrientes y el
+complemento elige los comandos, los ejecuta en el proyecto y muestra el resultado. Dentro hay un catálogo de 789 comandos de Archicad,
+escenarios ya probados y un registro de acciones.</p>
+<div class="card tip">
+<b>Una frase, una acción.</b> «Selecciona las ventanas de la planta baja que estén por debajo de 900 mm» funciona mejor que
+«haz algo con las ventanas». El complemento no adivina la intención: si la tarea es vaga, pregunta.
+</div>
+
+<h2 id="before">Qué necesita de antemano</h2>
+<table>
+<tr><th>Qué</th><th>Para qué</th><th>Cómo comprobarlo</th></tr>
+<tr><td><b>Archicad 27–30</b></td><td>la versión del complemento debe coincidir con la de Archicad</td><td>menú <b>Ayuda → Acerca de</b></td></tr>
+<tr><td><b>Clave del modelo</b></td><td>DeepSeek API o un servicio compatible</td><td>paleta <b>Configuración → Proveedor y modelo</b> → el botón «Comprobar»</td></tr>
+<tr><td><b>Internet</b></td><td>las peticiones al modelo; los comandos de Archicad funcionan sin ella</td><td>cualquier página en el navegador</td></tr>
+</table>
+
+<h2 id="quick">Primer resultado en 5 minutos</h2>
+<ol class="steps">
+<li>Abra el menú de Archicad → <b>NordLabAI</b> → <b>Configuración</b>. Elija un proveedor (DeepSeek por
+   defecto), pegue la clave y pulse <b>Comprobar</b>. Si todo está bien, aparece «OK · HTTP 200».</li>
+<li>Abra el menú → <b>NordLabAI</b> → <b>Aplicación</b>. Es la paleta de chat y también la principal.</li>
+<li>Elija el modo <b>Preguntar</b> (los segmentos que hay sobre el campo de entrada) si solo quiere hacer una pregunta sobre el proyecto.</li>
+<li>Escriba: <code>¿Cuántas ventanas hay en la planta actual?</code> y pulse el botón azul de envío.</li>
+<li>Lea la respuesta. Si hace falta una acción, cambie a <b>Agente</b> y pídala con palabras:
+   <code>selecciona estas ventanas</code>.</li>
+</ol>
+<div class="card">
+<b>El primer arranque comprueba el entorno por sí mismo.</b> Si algo no está configurado, en el chat aparece una tarjeta con el
+botón «Corregir»: lleva a Configuración o indica qué falta.
+</div>
+
+<h2 id="map">Mapa: menú y paletas</h2>
+<p>El menú de Archicad tiene ahora una sección <b>NordLabAI</b> con cuatro entradas:</p>
+<table>
+<tr><th>Entrada del menú</th><th>Qué abre</th><th>Cuándo la necesita</th></tr>
+<tr><td><b>Aplicación</b></td><td>chat con el modelo, historial de diálogos, espacios de trabajo, plan</td><td>el 90 % del trabajo: preguntas, tareas, escenarios</td></tr>
+<tr><td><b>Configuración</b></td><td>proveedor, modelo, clave, idioma, búsqueda, documentos, carpeta raíz</td><td>el primer arranque y el cambio de clave</td></tr>
+<tr><td><b>Comandos</b></td><td>catálogo de 789 comandos, biblioteca de escenarios, ejecución manual</td><td>cuando necesita ejecutar un comando concreto</td></tr>
+<tr><td><b>Ayuda</b></td><td>esta página</td><td>cuando ha olvidado qué se pulsa y dónde</td></tr>
+</table>
+<p>A la izquierda de la «Aplicación» están los <b>espacios de trabajo</b> y los <b>diálogos</b>. Un espacio es una carpeta para
+un proyecto o un tema, y un diálogo es una conversación aparte dentro de él. El historial, el registro y las instrucciones viven en el espacio.</p>
+
+<h2 id="modes">Cuatro modos</h2>
+<p>Los segmentos que hay sobre el campo de entrada en la «Aplicación» son el selector de modo. El modo decide <b>qué puede
+hacer el complemento</b>, y no solo el estilo de la respuesta.</p>
+<table>
+<tr><th>Modo</th><th>Puede</th><th>No puede</th><th>Para qué sirve</th></tr>
+<tr><td><b>Preguntar</b></td><td>leer el modelo, buscar en internet, leer documentos</td><td>cambiar el modelo, construir un plan</td><td>preguntas: cuántos, dónde, cuáles, por qué</td></tr>
+<tr><td><b>Plan</b></td><td>lo mismo + construir un plan de pasos en el panel derecho</td><td>cambiar el modelo</td><td>preparar un trabajo complejo</td></tr>
+<tr><td><b>Crear</b></td><td>escribir un escenario: parámetros, pasos, paleta</td><td>ejecutar cambios en el modelo</td><td>desarrollar operaciones repetibles</td></tr>
+<tr><td><b>Agente</b></td><td>ejecutar comandos: seleccionar, crear, cambiar, borrar</td><td>—</td><td>el trabajo con el modelo propiamente dicho</td></tr>
+</table>
+<div class="card warn">
+<b>Para qué sirven los límites.</b> «Preguntar» no puede físicamente cambiar el modelo: en este modo el complemento no
+le pasa al modelo comandos de escritura. Es una protección contra un «y de paso mueve las paredes».
+</div>
+
+<h2 id="phrases">Qué escribir en el chat</h2>
+<p>El modelo entiende ruso, inglés, español y alemán. Cuanto más concretos sean el objeto y el atributo, más
+preciso será el resultado.</p>
+
+<h3>Selecciones y recuentos</h3>
+<div class="ex">
+  <div><b>Bien</b>¿Cuántas ventanas hay en la planta actual?</div>
+  <div><b>Bien</b>Selecciona las paredes de 120 a 150 mm de grosor</div>
+  <div><b>Bien</b>Muéstrame todas las puertas de la planta 0 que midan más de 2,1 m</div>
+  <div><b>Bien</b>¿Cuántos elementos hay en el proyecto y cuántos están en capas ocultas?</div>
+</div>
+
+<h3>Propiedades y tablas</h3>
+<div class="ex">
+  <div><b>Bien</b>Monta una tabla de las ventanas: ID, anchura, altura, cota del alféizar</div>
+  <div><b>Bien</b>Exporta a CSV las superficies de todas las zonas por planta</div>
+  <div><b>Bien</b>Compara el grosor de las paredes en las plantas 0 y 1</div>
+  <div><b>Bien</b>Busca las ventanas cuyo alféizar esté por debajo de 900 mm</div>
+</div>
+
+<h3>Cambios (solo en el modo «Agente»)</h3>
+<div class="ex">
+  <div><b>Bien</b>Selecciona estas ventanas y sube su alféizar 100 mm</div>
+  <div><b>Bien</b>Copia las paredes seleccionadas a la planta 2</div>
+  <div><b>Bien</b>Borra los elementos marcados, pero enséñame primero la lista</div>
+  <div><b>Mal</b>Pon el proyecto en orden (demasiado vago)</div>
+</div>
+
+<h3>Documentos</h3>
+<div class="ex">
+  <div><b>Bien</b>¿Qué hay en este PDF? Necesito los números de posición y las medidas</div>
+  <div><b>Bien</b>Haz un CSV con la tabla de la página 3 de esta factura</div>
+  <div><b>Bien</b>Coteja la especificación de Excel con las ventanas del proyecto</div>
+  <div><b>Mal</b>Mira el archivo (no dice qué hay que buscar)</div>
+</div>
+
+<h3>Escenarios</h3>
+<div class="ex">
+  <div><b>Bien</b>Haz un escenario: ventanas de la planta seleccionada por altura, tabla con el alféizar</div>
+  <div><b>Bien</b>Añade al escenario un parámetro «planta» y un botón para seleccionar los marcados</div>
+  <div><b>Bien</b>Comprueba el escenario con una ejecución de prueba y muéstrame qué hará</div>
+  <div><b>Mal</b>Haz que quede bonito (no hay tarea)</div>
+</div>
+
+<h2 id="answers">Cómo leer la respuesta</h2>
+<table>
+<tr><th>Qué ve</th><th>Qué significa</th></tr>
+<tr><td><b>Tarjeta azul con la tarea</b></td><td>su mensaje</td></tr>
+<tr><td><b>Líneas grises con comandos</b></td><td>el registro: qué comando ejecutó el complemento, con qué parámetros y qué respondió Archicad</td></tr>
+<tr><td><b>Marca verde ✓</b></td><td>el comando se ha ejecutado; debajo puede aparecer «elementos: 12»</td></tr>
+<tr><td><b>Línea roja</b></td><td>un error: el texto de Archicad o del proveedor, no un «algo ha salido mal»</td></tr>
+<tr><td><b>Tarjeta «Ejecutar / Cancelar»</b></td><td>una acción peligrosa: un borrado o un cambio masivo (a partir de 10 elementos); hace falta confirmación</td></tr>
+<tr><td><b>Tarjeta de documento</b></td><td>el archivo está adjunto al diálogo; se guarda en la carpeta de adjuntos</td></tr>
+<tr><td><b>Un enlace en la respuesta</b></td><td>un clic lo abre en el navegador, <kbd>Ctrl</kbd>+clic copia la dirección</td></tr>
+<tr><td><b>Una ruta de archivo</b> (<code>D:\…</code>, <code>data\out\…</code>)</td><td>un clic abre el explorador con el archivo seleccionado, <kbd>Ctrl</kbd>+clic copia la ruta</td></tr>
+</table>
+
+<h2 id="scenarios">Escenarios</h2>
+<p>Un escenario es una secuencia guardada de comandos, con parámetros y una paleta propia. Se monta una vez
+y luego se ejecuta con un botón.</p>
+<h3>Cómo ejecutar uno ya hecho</h3>
+<ol class="steps">
+<li>Menú → <b>Comandos</b> → pestaña <b>Escenarios</b>.</li>
+<li>Haga clic en la tarjeta de un escenario: se abre su paleta.</li>
+<li>Rellene los parámetros (planta, rango de alturas, etc.). Cada campo tiene una ayuda.</li>
+<li><b>Leyendo ventanas…</b> (o «Ejecutar»): el escenario pide a la paleta de chat que inicie la ejecución; se
+    abre sola si estaba cerrada.</li>
+<li>Espere la tabla. Si no aparece, mire el registro en la parte inferior de la paleta: allí estará el motivo.</li>
+</ol>
+<div class="card tip">
+<b>Ejecución de prueba.</b> Muchos escenarios tienen un modo sin cambios (dry-run): muestra lo que
+haría, pero no toca el modelo. Úselo antes de la primera ejecución.
+</div>
+<h3>Cómo crear uno propio</h3>
+<ol class="steps">
+<li>En la «Aplicación», cambie al modo <b>Crear</b>.</li>
+<li>Describa la tarea y los parámetros: <code>necesito un escenario: seleccionar las ventanas de la planta seleccionada por altura y
+    mostrar una tabla con ID, anchura, altura y alféizar</code>.</li>
+<li>El modelo monta el escenario y abre la vista previa de la paleta (preview). Compruebe los campos y los botones.</li>
+<li>Diga «guardar»: el escenario aparece en «Comandos» y ya se puede ejecutar.</li>
+</ol>
+
+<h2 id="commands">La paleta «Comandos»</h2>
+<p>Es el acceso directo al catálogo de comandos: 789 comandos, con descripciones y esquemas.</p>
+<table>
+<tr><th>Elemento</th><th>Qué hace</th></tr>
+<tr><td><b>Búsqueda</b></td><td>busca por nombre, descripción y traducción: «ventanas», «paredes», «borrar»</td></tr>
+<tr><td><b>Grupos</b></td><td>filtro por sección del catálogo (elementos, propiedades, capas…)</td></tr>
+<tr><td><b>Tarjeta de comando</b></td><td>un clic abre el formulario de parámetros a la derecha</td></tr>
+<tr><td><b>Tarjeta gris con borde discontinuo</b></td><td>el comando está bloqueado: rompe Archicad o es demasiado peligroso</td></tr>
+<tr><td><b>Formulario de parámetros</b></td><td>campos según el esquema del comando; los obligatorios están marcados</td></tr>
+<tr><td><b>Parámetros JSON</b></td><td>modo manual para comandos complejos (por ejemplo, los criterios de búsqueda)</td></tr>
+<tr><td><b>dryRun</b></td><td>ejecución de prueba, si el comando la admite</td></tr>
+<tr><td><b>Ejecutar</b></td><td>envía el comando a Archicad y muestra la respuesta</td></tr>
+</table>
+<div class="card">
+<b>Por qué Archicad se «congela» un segundo.</b> El comando se ejecuta de forma síncrona para que la respuesta sea
+fiable. Los comandos largos es mejor ejecutarlos como escenario.
+</div>
+
+<h2 id="docs">Documentos y tablas</h2>
+<p>En el campo de entrada hay un clip. Se pueden adjuntar PDF, Word, Excel, PowerPoint, imágenes y texto.</p>
+<ol class="steps">
+<li>Primero marque la casilla <b>Configuración → Documentos → Permitir el envío de documentos a la nube</b>.
+    Sin ella, por principio, el complemento no envía archivos.</li>
+<li>Pulse el clip y elija un archivo. Bajo el mensaje aparecerá una tarjeta de documento.</li>
+<li>Pida con palabras lo que necesita: <code>busca en esta factura los números de ventana y las medidas</code>.</li>
+<li>Si necesita una tabla, pida un CSV: el archivo aparecerá en la carpeta <code>data\out</code>.</li>
+</ol>
+<div class="card warn">
+<b>Los documentos van a DeepSeek.</b> No adjunte lo que no se pueda enviar fuera (contratos que lo prohíban,
+datos personales). La caché de subidas se guarda en local y caduca a los 7 días.
+</div>
+
+<h2 id="settings">Configuración</h2>
+<table>
+<tr><th>Sección</th><th>Qué se configura</th></tr>
+<tr><td><b>Proveedor y modelo</b></td><td>DeepSeek, OpenAI, Gemini, Grok, Mistral, Groq, Together, OpenRouter, Qwen, Claude (a través de OpenRouter), Ollama o un endpoint propio; clave, modelo, temperatura, límite de tokens</td></tr>
+<tr><td><b>Idioma</b></td><td>interfaz y respuestas: RU / EN / ES / DE</td></tr>
+<tr><td><b>Documentos</b></td><td>permiso para la nube, modelo para documentos, separador y BOM del CSV, duración de la caché</td></tr>
+<tr><td><b>Búsqueda en internet</b></td><td>el servicio (Brave, Tavily, SerpAPI, Yandex) y la clave. Sin clave no se hace la búsqueda y responde el modelo</td></tr>
+<tr><td><b>Carpeta raíz</b></td><td>dónde están los escenarios, los documentos y las exportaciones (por defecto <code>Documentos\NordLabAI</code>)</td></tr>
+</table>
+<div class="card tip">
+<b>El botón «Comprobar»</b> de la sección del proveedor hace una petición pequeña y real al modelo. Si no
+responde o se queja, el problema es la clave, la URL o el límite, no el complemento.
+</div>
+
+<h2 id="safety">Seguridad</h2>
+<ul>
+<li><b>Confirmación.</b> El borrado y los cambios masivos (a partir de 10 elementos) muestran siempre una tarjeta
+    «Ejecutar / Cancelar» con una descripción humana: qué y cuántos.</li>
+<li><b>Comandos prohibidos.</b> Algunos comandos están bloqueados en el código: el redibujado completo de la base de datos,
+    salir de Archicad, resaltar en lugar de seleccionar. No se pueden ejecutar ni siquiera mediante un escenario.</li>
+<li><b>Papelera.</b> Los escenarios borrados van a <code>trash\</code> en lugar de desaparecer.</li>
+<li><b>Registro.</b> Cada comando queda anotado: qué, cuándo, con qué parámetros y cómo terminó.
+    El propio asistente consulta el registro para no repetir lo que ya está hecho.</li>
+<li><b>Una sola carpeta.</b> El complemento lee y escribe solo dentro de su carpeta raíz y de las carpetas
+    del espacio de trabajo.</li>
+</ul>
+
+<h2 id="errors">Errores y soluciones</h2>
+<table>
+<tr><th>Qué ve</th><th>Qué hacer</th></tr>
+<tr><td><b>Los comandos no se ejecutan</b> / «sin conexión con Archicad»</td><td>Reinicie Archicad. Compruebe que el complemento está activado en el Administrador de complementos. Si no funciona, reinstale el complemento.</td></tr>
+<tr><td><b>HTTP 400</b></td><td>El proveedor ha rechazado la petición. Ahora el texto del error incluye su mensaje. Causas habituales: la clave, un modelo incorrecto, «messages con tool_calls sin respuesta» (se corrige solo).</td></tr>
+<tr><td><b>401 / 403</b></td><td>La clave es incorrecta o se ha agotado el límite. Compruébelo en Configuración con el botón «Comprobar».</td></tr>
+<tr><td><b>«No se han recibido datos»</b></td><td>El escenario no esperó los resultados. Mire el registro de la paleta: normalmente hay ahí un error de paso o un «esperando datos». Compruebe que la paleta de chat está abierta (es la que inicia la ejecución).</td></tr>
+<tr><td><b>La tabla está vacía</b></td><td>Los filtros no encontraron elementos: otra planta, otro rango de alturas. Pruebe con «todas las plantas» y un rango de 0 a 10.</td></tr>
+<tr><td><b>La paleta no se abre</b></td><td>Compruebe que la versión del complemento coincide con la de Archicad (27/28/29/30).</td></tr>
+<tr><td><b>Archicad se ha cerrado</b></td><td>Guarde el informe de <code>C:\Users\&lt;nombre&gt;\Graphisoft\BugReporting-27\</code> y envíelo al desarrollador: en él se ve qué ha fallado exactamente.</td></tr>
+<tr><td><b>«Comando no encontrado»</b></td><td>El catálogo es de otra versión. Actualice el complemento.</td></tr>
+</table>
+
+<h2 id="files">Dónde están los archivos</h2>
+<table>
+<tr><th>Qué</th><th>Ruta</th></tr>
+<tr><td>Configuración</td><td><code>%APPDATA%\NordLabAI\settings.json</code></td></tr>
+<tr><td>Espacios de trabajo</td><td><code>%APPDATA%\NordLabAI\workspaces.jsonl</code></td></tr>
+<tr><td>Diálogos y registro del espacio</td><td><code>&lt;espacio&gt;\.nordlab\dialogs\*.jsonl</code>, <code>journal.jsonl</code></td></tr>
+<tr><td>Escenarios</td><td><code>Documentos\NordLabAI\scenarios\&lt;id&gt;\</code></td></tr>
+<tr><td>Adjuntos</td><td><code>Documentos\NordLabAI\data\in\attachments\</code></td></tr>
+<tr><td>Exportaciones CSV</td><td><code>Documentos\NordLabAI\data\out\</code></td></tr>
+<tr><td>Papelera</td><td><code>Documentos\NordLabAI\trash\&lt;fecha&gt;\</code></td></tr>
+</table>
+<div class="card">
+<b>Copia de seguridad.</b> Basta con copiar dos carpetas: <code>%APPDATA%\NordLabAI</code> y
+<code>Documentos\NordLabAI</code>. No guarde las claves en carpetas públicas.
+</div>
+
+<h2 id="faq">Preguntas y respuestas</h2>
+<details><summary>¿Hace falta internet?</summary>
+<p>Para el modelo, sí. Los comandos de Archicad se ejecutan en local, pero el plan es una petición al modelo. Sin clave solo puede
+usar la paleta «Comandos» (ejecución manual), si esta admite el modelo sin IA; ahora mismo no lo hace.</p></details>
+<details><summary>¿Por qué el modelo a veces pide que se aclare?</summary>
+<p>Si la tarea es ambigua, el complemento está obligado a preguntar en lugar de adivinar. Sale más barato que deshacer
+un cambio incorrecto en el modelo.</p></details>
+<details><summary>¿Cómo se deshace una acción?</summary>
+<p>En Archicad, con el habitual <kbd>Ctrl</kbd>+<kbd>Z</kbd>. El complemento no desactiva el deshacer. Para los escenarios con
+cambios, use una ejecución de prueba.</p></details>
+<details><summary>¿Cuánto cuesta?</summary>
+<p>El complemento es gratuito. Solo paga el modelo (DeepSeek o un servicio compatible) y, si lo necesita,
+la búsqueda en internet.</p></details>
+<details><summary>¿Dónde se informa de un error?</summary>
+<p>Al desarrollador de NordLabAI: adjunte el texto del registro de la paleta y, si Archicad se ha caído, el archivo de informe de
+la carpeta BugReporting.</p></details>
+
+<footer>
+NordLabAI · Ayuda · versión de la página 1.0 · licencia MIT
+</footer>
+</article>
+</main>
+
+<script>
+// Un filtro sencillo: oculta las secciones en las que no aparece el texto buscado y resalta las coincidencias.
+const input = document.getElementById('filter');
+input.addEventListener('input', () => {
+  const query = input.value.trim().toLowerCase();
+  const heads = document.querySelectorAll('#content h2');
+
+  if (!query) {
+    document.querySelectorAll('#content h2, #content h3, #content p, #content table, #content .card, #content .ex, #content .steps, #content details, #content ul, #content ol')
+      .forEach(el => el.classList.remove('hidden'));
+    document.querySelectorAll('#content mark').forEach(el => el.replaceWith(el.textContent));
+    return;
+  }
+
+  for (const head of heads) {
+    let node = head.nextElementSibling;
+    let found = head.textContent.toLowerCase().includes(query);
+    while (node && node.tagName !== 'H2') {
+      if (!node.classList.contains('hidden') && node.textContent.toLowerCase().includes(query)) found = true;
+      node = node.nextElementSibling;
+    }
+    let cursor = head.nextElementSibling;
+    while (cursor && cursor.tagName !== 'H2') {
+      cursor.classList.toggle('hidden', !found);
+      cursor = cursor.nextElementSibling;
+    }
+    head.classList.toggle('hidden', !found);
+  }
+});
+</script>
+</body>
+</html>

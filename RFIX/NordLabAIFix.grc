@@ -32,3 +32,15 @@
 'DATA' 105 "Help Html" {
 	"help.html"
 }
+
+'DATA' 106 "Help Html EN" {
+	"help.en.html"
+}
+
+'DATA' 107 "Help Html DE" {
+	"help.de.html"
+}
+
+'DATA' 108 "Help Html ES" {
+	"help.es.html"
+}

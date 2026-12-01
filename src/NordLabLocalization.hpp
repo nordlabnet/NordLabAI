@@ -16,6 +16,10 @@ namespace nordlab {
 // Called from CheckEnvironment with serverInfo.language ("INT", "RUS", ...).
 void		SetArchicadLanguage (const std::string& code);
 
+// Detected UI language: 0 = EN, 1 = DE, 2 = ES, 3 = RU (everything else is EN).
+// The palette uses it to pick the embedded help page for the same language.
+int			LanguageIndex ();
+
 // UTF-8 add-on name/description for the Add-On Manager.
 std::string	AddOnName ();
 std::string	AddOnDescription ();

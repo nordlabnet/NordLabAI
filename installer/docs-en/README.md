@@ -33,12 +33,12 @@ documents and an action journal.
 ## Installation
 
 Ready-made installer: `installer\out\NordLabAI-Setup-1.0.0.exe` (built by `tools\build-installer.ps1`).
-It checks which Archicad versions are installed and which language they run in, then starts the
-Russian or the English package; when no Russian Archicad is present it uses English. For an
-unattended install run `NordLabAI-Setup-1.0.0.exe /quiet`.
+It shows which Archicad versions were found and which language they run in, then starts the Russian,
+English, German or Spanish package; when the language is not supported or no Archicad is found it
+uses English. For an unattended install run `NordLabAI-Setup-1.0.0.exe /quiet`.
 
-You can also install a package directly: `NordLabAI-1.0.0-ru.msi` or `NordLabAI-1.0.0-en.msi`,
-for example when deploying through Group Policy. The wizard puts the files into
+You can also install a package directly: `NordLabAI-1.0.0-ru.msi`, `-en.msi`, `-de.msi` or
+`-es.msi`, for example when deploying through Group Policy. The wizard puts the files into
 `C:\Program Files\NordLabAI\` and registers the add-in in every Archicad version it finds;
 administrator rights are required. After installation: Archicad → **NordLab AI** menu →
 "Settings" → provider, key, "Check".

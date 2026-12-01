@@ -123,6 +123,18 @@ static GS::UniString	ListFolderJson (const GS::UniString& requested)
 
 // --- Palette class -----------------------------------------------------------
 
+// The help page is embedded once per UI language: DATA 105 is Russian, then EN, DE
+// and ES follow. Everything else keeps the single page from kDataResIds.
+static short	DataResId (NordLabPalette::Kind kind)
+{
+	if (kind == NordLabPalette::Help) {
+		static const short helpResIds[] = { 106, 107, 108, 105 };	// EN, DE, ES, RU
+		const int language = nordlab::LanguageIndex ();
+		return helpResIds[(language >= 0 && language < 4) ? language : 0];
+	}
+	return NordLabPalette::kDataResIds[kind];
+}
+
 NordLabPalette::NordLabPalette (Kind kind_) :
 	DG::Palette (ACAPI_GetOwnResModule (), kDialogResIds[kind_], ACAPI_GetOwnResModule (), kGuids[kind_]),
 	kind (kind_),
@@ -190,7 +202,7 @@ bool	NordLabPalette::ExecuteScript (const GS::UniString& js)
 
 void	NordLabPalette::InitBrowserControl ()
 {
-	browser.LoadHTML (LoadHtmlFromResource (kDataResIds[kind]));
+	browser.LoadHTML (LoadHtmlFromResource (DataResId (kind)));
 	RegisterBridge ();
 }
 
