@@ -35,11 +35,11 @@ NordLabAI — C++ add-on для Archicad 27–30 с HTML-палитрами вн
 | Archicad | Файл | Размер | Toolset | Проверено |
 |---|---|---|---|---|
 | 27 | `plugins\NordLabAI.apx` (основной), `dist\27\NordLabAI-27.apx` | 8 359 424 / 8 359 424 | v142 | **да, вживую** (30.11) |
-| 28 | `dist\28\NordLabAI-28.apx` | 9 018 368 | v142 | компиляция |
+| 28 | `dist\28\NordLabAI-28.apx` | 9 032 704 | v142 | компиляция |
 | 29 | `dist\29\NordLabAI-29.apx` | 9 399 296 | v143 | только компиляция |
 | 30 | `dist\30\NordLabAI-30.apx` | 9 417 216 | v143 | только компиляция |
 
-- `dist\*` пересобраны 01.12.2026 в 13:52 (`tools\build-all.ps1`): пара идентификаторов, выданная
+- `dist\*` пересобраны 01.12.2026 в 13:59 (`tools\build-all.ps1`): пара идентификаторов, выданная
   Graphisoft, плюс встроенные справки EN/DE/ES (встроенный текст проверен поиском по бинарникам).
 - `plugins\NordLabAI.apx` обновлён той же сборкой AC27; регистрацию старой dev-копии в Archicad 27
   убрали, поэтому второй аддон больше не загружается.
@@ -310,7 +310,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 2. **База знаний для ИИ** (`knowledge\` + `knowledge_read`) согласована, но не сделана; сейчас
    знания живут в промпте и `docs/knowledge.md`.
 3. **Установщик собран, но не установлен**: в `installer\out` лежат `NordLabAI-Setup-1.0.0.exe`
-   (43 766 784 байта, SHA-256 `58D3765E…`) и четыре пакета: ru (10 944 804 байта), en (10 920 204),
+   (43 774 976 байт, SHA-256 `8705274D…`) и четыре пакета: ru (10 948 900 байт), en (10 924 300),
    de (10 924 300) и es (10 924 312). Пакеты проверены административным извлечением (`msiexec /a`):
    файлы и справка совпали с источниками по SHA-256, 4 apx, 789 команд; launcher `/detect`
    выбирает ru для AC26–29 RUS, а подставные ключи DEU/ESN/INT дают de/es/en; окно launcher'а
@@ -365,7 +365,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 | 2026-11-30 | Локальный сайт каталога (Django): модели, импорт `.nlscenario`, страницы, `catalog.json`, руководство |
 | 2026-11-30 | Поиск в интернете: четыре сервиса и правило «нет ключа — отвечает модель»; «Помощь» возвращена в конец меню |
 | 2026-11-30 | Ссылки и пути в чате кликабельны; шаг цикла 50; собран MSI-установщик 1.0.0 |
-| 2026-12-01 | Tapir-вызовы переведены на рабочий поток (`tapirCallStart/Poll`, `providerTestStart/Poll`) — `GetAddOnVersion` больше не вешает Archicad; `dist\27..30` пересобраны с парой, выданной Graphisoft (самодельная пара отвергалась Archicad с «cannot be validated»); справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 43 766 784 байта, SHA-256 `58D3765E…` |
+| 2026-12-01 | Tapir-вызовы переведены на рабочий поток (`tapirCallStart/Poll`, `providerTestStart/Poll`) — `GetAddOnVersion` больше не вешает Archicad; `dist\27..30` пересобраны с парой, выданной Graphisoft (самодельная пара отвергалась Archicad с «cannot be validated»); справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 43 774 976 байт, SHA-256 `8705274D…` |
 
 ---
 

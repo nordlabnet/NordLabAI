@@ -219,6 +219,13 @@ if (WIN32)
 	target_link_libraries (AddOn
 		"${AC_API_DEVKIT_DIR}/Support/Lib/ACAP_STAT.lib"
 	)
+	# Archicad 28.0.0 does not export the MEP v2 API that the Tapir 2.0 MEP
+	# commands import (it appeared in later 28.x updates). Delay-load the DLL so
+	# the add-on still loads on 28.0; the MEP commands resolve only when called.
+	if (ARCHICAD_VERSION EQUAL 28)
+		target_link_options (AddOn PRIVATE "/DELAYLOAD:MEPAPI.dll")
+		target_link_libraries (AddOn delayimp)
+	endif ()
 else ()
 	find_library (CocoaFramework Cocoa)
 	target_link_libraries (AddOn
