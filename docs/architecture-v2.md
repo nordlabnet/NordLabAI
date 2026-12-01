@@ -116,8 +116,8 @@ Archicad, у второго порт будет `19724` и дальше.
         "title": "Подписи плана",
         "version": 3,
         "hash": "sha256:9c1e…",
-        "workspace": "Объект-Раздолье",
-        "source": "Documents/NordLabAI Workspaces/Объект-Раздолье/scenarios/plan-signature"
+        "workspace": "Демо-объект",
+        "source": "Documents/NordLabAI Workspaces/Демо-объект/scenarios/plan-signature"
       },
       "result": { "ok": true, "steps": 12, "changed": 47, "undoGroup": "NordLabAI: Подписи плана" }
     }
