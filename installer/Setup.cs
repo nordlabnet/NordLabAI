@@ -2,9 +2,10 @@
 //
 // The plugin ships as four MSI packages (Russian, English, German, Spanish). This
 // launcher reads the Archicad installations of the current user
-// (HKCU\Software\Graphisoft\Archicad), shows which versions and languages it found,
-// picks the package for the newest supported language and runs msiexec with it.
-// No recognised language - English, as agreed.
+// (HKCU\Software\Graphisoft\Archicad), shows the versions it found with a checkbox
+// for each, and runs the package that matches the newest supported language. The
+// checked versions are passed to the MSI as NORDLABAI_VERSIONS so that only those
+// installations are registered.
 //
 // Built by tools\build-installer.ps1 with csc; the packages are embedded as resources
 // (NordLabAI-<lang>.msi) and unpacked to %LOCALAPPDATA%\NordLabAI\Setup so that the
@@ -12,10 +13,10 @@
 //
 // Switches:
 //   /detect   find Archicad, write the log, do not install
-//   /quiet    run msiexec with /qn, no windows
+//   /quiet    install for every found Archicad, no windows
 //
-// Log: %LOCALAPPDATA%\NordLabAI\Setup\setup.log (fallback: %TEMP%\NordLabAI\setup.log);
-// NORDLAB_SETUP_LOG overrides the path.
+// Log: %LOCALAPPDATA%\NordLabAI\Setup\setup.log (fallbacks: %TEMP%\NordLabAI,
+// <exe folder>\NordLabAI-setup); NORDLAB_SETUP_LOG overrides the path.
 
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,9 @@ static class Setup
     private static readonly string[] LanguageCodes = { "en", "de", "es", "ru" };
 
     private static readonly string[] LanguageNames = { "English", "Deutsch", "Español", "Русский" };
+
+    // Only these Archicad versions have a matching .apx in the package.
+    private static readonly int[] SupportedVersions = { 27, 28, 29, 30 };
 
     private static string g_stateFolder;
 
@@ -77,6 +81,7 @@ static class Setup
                 return 0;
             }
 
+            string versions = "";
             if (!quiet)
             {
                 using (SetupForm form = new SetupForm(found, language))
@@ -86,10 +91,12 @@ static class Setup
                         Log("cancelled in the launcher window");
                         return 1602;
                     }
+                    versions = form.SelectedVersions;
                 }
             }
+            Log("versions selected: [" + versions + "]");
 
-            return Install(language, quiet);
+            return Install(language, quiet, versions);
         }
         catch (Exception ex)
         {
@@ -112,11 +119,15 @@ static class Setup
 
     // --- installation ---------------------------------------------------------
 
-    private static int Install(int language, bool quiet)
+    private static int Install(int language, bool quiet, string versions)
     {
         string msi = ExtractPackage(LanguageCodes[language]);
         string msiLog = Path.Combine(StateFolder(), "msi-" + LanguageCodes[language] + ".log");
         string arguments = "/i \"" + msi + "\" /l*v \"" + msiLog + "\"" + (quiet ? " /qn /norestart" : "");
+        if (!quiet && !string.IsNullOrEmpty(versions))
+        {
+            arguments += " NORDLABAI_VERSIONS=\"" + versions + "\"";
+        }
         Log("msiexec " + arguments);
 
         ProcessStartInfo info = new ProcessStartInfo("msiexec.exe", arguments);
@@ -216,6 +227,37 @@ static class Setup
     {
         int value;
         return int.TryParse(version, out value) ? value : 0;
+    }
+
+    // Versions 27-30 that are present, ascending, with the languages seen for each.
+    private static List<int> SupportedFound(List<AcInstall> found)
+    {
+        List<int> versions = new List<int>();
+        foreach (int supported in SupportedVersions)
+        {
+            foreach (AcInstall install in found)
+            {
+                if (Number(install.Version) == supported)
+                {
+                    versions.Add(supported);
+                    break;
+                }
+            }
+        }
+        return versions;
+    }
+
+    private static string LanguagesOf(List<AcInstall> found, int version)
+    {
+        List<string> codes = new List<string>();
+        foreach (AcInstall install in found)
+        {
+            if (Number(install.Version) == version && !codes.Contains(install.Language))
+            {
+                codes.Add(install.Language);
+            }
+        }
+        return string.Join(", ", codes.ToArray());
     }
 
     // Newest installed Archicad decides: RUS -> ru, DEU/GER -> de, ESN/ESP/SPA -> es,
@@ -380,38 +422,21 @@ static class Setup
         }
     }
 
-    private static string DetectionText(List<AcInstall> found, int language)
-    {
-        if (found.Count == 0)
-        {
-            return L(language,
-                "Archicad was not found on this computer. The files will still be installed.",
-                "Archicad wurde auf diesem Computer nicht gefunden. Die Dateien werden trotzdem installiert.",
-                "No se ha encontrado Archicad en este equipo. Los archivos se instalarán igualmente.",
-                "Archicad на этом компьютере не найден. Файлы всё равно будут установлены.");
-        }
-        StringBuilder text = new StringBuilder(L(language,
-            "Found: ", "Gefunden: ", "Encontrado: ", "Найдены: "));
-        for (int i = 0; i < found.Count; i++)
-        {
-            if (i > 0)
-            {
-                text.Append(", ");
-            }
-            text.Append("Archicad ").Append(found[i].Version).Append(" (").Append(found[i].Language).Append(")");
-        }
-        return text.ToString();
-    }
-
     // --- launcher window ------------------------------------------------------
 
     private sealed class SetupForm : Form
     {
+        private readonly List<CheckBox> boxes = new List<CheckBox>();
+        private readonly List<int> versions;
+        private readonly Button installButton;
+
         public SetupForm(List<AcInstall> found, int language)
         {
+            versions = SupportedFound(found);
+
             SuspendLayout();
             Text = L(language, "NordLabAI Setup", "NordLabAI – Installation", "Instalación de NordLabAI", "NordLabAI — установка");
-            ClientSize = new Size(540, 340);
+            ClientSize = new Size(540, 430);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -427,36 +452,69 @@ static class Setup
             heading.Font = new Font("Segoe UI Semibold", 20F, FontStyle.Bold);
             heading.ForeColor = Color.FromArgb(47, 47, 47);
             heading.AutoSize = true;
-            heading.Location = new Point(28, 20);
+            heading.Location = new Point(28, 18);
 
             Label versionLabel = new Label();
             versionLabel.Text = "Archicad 27–30  ·  " + VersionText();
             versionLabel.ForeColor = Color.FromArgb(138, 134, 128);
             versionLabel.AutoSize = true;
-            versionLabel.Location = new Point(31, 62);
+            versionLabel.Location = new Point(31, 60);
 
             Panel rule = new Panel();
             rule.BackColor = Color.FromArgb(0, 160, 209);
-            rule.Location = new Point(28, 92);
+            rule.Location = new Point(28, 90);
             rule.Size = new Size(484, 2);
 
-            Label detected = new Label();
-            detected.AutoSize = false;
-            detected.TextAlign = ContentAlignment.TopLeft;
-            detected.Location = new Point(28, 108);
-            detected.Size = new Size(484, 92);
-            detected.Text = DetectionText(found, language);
+            Label choose = new Label();
+            choose.AutoSize = true;
+            choose.Location = new Point(28, 104);
+            choose.Text = L(language,
+                "Install the add-in for:",
+                "Add-in installieren für:",
+                "Instalar el complemento para:",
+                "Установить плагин для:");
+
+            int y = 132;
+            if (versions.Count == 0)
+            {
+                Label none = new Label();
+                none.AutoSize = false;
+                none.Location = new Point(28, 132);
+                none.Size = new Size(484, 58);
+                none.Text = L(language,
+                    "Archicad 27-30 was not found on this computer. The files will be installed, but the add-in will not be registered anywhere.",
+                    "Archicad 27-30 wurde auf diesem Computer nicht gefunden. Die Dateien werden installiert, das Add-in aber nirgends registriert.",
+                    "No se ha encontrado Archicad 27-30 en este equipo. Los archivos se instalarán, pero el complemento no se registrará.",
+                    "Archicad 27–30 на этом компьютере не найден. Файлы установятся, но плагин нигде не зарегистрируется.");
+                Controls.Add(none);
+                y = 200;
+            }
+            else
+            {
+                foreach (int version in versions)
+                {
+                    CheckBox box = new CheckBox();
+                    box.AutoSize = true;
+                    box.Location = new Point(31, y);
+                    box.Text = "Archicad " + version + "  (" + LanguagesOf(found, version) + ")";
+                    box.Checked = true;
+                    box.CheckedChanged += delegate { UpdateInstallState(); };
+                    boxes.Add(box);
+                    Controls.Add(box);
+                    y += 28;
+                }
+            }
 
             Label languageLabel = new Label();
             languageLabel.AutoSize = false;
-            languageLabel.Location = new Point(28, 210);
+            languageLabel.Location = new Point(28, y + 12);
             languageLabel.Size = new Size(484, 20);
             languageLabel.Text = L(language, "Installation language: ", "Installationssprache: ", "Idioma de instalación: ", "Язык установки: ")
                 + LanguageNames[language];
 
             Label admin = new Label();
             admin.AutoSize = false;
-            admin.Location = new Point(28, 234);
+            admin.Location = new Point(28, y + 36);
             admin.Size = new Size(484, 20);
             admin.ForeColor = Color.FromArgb(119, 119, 119);
             admin.Text = L(language,
@@ -465,30 +523,63 @@ static class Setup
                 "Se necesitan permisos de administrador.",
                 "Понадобятся права администратора.");
 
-            Button install = new Button();
-            install.Text = L(language, "Install", "Installieren", "Instalar", "Установить");
-            install.DialogResult = DialogResult.OK;
-            install.Size = new Size(130, 32);
-            install.Location = new Point(382, 290);
+            installButton = new Button();
+            installButton.Text = L(language, "Install", "Installieren", "Instalar", "Установить");
+            installButton.DialogResult = DialogResult.OK;
+            installButton.Size = new Size(130, 32);
+            installButton.Location = new Point(382, 384);
 
             Button cancel = new Button();
             cancel.Text = L(language, "Cancel", "Abbrechen", "Cancelar", "Отмена");
             cancel.DialogResult = DialogResult.Cancel;
             cancel.Size = new Size(130, 32);
-            cancel.Location = new Point(242, 290);
+            cancel.Location = new Point(242, 384);
 
-            AcceptButton = install;
+            AcceptButton = installButton;
             CancelButton = cancel;
 
             Controls.Add(heading);
             Controls.Add(versionLabel);
             Controls.Add(rule);
-            Controls.Add(detected);
+            Controls.Add(choose);
             Controls.Add(languageLabel);
             Controls.Add(admin);
-            Controls.Add(install);
+            Controls.Add(installButton);
             Controls.Add(cancel);
+            UpdateInstallState();
             ResumeLayout(false);
+        }
+
+        public string SelectedVersions
+        {
+            get
+            {
+                List<string> selected = new List<string>();
+                foreach (CheckBox box in boxes)
+                {
+                    if (box.Checked)
+                    {
+                        selected.Add(NumberText(box.Text));
+                    }
+                }
+                return string.Join(",", selected.ToArray());
+            }
+        }
+
+        private static string NumberText(string text)
+        {
+            Match match = Regex.Match(text, @"Archicad\s+(\d+)");
+            return match.Success ? match.Groups[1].Value : "";
+        }
+
+        private void UpdateInstallState()
+        {
+            bool any = boxes.Count == 0;
+            foreach (CheckBox box in boxes)
+            {
+                if (box.Checked) { any = true; }
+            }
+            installButton.Enabled = any;
         }
     }
 }

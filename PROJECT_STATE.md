@@ -158,9 +158,13 @@ DevKit 28+ убрал `__ACENV_CALL`/`__ACDLL_CALL`, 29/30 требуют C++20 
 - `tools\build-installer.ps1` собирает четыре MSI — ru-RU, en-US, de-DE, es-ES — и launcher
   `NordLabAI-Setup-1.0.0.exe`, в который все четыре пакета встроены как ресурсы. Пользователь
   запускает launcher, пакеты остаются для `msiexec /i` и GPO.
-- Launcher — WinForms-окно: показывает найденные версии Archicad и язык, кнопки «Установить» /
-  «Отмена». Читает `HKCU\Software\Graphisoft\Archicad`; язык берётся у **самой новой** найденной
-  версии (RUS→ru, DEU/GER→de, ESN/ESP/SPA→es, INT/ENU/ENG→en), иначе английский.
+- Launcher — WinForms-окно: найденные версии Archicad 27–30 с галочками (по умолчанию все),
+  выбранный язык и кнопки «Установить» / «Отмена»; снятая галочка исключает регистрацию в этой
+  версии. Язык берётся у **самой новой** найденной версии (RUS→ru, DEU/GER→de, ESN/ESP/SPA→es,
+  INT/ENU/ENG→en), иначе английский.
+- Отмеченные версии launcher передаёт в MSI публичным свойством `NORDLABAI_VERSIONS`; custom action
+  добавляет их в `-Versions` для `Register-AddOn.ps1`, и скрипт регистрирует только выбранные
+  версии. Пустое или неразвёрнутое значение (прямой `msiexec /i`, GPO) — все найденные версии.
 - Пакеты распаковываются в `%LOCALAPPDATA%\NordLabAI\Setup\` и остаются там (повторный запуск
   перезаписывает), поэтому повышенный msiexec всегда успевает прочитать файл.
 - Журналы: `%LOCALAPPDATA%\NordLabAI\Setup\setup.log` и `msi-<язык>.log`; `NORDLAB_SETUP_LOG`
@@ -276,7 +280,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 | JS-синтаксис страниц | входит в `test_all` | app/scenario/commands/help/settings — ок |
 | Node-наборы | `check_scenario_vars.js`, `check_journal.js`, `check_command_labels.js`, `check_unsafe.js` | 31/31, 19/19, 28/28, 6 команд |
 | Живой проект | `python tools/live_checks.py` | 10/10: окна этажей 0/7 по 9, значения 2 628 Б, 500 объектов 206 КБ |
-| Установщик | `tools\build-installer.ps1`, `NordLabAI-Setup-1.0.0.exe /detect`, `wix msi validate`, `msiexec /a` | 4 языка, 4 apx, 789 команд; файлы пакетов совпали с источниками, launcher видит AC29 RUS и выбирает ru; DE/ES/EN-выбор проверен подставными ключами |
+| Установщик | `tools\build-installer.ps1`, `NordLabAI-Setup-1.0.0.exe /detect`, `wix msi validate`, `msiexec /a` | 4 языка, 4 apx, 789 команд; файлы пакетов совпали с источниками, launcher видит AC29 RUS и выбирает ru, галочки версий и фильтр `-Versions` проверены; DE/ES/EN-выбор проверен подставными ключами |
 
 `test_all.py` проверяет также: наличие `.apx` и файлов каталога, отсутствие BOM в JSON, MIT-поля в
 `meta.json`, наличие `LICENSE`/`THIRD_PARTY_NOTICES.md` рядом с плагином.
@@ -291,8 +295,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 2. **База знаний для ИИ** (`knowledge\` + `knowledge_read`) согласована, но не сделана; сейчас
    знания живут в промпте и `docs/knowledge.md`.
 3. **Установщик собран, но не установлен**: в `installer\out` лежат `NordLabAI-Setup-1.0.0.exe`
-   (11 214 848 байт, SHA-256 `F0FB7858…`) и четыре пакета: ru (2 810 080 байт), en, de
-   (2 785 480) и es (2 785 492). Пакеты проверены административным извлечением (`msiexec /a`):
+   (11 221 504 байта, SHA-256 `CE053DEA…`) и четыре пакета: ru (2 810 080 байт), en (2 785 480),
+   de (2 789 576) и es (2 785 492). Пакеты проверены административным извлечением (`msiexec /a`):
    файлы и справка совпали с источниками по SHA-256, 4 apx, 789 команд; launcher `/detect`
    выбирает ru для AC26–29 RUS, а подставные ключи DEU/ESN/INT дают de/es/en; окно launcher'а
    открывается на нужном языке; `wix msi validate` проходит (одно ожидаемое ICE61 из-за
@@ -342,7 +346,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 | 2026-11-30 | Локальный сайт каталога (Django): модели, импорт `.nlscenario`, страницы, `catalog.json`, руководство |
 | 2026-11-30 | Поиск в интернете: четыре сервиса и правило «нет ключа — отвечает модель»; «Помощь» возвращена в конец меню |
 | 2026-11-30 | Ссылки и пути в чате кликабельны; шаг цикла 50; собран MSI-установщик 1.0.0 |
-| 2026-12-01 | `dist\27..30` пересобраны с новой парой идентификаторов; справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 11 214 848 байт, SHA-256 `F0FB7858…` |
+| 2026-12-01 | `dist\27..30` пересобраны с новой парой идентификаторов; справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 11 221 504 байта, SHA-256 `CE053DEA…` |
 
 ---
 

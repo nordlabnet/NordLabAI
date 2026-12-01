@@ -9,7 +9,8 @@ param(
     [ValidateSet("install", "uninstall")]
     [string]$Mode = "install",
     [string]$Root = "C:\Program Files\NordLabAI",
-    [string]$Graphisoft = "C:\Program Files\Graphisoft"
+    [string]$Graphisoft = "C:\Program Files\Graphisoft",
+    [string]$Versions = ""
 )
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -97,8 +98,16 @@ foreach ($folder in Get-ChildItem $Graphisoft -Directory -Filter "Archicad *") {
     }
 }
 
+# The launcher passes the versions the user ticked; empty means every found version.
+# An unresolved MSI property arrives as "[NORDLABAI_VERSIONS]" - treat it as empty too.
+$selected = @()
+if ($Versions -and -not ($Versions -match '^\[')) {
+    $selected = @($Versions.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^\d+$' })
+}
+
 if ($Mode -eq "install") {
     foreach ($install in $installs) {
+        if ($selected.Count -gt 0 -and -not ($selected -contains ([string]$install.Version))) { continue }
         if (-not (Test-Path $install.Package)) { continue }
         $keys = Get-IncludeKey $install.Version
         if ($keys.Count -eq 0) {

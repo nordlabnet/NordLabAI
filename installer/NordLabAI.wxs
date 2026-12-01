@@ -47,7 +47,7 @@
                   Execute="deferred"
                   Impersonate="yes"
                   Return="ignore"
-                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install -Root "[INSTALLFOLDER]"' />
+                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install -Root "[INSTALLFOLDER]" -Versions "[NORDLABAI_VERSIONS]"' />
 
     <CustomAction Id="UnregisterAddOn"
                   Directory="INSTALLFOLDER"
