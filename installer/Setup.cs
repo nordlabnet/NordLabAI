@@ -140,6 +140,10 @@ static class Setup
         process.WaitForExit();
         Log("msiexec exit code: " + process.ExitCode + "; log: " + msiLog);
 
+        if (!quiet && (process.ExitCode == 0 || process.ExitCode == 3010))
+        {
+            RegisterForUser(versions);
+        }
         if (!quiet)
         {
             ReportResult(process.ExitCode, language, msiLog);
@@ -149,8 +153,19 @@ static class Setup
 
     private static void ReportResult(int code, int language, string msiLog)
     {
-        if (code == 0 || code == 1602)
+        if (code == 0)
         {
+            return;
+        }
+        if (code == 1602)
+        {
+            MessageBox.Show(
+                L(language,
+                  "The installation was cancelled. Administrator rights are required.\r\n\r\nRun the setup again and confirm the Windows prompt (UAC).",
+                  "Die Installation wurde abgebrochen. Administratorrechte sind erforderlich.\r\n\r\nStarten Sie das Setup erneut und bestätigen Sie die Windows-Abfrage (UAC).",
+                  "La instalación se ha cancelado. Se necesitan permisos de administrador.\r\n\r\nVuelva a ejecutar el instalador y confirme el aviso de Windows (UAC).",
+                  "Установка отменена. Для установки нужны права администратора.\r\n\r\nЗапустите установщик ещё раз и подтвердите запрос Windows (UAC)."),
+                "NordLabAI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         if (code == 3010)
@@ -194,6 +209,65 @@ static class Setup
         MessageBox.Show(
             reason + "\r\n\r\n" + L(language, "Log: ", "Protokoll: ", "Registro: ", "Журнал: ") + msiLog,
             "NordLabAI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+
+    // The MSI custom action runs in the elevated install context; when UAC used another
+    // administrator account that is a different HKCU. The launcher itself still runs as
+    // the person who started it, so it registers the add-in for the right user here.
+    private static void RegisterForUser(string versions)
+    {
+        try
+        {
+            string root = InstalledRoot();
+            string script = Path.Combine(root, "scripts", "Register-AddOn.ps1");
+            if (!File.Exists(script))
+            {
+                Log("post-install registration skipped: " + script + " not found");
+                return;
+            }
+            string arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Mode install";
+            if (!string.IsNullOrEmpty(versions))
+            {
+                arguments += " -Versions \"" + versions + "\"";
+            }
+            Log("post-install registration: " + arguments);
+
+            ProcessStartInfo info = new ProcessStartInfo("powershell.exe", arguments);
+            info.UseShellExecute = false;
+            info.CreateNoWindow = true;
+            Process process = Process.Start(info);
+            if (process != null)
+            {
+                process.WaitForExit();
+                Log("post-install registration exit: " + process.ExitCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("post-install registration ERROR " + ex);
+        }
+    }
+
+    private static string InstalledRoot()
+    {
+        try
+        {
+            using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"Software\NordLab\NordLabAI"))
+            {
+                if (key != null)
+                {
+                    string dir = key.GetValue("InstallDir") as string;
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        return dir.TrimEnd('\\');
+                    }
+                }
+            }
+        }
+        catch
+        {
+        }
+        return @"C:\Program Files\NordLabAI";
     }
 
     // --- detection ------------------------------------------------------------

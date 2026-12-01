@@ -8,12 +8,18 @@
 param(
     [ValidateSet("install", "uninstall")]
     [string]$Mode = "install",
-    [string]$Root = "C:\Program Files\NordLabAI",
+    [string]$Root = "",
     [string]$Graphisoft = "C:\Program Files\Graphisoft",
     [string]$Versions = ""
 )
 
 $ErrorActionPreference = "SilentlyContinue"
+
+# The MSI custom action points at <install>\scripts\Register-AddOn.ps1, so the root is
+# the parent of the script folder. -Root stays for manual runs and tests.
+if (-not $Root) {
+    $Root = Split-Path -Parent $PSScriptRoot
+}
 
 $packages = @{
     27 = "NordLabAI-27.apx"

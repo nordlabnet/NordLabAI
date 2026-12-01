@@ -38,6 +38,7 @@
 
     <Feature Id="Product" Title="NordLabAI" Level="1">
       <ComponentGroupRef Id="Payload" />
+      <ComponentGroupRef Id="Config" />
     </Feature>
 
     <!-- Archicad keeps its add-on list in HKCU, so the action impersonates the
@@ -47,14 +48,14 @@
                   Execute="deferred"
                   Impersonate="yes"
                   Return="ignore"
-                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install -Root "[INSTALLFOLDER]" -Versions "[NORDLABAI_VERSIONS]"' />
+                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install -Versions "[NORDLABAI_VERSIONS]"' />
 
     <CustomAction Id="UnregisterAddOn"
                   Directory="INSTALLFOLDER"
                   Execute="deferred"
                   Impersonate="yes"
                   Return="ignore"
-                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode uninstall -Root "[INSTALLFOLDER]"' />
+                  ExeCommand='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode uninstall' />
 
     <InstallExecuteSequence>
       <Custom Action="RegisterAddOn" After="InstallFiles" Condition="NOT Installed" />
@@ -68,6 +69,16 @@
   <Fragment>
     <ComponentGroup Id="Payload" Directory="INSTALLFOLDER">
       <Files Include="$(var.Payload)\**" />
+    </ComponentGroup>
+
+    <!-- The launcher reads this after the elevated install to register the add-in in
+         the HKCU of the user who actually ran the setup. -->
+    <ComponentGroup Id="Config" Directory="INSTALLFOLDER">
+      <Component Id="InstallLocation" Guid="8F2C0B17-3E4A-4B6E-9C1D-5A7E2F3B4C6D">
+        <RegistryKey Root="HKLM" Key="Software\NordLab\NordLabAI">
+          <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        </RegistryKey>
+      </Component>
     </ComponentGroup>
   </Fragment>
 </Wix>

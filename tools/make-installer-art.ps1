@@ -78,22 +78,25 @@ function Invoke-Shot([string]$HtmlPath, [int]$Width, [int]$Height, [string]$PngP
 $work = Join-Path $env:TEMP ("nordlab-art-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 try {
+    # WiX draws the page title over the left part of the banner, so the brand sits on
+    # the right; the dialog bitmap is a full-page background and keeps its brand inside
+    # the left 170 px column (the page text starts at x=135 of 370).
     $bannerHtml = @"
 <html><body style="margin:0;width:493px;height:58px;background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
-<div style="display:flex;align-items:center;height:58px;padding:0 14px;box-sizing:border-box;border-bottom:1px solid #c9c5bf">
-  $(Get-MarkSvg 34 1.7 "#00a0d1")
-  <div style="margin-left:11px;font-size:17px;font-weight:600;color:#2f2f2f;letter-spacing:.2px">NordLab<span style="color:#00a0d1">AI</span></div>
-  <div style="margin-left:auto;font-size:10px;color:#8a8680;letter-spacing:.3px">Archicad 27&#8211;30</div>
+<div style="position:relative;height:58px;border-bottom:1px solid #c9c5bf">
+  <div style="position:absolute;right:14px;top:15px;display:flex;align-items:center">
+    $(Get-MarkSvg 26 1.8 "#00a0d1")
+    <div style="margin-left:7px;font-size:13px;font-weight:600;color:#2f2f2f;letter-spacing:.2px">NordLab<span style="color:#00a0d1">AI</span></div>
+  </div>
 </div></body></html>
 "@
     $dialogHtml = @"
-<html><body style="margin:0;width:493px;height:312px;background:#f7f6f4;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden">
-<div style="height:312px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
-  $(Get-MarkSvg 132 1.5 "#00a0d1")
-  <div style="font-size:26px;font-weight:600;color:#2f2f2f;letter-spacing:.3px;margin-top:4px">NordLab<span style="color:#00a0d1">AI</span></div>
-  <div style="font-size:11px;color:#8a8680;letter-spacing:.6px;text-transform:uppercase">Archicad 27&#8211;30</div>
-</div>
-<div style="position:absolute;left:0;right:0;bottom:0;height:6px;background:#00a0d1"></div>
+<html><body style="margin:0;width:493px;height:312px;background:#ffffff;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden">
+<div style="position:absolute;left:0;top:0;width:170px;height:312px;background:#f7f6f4;border-right:1px solid #c9c5bf"></div>
+<div style="position:absolute;left:30px;top:58px">$(Get-MarkSvg 110 1.4 "#00a0d1")</div>
+<div style="position:absolute;left:30px;top:182px;font-size:17px;font-weight:600;color:#2f2f2f;letter-spacing:.2px">NordLab<span style="color:#00a0d1">AI</span></div>
+<div style="position:absolute;left:30px;top:207px;font-size:8.5px;color:#8a8680;letter-spacing:.5px">ARCHICAD 27&#8211;30</div>
+<div style="position:absolute;left:0;bottom:0;width:170px;height:6px;background:#00a0d1"></div>
 </body></html>
 "@
     $iconHtml = @"
