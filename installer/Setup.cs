@@ -286,8 +286,24 @@ static class Setup
                 Match match = Regex.Match(name, @"^Archicad\s+(\d+)\.(\d+)\.(\d+)\s+([A-Za-z]+)");
                 if (match.Success)
                 {
+                    string version = match.Groups[1].Value;
+                    // An uninstalled Archicad often leaves its HKCU key behind. Only a key
+                    // whose executable still exists counts as an installation.
+                    using (RegistryKey sub = baseKey.OpenSubKey(name))
+                    {
+                        string exe = sub == null ? null : sub.GetValue(null) as string;
+                        if (string.IsNullOrEmpty(exe))
+                        {
+                            exe = DefaultExecutable(version);
+                        }
+                        if (!File.Exists(exe))
+                        {
+                            continue;
+                        }
+                    }
+
                     AcInstall install = new AcInstall();
-                    install.Version = match.Groups[1].Value;
+                    install.Version = version;
                     install.Language = match.Groups[4].Value.ToUpperInvariant();
                     result.Add(install);
                 }
@@ -301,6 +317,12 @@ static class Setup
     {
         int value;
         return int.TryParse(version, out value) ? value : 0;
+    }
+
+    private static string DefaultExecutable(string version)
+    {
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        return Path.Combine(programFiles, "Graphisoft", "Archicad " + version, "Archicad.exe");
     }
 
     // Versions 27-30 that are present, ascending, with the languages seen for each.
@@ -554,29 +576,33 @@ static class Setup
                 Label none = new Label();
                 none.AutoSize = false;
                 none.Location = new Point(28, 132);
-                none.Size = new Size(484, 58);
+                none.Size = new Size(484, 40);
                 none.Text = L(language,
                     "Archicad 27-30 was not found on this computer. The files will be installed, but the add-in will not be registered anywhere.",
                     "Archicad 27-30 wurde auf diesem Computer nicht gefunden. Die Dateien werden installiert, das Add-in aber nirgends registriert.",
                     "No se ha encontrado Archicad 27-30 en este equipo. Los archivos se instalarán, pero el complemento no se registrará.",
                     "Archicad 27–30 на этом компьютере не найден. Файлы установятся, но плагин нигде не зарегистрируется.");
                 Controls.Add(none);
-                y = 200;
+                y = 176;
             }
-            else
+
+            // Every supported version is listed, but only the installed ones can be
+            // selected; a stale HKCU key must not offer an Archicad that is gone.
+            foreach (int version in SupportedVersions)
             {
-                foreach (int version in versions)
-                {
-                    CheckBox box = new CheckBox();
-                    box.AutoSize = true;
-                    box.Location = new Point(31, y);
-                    box.Text = "Archicad " + version + "  (" + LanguagesOf(found, version) + ")";
-                    box.Checked = true;
-                    box.CheckedChanged += delegate { UpdateInstallState(); };
-                    boxes.Add(box);
-                    Controls.Add(box);
-                    y += 28;
-                }
+                bool installed = versions.Contains(version);
+                CheckBox box = new CheckBox();
+                box.AutoSize = true;
+                box.Location = new Point(31, y);
+                box.Enabled = installed;
+                box.Checked = installed;
+                box.Text = "Archicad " + version + "  (" +
+                    (installed ? LanguagesOf(found, version) : L(language, "not installed", "nicht installiert", "no instalado", "не установлен")) +
+                    ")";
+                box.CheckedChanged += delegate { UpdateInstallState(); };
+                boxes.Add(box);
+                Controls.Add(box);
+                y += 28;
             }
 
             Label languageLabel = new Label();
@@ -648,7 +674,9 @@ static class Setup
 
         private void UpdateInstallState()
         {
-            bool any = boxes.Count == 0;
+            // With no installed Archicad there is nothing to tick, but the files can
+            // still be installed for later (the registration step simply skips).
+            bool any = versions.Count == 0;
             foreach (CheckBox box in boxes)
             {
                 if (box.Checked) { any = true; }
