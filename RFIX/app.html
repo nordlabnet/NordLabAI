@@ -477,7 +477,8 @@ const I18N = {
         wsInstrSaved:'instructions saved',
         dupTitle:'Already done', dupText:'«{c}» already ran with the same parameters {m} min ago. Run it again?',
         dupRepeat:'Run again', dupSkipped:'skipped as a duplicate',
-        wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', noKey:'API key is not set. Open Settings, paste the key and press Save.',
+        wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', claudeMode:'AI runs in Claude Desktop (Settings → Where the AI works). Write your request there, in a new chat; Archicad stays open. To chat here instead, choose “Own API key” in Settings.',
+        noKey:'API key is not set. Open Settings, paste the key and press Save.',
         modeAsk:'Ask', modePlan:'Plan', modeCreate:'Create', modeAgent:'Agent',
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
@@ -509,6 +510,7 @@ const I18N = {
         modeAsk:'Спросить', modePlan:'План', modeCreate:'Создать', modeAgent:'Агент',
         scenario:'Сценарий', openPalette:'Открыть палитру', saveScenario:'Сохранить сценарий', fromDialog:'Из диалога',
         contextEmpty:'План и сценарий появятся здесь.',
+        claudeMode:'ИИ работает в Claude Desktop (Настройки → «Где работает ИИ»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, выберите в Настройках «Свой ключ API».',
         noKey:'Не задан API-ключ. Откройте «Настройки», вставьте ключ и нажмите «Сохранить».',
         welcome:'Готов. Спрашивайте на любом языке — каталог команд ищется на RU/EN/ES/DE.' },
   es: { projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
@@ -538,6 +540,7 @@ const I18N = {
         modeAsk:'Preguntar', modePlan:'Plan', modeCreate:'Crear', modeAgent:'Agente',
         scenario:'Escenario', openPalette:'Abrir paleta', saveScenario:'Guardar escenario', fromDialog:'Desde el diálogo',
         contextEmpty:'El plan y el escenario aparecerán aquí.',
+        claudeMode:'La IA trabaja en Claude Desktop (Ajustes → Dónde trabaja la IA). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, elija «Clave API propia» en Ajustes.',
         noKey:'No hay clave API. Abra Ajustes, pegue la clave y pulse Guardar.',
         welcome:'Listo. Pregunte en cualquier idioma: el catálogo se busca en EN/ES/DE/RU.' },
   de: { projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
@@ -567,6 +570,7 @@ const I18N = {
         modeAsk:'Fragen', modePlan:'Plan', modeCreate:'Erstellen', modeAgent:'Agent',
         scenario:'Szenario', openPalette:'Palette öffnen', saveScenario:'Szenario speichern', fromDialog:'Aus Dialog',
         contextEmpty:'Plan und Szenario erscheinen hier.',
+        claudeMode:'Die KI arbeitet in Claude Desktop (Einstellungen → Wo die KI arbeitet). Schreiben Sie dort in einem neuen Chat; Archicad bleibt offen. Um hier zu schreiben, wählen Sie in den Einstellungen „Eigener API-Schlüssel“.',
         noKey:'Kein API-Schlüssel. Einstellungen öffnen, Schlüssel einfügen, Speichern.',
         welcome:'Bereit. Fragen Sie in jeder Sprache — der Katalog ist EN/ES/DE/RU durchsuchbar.' },
 };
@@ -3424,6 +3428,7 @@ async function send() {
 
   if (!await waitBridge()) { toolLine('bridge unavailable', true); return; }
   await loadSettings();                       // pick up a key saved in Settings after start
+  if (settings.aiMode === 'claude') { addMsg('NordLabAI', t('claudeMode'), false); return; }
   if (!settings.apiKey) { addMsg('NordLabAI', t('noKey'), false); return; }
 
   const turn = { aborted: false, ids: [], attachDocs: [] };

@@ -101,6 +101,10 @@ function New-Payload([string]$language) {
     Copy-Item (Join-Path $root "tools\recipes.json") (Join-Path $payload "apx\catalog") -Force
     Copy-Item (Join-Path $root "tools\unsafe_commands.json") (Join-Path $payload "apx\catalog") -Force
 
+    # Claude Desktop extension, opened by Settings -> "Claude by subscription".
+    & python (Join-Path $root "tools\pack_mcpb.py") --out (Join-Path $payload "apx\NordLabAI.mcpb")
+    if ($LASTEXITCODE -ne 0) { throw "tools\pack_mcpb.py failed" }
+
     # Translator review sheet, not part of the shipped catalogue.
     $review = Join-Path $payload "apx\catalog\labels.review.tsv"
     if (Test-Path $review) { Remove-Item $review -Force }

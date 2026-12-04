@@ -412,6 +412,33 @@ void	NordLabPalette::RegisterBridge ()
 #endif
 	}));
 
+	// Settings, "Claude by subscription": open the Claude Desktop extension that ships next
+	// to the .apx (installer: apx\NordLabAI.mcpb; build-all: dist\NordLabAI.mcpb, one folder
+	// up). Only this fixed file is opened; Claude Desktop then asks the user to install it.
+	js->AddItem (new JS::Function ("connectClaude", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+#ifdef _WIN32
+		std::error_code ec;
+		const fs::path	dir = fs::path (nordlab::ModuleDir ());
+		fs::path		bundle;
+		for (const fs::path& candidate : { dir / "NordLabAI.mcpb", dir.parent_path () / "NordLabAI.mcpb" }) {
+			if (fs::is_regular_file (candidate, ec)) { bundle = candidate; break; }
+		}
+		if (bundle.empty ())
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"missing\"}"));
+		const HINSTANCE result = ::ShellExecuteW (nullptr, L"open", bundle.wstring ().c_str (),
+												  nullptr, nullptr, SW_SHOWNORMAL);
+		const INT_PTR code = reinterpret_cast<INT_PTR> (result);
+		if (code > 32)
+			return new JS::Value (GS::UniString ("{\"ok\":true}"));
+		// No program is registered for .mcpb: Claude Desktop is not installed.
+		if (code == SE_ERR_NOASSOC || code == SE_ERR_ASSOCINCOMPLETE)
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"no-claude\"}"));
+		return new JS::Value (GS::UniString (("{\"ok\":false,\"error\":\"ShellExecute " + std::to_string (code) + "\"}").c_str ()));
+#else
+		return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"not supported on this platform\"}"));
+#endif
+	}));
+
 	js->AddItem (new JS::Function ("revealPath", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 #ifdef _WIN32
 		std::string raw = JSString (param);
