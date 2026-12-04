@@ -48,7 +48,13 @@
 ## Сборка из исходников
 
 Нужны: CMake 3.16+, Visual Studio 2022 (toolsets **v142** и **v143**), Python 3.12, API Development
-Kit соответствующей версии Archicad.
+Kit соответствующей версии Archicad. Всё это ставит один скрипт (PowerShell от имени администратора;
+повторный запуск ничего не ломает, `-CheckOnly` только показывает, чего не хватает, `-Installer`
+добавляет WiX для MSI):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\setup-build-env.ps1
+```
 
 ```powershell
 # каталог команд (в git не хранится, генерируется из документации Tapir)
