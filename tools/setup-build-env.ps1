@@ -9,6 +9,8 @@
 #   - Visual Studio 2022 C++ build tools with BOTH toolsets: v142 (DevKit 27/28 refuse
 #     v143) and v143 (DevKit 29/30 refuse v142), plus a Windows SDK
 #   - CMake, Python 3 (resource compiler, tools), Node.js LTS (checks, MCP), Git
+#     Installers are downloaded from the vendors' own sites (no winget needed: Windows
+#     Server and some Windows editions do not have it).
 #   - API DevKits 27-30 from github.com/GRAPHISOFT/archicad-api-devkit, unpacked to
 #     C:\Program Files\Graphisoft\API Development Kit <release>  (where build-all.ps1
 #     looks). A version that already has a DevKit there is left alone.
@@ -20,6 +22,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with the progress bar
+# Windows PowerShell 5 may default to TLS 1.0, which GitHub and python.org refuse.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $kitRoot = "C:\Program Files\Graphisoft"
 # The same releases Tapir 2.1.0 builds against (vendor/tapir: archicad-addon/devkits.json).
@@ -52,12 +56,22 @@ function Refresh-Path {
 
 function Have([string]$exe) { return [bool](Get-Command $exe -ErrorAction SilentlyContinue) }
 
-function Winget-Install([string]$id, [string[]]$extra = @()) {
-    if (-not (Have "winget")) { throw "winget is missing: install 'App Installer' from the Microsoft Store, then run this again" }
-    Write-Host "winget install $id ..." -ForegroundColor Cyan
-    & winget install --id $id --exact --silent --accept-package-agreements --accept-source-agreements @extra
-    # 0 = installed; -1978335189 = already installed / no newer version
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { throw "winget install $id failed ($LASTEXITCODE)" }
+function Download([string]$url, [string]$name) {
+    $file = Join-Path $env:TEMP $name
+    Write-Host "downloading $url ..." -ForegroundColor Cyan
+    Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
+    return $file
+}
+
+# Runs an installer and waits; 3010 = done, restart needed.
+function Run-Installer([string]$file, [string[]]$arguments) {
+    if ($file -like "*.msi") {
+        $p = Start-Process msiexec.exe -ArgumentList (@("/i", "`"$file`"") + $arguments) -Wait -PassThru
+    } else {
+        $p = Start-Process $file -ArgumentList $arguments -Wait -PassThru
+    }
+    if ($p.ExitCode -notin 0, 3010) { throw "$([IO.Path]::GetFileName($file)) exited with $($p.ExitCode)" }
+    Remove-Item $file -Force -ErrorAction SilentlyContinue
     Refresh-Path
 }
 
@@ -90,8 +104,10 @@ if ($vs -and (Has-V142 $vs)) {
     if ($p.ExitCode -notin 0, 3010) { throw "Visual Studio Installer modify failed ($($p.ExitCode))" }
     Note "Visual Studio 2022 C++" ("added v142" + $(if ($p.ExitCode -eq 3010) { ", restart Windows" } else { "" }))
 } else {
-    $adds = ($vsComponents | ForEach-Object { "--add $_" }) -join " "
-    Winget-Install "Microsoft.VisualStudio.2022.BuildTools" @("--override", "--quiet --wait --norestart --nocache $adds")
+    $adds = $vsComponents | ForEach-Object { @("--add", $_) }
+    $vsSetup = Download "https://aka.ms/vs/17/release/vs_BuildTools.exe" "vs_BuildTools.exe"
+    Write-Host "installing Visual Studio 2022 Build Tools (several GB, 10-30 minutes) ..." -ForegroundColor Cyan
+    Run-Installer $vsSetup (@("--quiet", "--wait", "--norestart", "--nocache") + $adds)
     $vs = Find-VS
     if ($vs -and (Has-V142 $vs)) { Note "Visual Studio 2022 C++" "installed ($vs)" }
     else { Note "Visual Studio 2022 C++" "FAILED - open Visual Studio Installer and add 'MSVC v142 - VS 2019 C++ x64/x86 build tools'" }
@@ -99,12 +115,15 @@ if ($vs -and (Has-V142 $vs)) {
 
 # --- command line tools ------------------------------------------------------
 $tools = @(
-    @{ Name = "CMake";   Exe = "cmake";  Id = "Kitware.CMake" },
-    @{ Name = "Python 3"; Exe = "python"; Id = "Python.Python.3.12" },
-    @{ Name = "Node.js"; Exe = "node";   Id = "OpenJS.NodeJS.LTS" },
-    @{ Name = "Git";     Exe = "git";    Id = "Git.Git" }
+    @{ Name = "CMake"; Exe = "cmake"; Url = "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-windows-x86_64.msi";
+       File = "cmake.msi"; Args = @("/qn", "/norestart", "ADD_CMAKE_TO_PATH=System") },
+    @{ Name = "Python 3"; Exe = "python"; Url = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe";
+       File = "python-setup.exe"; Args = @("/quiet", "InstallAllUsers=1", "PrependPath=1", "Include_launcher=1", "Include_test=0") },
+    @{ Name = "Node.js"; Exe = "node"; Url = "https://nodejs.org/dist/v22.12.0/node-v22.12.0-x64.msi";
+       File = "node.msi"; Args = @("/qn", "/norestart") },
+    @{ Name = "Git"; Exe = "git"; Url = "https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe";
+       File = "git-setup.exe"; Args = @("/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES") }
 )
-if ($Installer) { $tools += @{ Name = ".NET SDK"; Exe = "dotnet"; Id = "Microsoft.DotNet.SDK.8" } }
 
 foreach ($t in $tools) {
     # "python" can be the Microsoft Store stub that only opens the Store.
@@ -112,14 +131,32 @@ foreach ($t in $tools) {
     if ($real) { Note $t.Name ("ok (" + (Get-Command $t.Exe).Source + ")"); continue }
     if ($CheckOnly) { Note $t.Name "missing"; continue }
     try {
-        Winget-Install $t.Id
-        Note $t.Name "installed"
+        Run-Installer (Download $t.Url $t.File) $t.Args
+        Note $t.Name $(if (Have $t.Exe) { "installed" } else { "installed - open a new window to use it" })
     } catch {
         Note $t.Name ("FAILED - " + $_.Exception.Message)
     }
 }
 
 if ($Installer) {
+    if (Have "dotnet") { Note ".NET SDK" "ok" }
+    elseif ($CheckOnly) { Note ".NET SDK" "missing" }
+    else {
+        try {
+            $script = Download "https://dot.net/v1/dotnet-install.ps1" "dotnet-install.ps1"
+            & powershell -ExecutionPolicy Bypass -File $script -Channel 8.0 -InstallDir "C:\Program Files\dotnet"
+            $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
+            if ($machinePath -notlike "*C:\Program Files\dotnet*") {
+                [Environment]::SetEnvironmentVariable("Path", "$machinePath;C:\Program Files\dotnet", "Machine")
+            }
+            Refresh-Path
+            Note ".NET SDK" $(if (Have "dotnet") { "installed" } else { "FAILED" })
+        } catch { Note ".NET SDK" ("FAILED - " + $_.Exception.Message) }
+    }
+}
+
+if ($Installer) {
+    $env:Path += ";$env:USERPROFILE\.dotnet\tools"
     if (Have "wix") { Note "WiX" "ok" }
     elseif ($CheckOnly) { Note "WiX" "missing" }
     elseif (Have "dotnet") {
