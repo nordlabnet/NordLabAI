@@ -132,4 +132,29 @@ function read(ws, opts) {
   return out.slice(-limit);
 }
 
-module.exports = { dataDir, workspaces, pickWorkspace, entry, append, read, paramsHash, nowStamp };
+// Minutes since this exact command and parameters last succeeded, within the window; else null.
+function lastSuccessMinutes(ws, command, params, windowMin) {
+  const hash = paramsHash(command, params);
+  const entries = read(ws, { command, status: 'ok', limit: 200 });
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (e.paramsHash !== hash) continue;
+    const t = new Date(e.ts).getTime();          // local time stamp, as the palette writes it
+    if (!isFinite(t)) continue;
+    const minutes = (Date.now() - t) / 60000;
+    if (minutes <= windowMin) return Math.max(0, Math.round(minutes));
+  }
+  return null;
+}
+
+// The user's conventions for this workspace (<workspace>\.nordlab\instructions.md).
+function instructions(ws) {
+  if (!ws || !ws.path) return '';
+  try {
+    return fs.readFileSync(path.join(ws.path, '.nordlab', 'instructions.md'), 'utf8').trim().slice(0, 4000);
+  } catch (e) {
+    return '';
+  }
+}
+
+module.exports = { lastSuccessMinutes, instructions,  dataDir, workspaces, pickWorkspace, entry, append, read, paramsHash, nowStamp };

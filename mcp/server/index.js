@@ -12,17 +12,34 @@ const journal = require('./journal');
 
 const SERVER_INFO = { name: 'nordlab', title: 'NordLab for Archicad', version: '0.1.0' };
 const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-const MAX_RESULT_CHARS = 200000;
+const MAX_RESULT_CHARS = 120000;
+const REPEAT_WINDOW_MIN = 30;
 
+// The same rules the palette's system prompt gives its model (RFIX/app.html,
+// systemPrompt), learned on live projects.
 const INSTRUCTIONS = [
   'NordLab connects you to the Archicad project that is open on this computer.',
-  'Start with archicad_status. To do something: find_recipes (verified chains) or find_commands,',
-  'then get_command for the exact input schema, then run_command. Never invent command names or',
-  'fields: use only what get_command returns. Lengths are in metres (1.5 = 1500 mm).',
-  'Use dry_run first for anything that changes the model, and tell the user what will change.',
-  'Commands with risk "delete" need confirm:true, and only after the user agreed in this chat.',
-  'Answer the user in their language.',
+  'Start with archicad_status; follow the workspace instructions it returns (the user\'s conventions).',
+  'To do something: find_recipes first (verified chains) and follow a matching recipe instead of',
+  'inventing a chain; otherwise find_commands, then get_command for the exact input AND output schema,',
+  'then run_command. Never invent command names, field names or GUIDs: read the model first',
+  '(GetSelectedElements, GetElementsByCriteria, GetDetailsOfElements) and copy names from the schemas.',
+  'Units are internal: lengths in metres with a dot ("1.5" is 1500 mm), areas m2, angles radians.',
+  'propertyCriteria[].value of GetElementsByCriteria is always a STRING.',
+  'Match the ask: a table or list is GetElementsByCriteria (+ GetPropertyValuesOfElements), no change to',
+  'the plan; to select on the plan use DeselectAll then ChangeSelectionOfElements. Never add',
+  'RedrawCurrentDatabase, HighlightElements, FitInWindow or ZoomToElements unless the user asked.',
+  'Before anything that changes the model run it with dry_run:true (the command\'s own preview when it',
+  'has one) and tell the user what will change. confirm:true is required, and only after the user agreed',
+  'in this chat, for deleting commands, Teamwork/file/library operations and for repeating a change that',
+  'already succeeded in the last 30 minutes (read_journal shows what ran). Commands with risk',
+  '"interactive" wait for the user to click in Archicad: tell them before you run one.',
+  'Answer the user in their language; keep command and field names unchanged.',
 ].join(' ');
+
+// Changes that are hard to undo or reach outside the open project: they need
+// the user's explicit yes even though their names do not start with Delete.
+const HIGH_IMPACT = /^(Teamwork|Upload|Open|New|Close|Save|Merge|Unmerge|Reset|Reindex|Consolidate|DeleteAndReplace|IFCFileOperation|ExportIssuesToBCF|ReleaseProjectData|ReleaseLockableObjectSet|ReleaseElements|BreakHotlink|Purge)/;
 
 // ---------------------------------------------------------------- tool table
 
@@ -90,7 +107,7 @@ const TOOLS = [
   {
     name: 'run_command',
     title: 'Run an Archicad command',
-    description: 'Run one catalogue command in the open Archicad project. Parameters are checked against the input schema first. dry_run:true only checks and shows what would be sent. Commands with risk "delete" need confirm:true after the user agreed. Blocked commands are refused. Every run is written to the workspace journal.',
+    description: 'Run one catalogue command in the open Archicad project. Parameters are checked against the input schema first. dry_run:true previews: commands with their own dryRun report what would change without changing anything, others get the schema check only. confirm:true (only after the user agreed) is needed for deleting commands, Teamwork/file/library operations and for repeating a change that succeeded in the last 30 minutes. Blocked commands are refused. Every real run is written to the workspace journal.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -127,6 +144,10 @@ class ToolError extends Error {}
 
 function isConnectionError(e) {
   return !!e && ['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ETIMEDOUT'].includes(e.code);
+}
+
+function hasDryRun(schema) {
+  return !!(schema && schema.properties && schema.properties.dryRun);
 }
 
 function noArchicad(port) {
@@ -166,14 +187,23 @@ function makeServer(options) {
     async archicad_status() {
       const instances = await archicad.discover();
       const ws = workspace();
+      // The catalogue must describe the engine that actually runs: a different
+      // engine version may lack commands or fields the schemas promise.
+      const tag = catalog.meta.tapirTag;
+      for (const i of instances) {
+        if (tag && i.engineVersion && i.engineVersion !== tag) {
+          i.warning = `the command engine reports ${i.engineVersion}, the catalogue describes ${tag}: schemas may not match`;
+        }
+      }
       return {
         selectedPort: archicad.port,
         instances,
         hint: instances.length === 0
           ? 'Archicad is not running, or its JSON interface is off.'
           : (instances.some((i) => i.nordlabCommands) ? undefined : 'Archicad runs, but the NordLabAI add-on (NordLabCommand) is not loaded in it.'),
-        catalog: catalog.loaded ? { dir: catalog.dir, commands: catalog.index.length, version: catalog.meta.catalogVersion } : null,
+        catalog: catalog.loaded ? { dir: catalog.dir, commands: catalog.index.length, engineTag: tag } : null,
         workspace: ws ? { id: ws.id, name: ws.name, path: ws.path } : null,
+        workspaceInstructions: journal.instructions(ws) || undefined,
         workspaces: journal.workspaces(env).map((w) => ({ id: w.id, name: w.name })),
       };
     },
@@ -208,6 +238,9 @@ function makeServer(options) {
         throw new ToolError(`Unknown command "${args.name}". Similar: ${near.join(', ') || 'none'}.`);
       }
       delete c.docsUrl;
+      if (hasDryRun(c.inputSchema)) c.preview = 'run_command with dry_run:true shows what would change';
+      if (c.risk === 'interactive') c.note = 'waits for the user in Archicad (a click, a dialog): tell the user before running it';
+      if (HIGH_IMPACT.test(c.name)) c.note = 'hard to undo or reaches outside the project: needs confirm:true after the user agreed';
       return c;
     },
 
@@ -232,33 +265,53 @@ function makeServer(options) {
           '\nCall get_command and fix the parameters.');
       }
 
-      if (args.dry_run) {
-        return { dryRun: true, valid: true, command: name, risk: c.risk, parameters: params };
-      }
-      if (c.risk === 'delete' && args.confirm !== true) {
-        throw new ToolError(`"${name}" deletes data. Ask the user first; run again with confirm:true only after they agree.`);
+      // dry_run: the command's own preview when its schema has dryRun (nothing
+      // changes, no undo step), otherwise the schema check alone.
+      const ownDryRun = hasDryRun(c.inputSchema);
+      if (args.dry_run && !ownDryRun) {
+        return { dryRun: true, valid: true, preview: 'schema check only: this command has no preview of its own',
+          command: name, risk: c.risk, parameters: params };
       }
 
-      await ensurePort();
       const ws = workspace();
+      if (!args.dry_run && args.confirm !== true) {
+        if (c.risk === 'delete') {
+          throw new ToolError(`"${name}" deletes data. Ask the user first; run again with confirm:true only after they agree.`);
+        }
+        if (HIGH_IMPACT.test(name)) {
+          throw new ToolError(`"${name}" is hard to undo or reaches outside the open project. Explain it to the user; run again with confirm:true only after they agree.`);
+        }
+        if (c.risk === 'write') {
+          const minutes = journal.lastSuccessMinutes(ws, name, params, REPEAT_WINDOW_MIN);
+          if (minutes !== null) {
+            throw new ToolError(`"${name}" with these exact parameters already succeeded ${minutes} min ago. Running it again would repeat the change. Ask the user; use confirm:true only if they want it twice.`);
+          }
+        }
+      }
+
+      const sent = args.dry_run ? Object.assign({}, params, { dryRun: true }) : params;
+      await ensurePort();
       let result;
       try {
         try {
-          result = await archicad.command(name, params);
+          result = await archicad.command(name, sent);
         } catch (e) {
           if (!isConnectionError(e)) throw e;
           // Archicad was closed or restarted on another port: look again once.
           if (env.NORDLAB_PORT) throw noArchicad(archicad.port);
           archicad.port = null;
           await ensurePort();
-          result = await archicad.command(name, params);
+          result = await archicad.command(name, sent);
         }
       } catch (e) {
         if (e instanceof ToolError) throw e;
         if (isConnectionError(e)) throw noArchicad(archicad.port);
+        if (args.dry_run) throw new ToolError(`Archicad (preview): ${e.message}`);
         journal.append(ws, journal.entry(name, c.risk, params, { ok: false, error: e.message }));
         throw new ToolError(`Archicad: ${e.message}`);
       }
+      // A preview changes nothing, so it does not go to the journal.
+      if (args.dry_run) return { dryRun: true, valid: true, preview: result };
       journal.append(ws, journal.entry(name, c.risk, params, { ok: true, result }));
       return result === undefined ? { ok: true } : result;
     },

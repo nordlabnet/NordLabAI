@@ -20,6 +20,39 @@ import urllib.request
 
 REPO = "ENZYME-APD/tapir-archicad-automation"
 RAW = "https://raw.githubusercontent.com/%s/%s/docs/commands.json"
+# From Tapir 2.1.0 docs/commands.json is an index (format version 2): the schemas
+# live in one file per command group, docs/commands/<slug>.json.
+RAW_GROUP = "https://raw.githubusercontent.com/%s/%s/docs/commands/%s.json"
+
+
+def fetch_json(url):
+    print("fetching", url)
+    req = urllib.request.Request(url, headers={"User-Agent": "nordlab"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def load_commands(tag):
+    """Every command with the schema definitions its $refs point into.
+
+    Returns (top-level document, [(command, definitions)]).
+    """
+    doc = fetch_json(RAW % (REPO, tag))
+    if "schemaDefinitions" in doc or not doc.get("groups"):
+        defs = doc.get("schemaDefinitions") or {}
+        return doc, [(cmd, defs) for cmd in doc.get("commands") or []]
+
+    pairs = []
+    for group in doc["groups"]:
+        part = fetch_json(RAW_GROUP % (REPO, tag, group["slug"]))
+        defs = part.get("schemaDefinitions") or {}
+        pairs.extend((cmd, defs) for cmd in part.get("commands") or [])
+    listed = {c.get("name") for c in doc.get("commands") or []}
+    got = {c.get("name") for c, _ in pairs}
+    if listed and listed != got:
+        raise SystemExit("group files do not match the index: missing %s, extra %s"
+                         % (sorted(listed - got)[:5], sorted(got - listed)[:5]))
+    return doc, pairs
 
 
 def resolve_refs(schema, defs, seen=None):
@@ -64,21 +97,14 @@ def main():
     cmds_dir = os.path.join(out_dir, "commands")
     os.makedirs(cmds_dir, exist_ok=True)
 
-    url = RAW % (REPO, args.tag)
-    print("fetching", url)
-    req = urllib.request.Request(url, headers={"User-Agent": "nordlab"})
-    with urllib.request.urlopen(req, timeout=180) as resp:
-        doc = json.loads(resp.read().decode("utf-8"))
-
-    commands = doc.get("commands") or []
-    defs = doc.get("schemaDefinitions") or {}
-    print("commands:", len(commands), "definitions:", len(defs))
+    doc, pairs = load_commands(args.tag)
+    print("commands:", len(pairs), "format:", doc.get("version"))
 
     index = []
     written = 0
     skipped = []
 
-    for cmd in commands:
+    for cmd, defs in pairs:
         name = cmd.get("name") or ""
         if not re.fullmatch(r"[A-Za-z0-9_]+", name):
             skipped.append(name)
@@ -117,6 +143,7 @@ def main():
 
     meta = {
         "tapirTag": args.tag,
+        "formatVersion": doc.get("version"),
         "catalogVersion": doc.get("version"),
         "archicadVersions": doc.get("archicadVersions"),
         "howToCall": doc.get("howToCall"),

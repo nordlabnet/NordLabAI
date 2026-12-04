@@ -3549,7 +3549,12 @@ async function send() {
             const INTERACTIVE_CMD = /^(Get[A-Za-z]*FromUser|Pick|Show|Quit|PrintView|PublishPublisherSet)/i;
             const readOnlyMode = mode === 'Ask' || mode === 'Plan' || mode === 'Create';
             await ensureLabels();
-            if (readOnlyMode && WRITE_CMD.test(String(args.command || ''))) {
+            // The name list alone let ~100 changing commands through (AlignElements,
+            // ScaleElements, PlaceOpenings, TeamworkSend, IFCFileOperation...): a
+            // read-only mode now allows only what the catalogue classes as a read
+            // or as interactive input, and still refuses every WRITE_CMD name.
+            const cmdRisk = commandRisk(args.command);
+            if (readOnlyMode && (WRITE_CMD.test(String(args.command || '')) || cmdRisk === 'write' || cmdRisk === 'delete')) {
               journalSkip = true;
               out = JSON.stringify({ nordlabError: 'blocked in ' + mode + ' mode (read-only): ' + commandLabel(args.command) });
               toolLine(out, true);

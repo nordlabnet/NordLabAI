@@ -59,11 +59,21 @@ const commands = {
     },
   },
   QuitArchicad: { g: 'Application Commands', d: 'Quits Archicad.', input: null },
+  ModifyWalls: {
+    g: 'Element Commands', d: 'Modifies walls.',
+    input: {
+      type: 'object',
+      properties: { walls: { type: 'array', items: { type: 'object' } }, dryRun: { type: 'boolean' } },
+      required: ['walls'],
+      additionalProperties: false,
+    },
+  },
+  TeamworkSend: { g: 'Teamwork Commands', d: 'Sends changes to the BIMcloud server.', input: null },
 };
 
 fs.writeFileSync(path.join(catalogDir, 'index.json'), JSON.stringify(
   Object.entries(commands).map(([n, c]) => ({ n, g: c.g, d: c.d, i: c.input ? 1 : 0 }))));
-fs.writeFileSync(path.join(catalogDir, 'meta.json'), JSON.stringify({ catalogVersion: 'test' }));
+fs.writeFileSync(path.join(catalogDir, 'meta.json'), JSON.stringify({ catalogVersion: 'test', tapirTag: '2.0.0' }));
 fs.writeFileSync(path.join(catalogDir, 'labels.json'), JSON.stringify({
   labels: { GetElementsByCriteria: { group: 'Element Commands', risk: 'read', ru: 'Найти элементы по условиям', en: 'Find elements by criteria' } },
 }));
@@ -80,7 +90,8 @@ fs.writeFileSync(path.join(catalogDir, 'recipes.json'), JSON.stringify({
 const appData = path.join(tmp, 'appdata');
 const wsPath = path.join(tmp, 'ws1');
 fs.mkdirSync(path.join(appData, 'NordLabAI'), { recursive: true });
-fs.mkdirSync(wsPath);
+fs.mkdirSync(path.join(wsPath, '.nordlab'), { recursive: true });
+fs.writeFileSync(path.join(wsPath, '.nordlab', 'instructions.md'), 'Стены — только в слое A-WALL.');
 fs.writeFileSync(path.join(appData, 'NordLabAI', 'workspaces.jsonl'),
   JSON.stringify({ id: 'ws-old', name: 'Old', path: path.join(tmp, 'gone') }) + '\n' +
   JSON.stringify({ id: 'ws-1', name: 'Проект', path: wsPath }) + '\n');
@@ -108,6 +119,11 @@ function fakeArchicad() {
             out = { succeeded: true, result: { addOnCommandResponse: { version: '2.0.0' } } };
           } else if (id.commandName === 'GetProjectInfo') {
             out = { succeeded: true, result: { addOnCommandResponse: { projectName: 'House', isUntitled: false, isTeamwork: false } } };
+          } else if (id.commandName === 'ModifyWalls') {
+            const p = msg.parameters.addOnCommandParameters;
+            out = { succeeded: true, result: { addOnCommandResponse: p.dryRun ? { dryRun: true, wouldChange: p.walls.length } : { executionResults: [{ success: true }] } } };
+          } else if (id.commandName === 'TeamworkSend') {
+            out = { succeeded: true, result: { addOnCommandResponse: {} } };
           } else if (id.commandName === 'GetElementsByCriteria') {
             out = { succeeded: true, result: { addOnCommandResponse: { count: 1, elements: [{ elementId: { guid: GUID } }] } } };
           } else {
@@ -169,6 +185,8 @@ function json(r) { return JSON.parse(text(r)); }
     assert.strictEqual(r.instances[0].project.name, 'House');
     assert.strictEqual(r.instances[0].archicad.version, 27);
     assert.strictEqual(r.workspace.id, 'ws-1');
+    assert.ok(/A-WALL/.test(r.workspaceInstructions));
+    assert.strictEqual(r.instances[0].warning, undefined);
   });
 
   await test('find_commands searches names and Russian labels', async () => {
@@ -237,6 +255,33 @@ function json(r) { return JSON.parse(text(r)); }
     assert.ok(r.isError && /nope/.test(text(r)));
     const j = json(await s.callTool('read_journal', { status: 'error' }));
     assert.strictEqual(j.entries[j.entries.length - 1].command, 'DeleteElements');
+  });
+
+  await test('dry_run uses the command\'s own preview and leaves no journal entry', async () => {
+    const jf = path.join(wsPath, '.nordlab', 'journal.jsonl');
+    const before = fs.existsSync(jf) ? fs.readFileSync(jf, 'utf8') : '';
+    const r = json(await s.callTool('run_command', { name: 'ModifyWalls', parameters: { walls: [{}, {}] }, dry_run: true }));
+    assert.strictEqual(r.preview.wouldChange, 2);
+    assert.strictEqual(calls[calls.length - 1].parameters.addOnCommandParameters.dryRun, true);
+    assert.strictEqual(fs.existsSync(jf) ? fs.readFileSync(jf, 'utf8') : '', before);
+  });
+
+  await test('a repeated change needs confirm, then runs', async () => {
+    const p = { walls: [{ x: 1 }] };
+    assert.ok(!(await s.callTool('run_command', { name: 'ModifyWalls', parameters: p })).isError);
+    const again = await s.callTool('run_command', { name: 'ModifyWalls', parameters: p });
+    assert.ok(again.isError && /already succeeded/.test(text(again)));
+    assert.ok(!(await s.callTool('run_command', { name: 'ModifyWalls', parameters: p, confirm: true })).isError);
+    // other parameters are a different change
+    assert.ok(!(await s.callTool('run_command', { name: 'ModifyWalls', parameters: { walls: [{ x: 2 }] } })).isError);
+  });
+
+  await test('Teamwork and other hard-to-undo commands need confirm', async () => {
+    const r = await s.callTool('run_command', { name: 'TeamworkSend' });
+    assert.ok(r.isError && /hard to undo/.test(text(r)));
+    assert.ok(!(await s.callTool('run_command', { name: 'TeamworkSend', confirm: true })).isError);
+    const g = json(await s.callTool('get_command', { name: 'TeamworkSend' }));
+    assert.ok(/confirm/.test(g.note));
   });
 
   await test('paramsHash matches the palette implementation', () => {
