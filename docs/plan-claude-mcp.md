@@ -68,6 +68,9 @@ Archicad + NordLabAI.apx  ── команды NordLabCommand.*
 - **Журнал** пишется в `<область>\.nordlab\journal.jsonl` в формате палитры (`paramsHash` считается тем
   же алгоритмом) с пометкой `"source":"claude"`. Область — последняя из
   `%APPDATA%\NordLabAI\workspaces.jsonl` или заданная `NORDLAB_WORKSPACE`.
+- **Какой Archicad — наш.** Плагин знает свой порт через `ACAPI_Command_GetHttpConnectionPort`
+  (пример `AddOnCommandTest` в DevKit 27.6003). На этапе 2 он будет записывать порт и проект в
+  `%APPDATA%\NordLabAI\instances\<pid>.json`, и сервер возьмёт порт оттуда вместо перебора 19723–19744.
 - **Не трогаем API-режим**: оба режима живут рядом, переключение — одна настройка.
 
 ## Что не входит
