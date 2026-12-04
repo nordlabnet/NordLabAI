@@ -5,12 +5,12 @@ NordLabAI распространяется по лицензии MIT (см. `LIC
 
 ## Tapir Additional JSON Commands Add-On (embedded command engine)
 
-- Источник: https://github.com/ENZYME-APD/tapir-archicad-automation (тег `2.0.0`, коммит `26d4b7a`).
+- Источник: https://github.com/ENZYME-APD/tapir-archicad-automation (тег `2.1.0`, коммит `aa488ea`). Что Tapir не покрывает лицензией MIT (иконки Graphisoft) — `vendor/tapir/THIRD_PARTY_NOTICES.md`; эти иконки в NordLabAI не входят.
 - Лицензия: MIT, Copyright (c) 2024 Enzyme APD.
 - Как используется: командный движок Tapir (классы команд и их регистрация) вкомпилирован в
   NordLabAI — `vendor/tapir`; команды регистрируются в JSON API Archicad. Отдельный `.apx`
   Tapir больше не требуется.
-- Каталог `catalog/` собран из `docs/commands.json` этого репозитория; это производная работа,
+- Каталог `catalog/` собран из `docs/commands.json` и `docs/commands/*.json` этого репозитория; это производная работа,
   поэтому уведомление сохраняется вместе с каталогом (см. `catalog/meta.json`).
 
 Текст лицензии:

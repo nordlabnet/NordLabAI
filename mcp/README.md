@@ -1,8 +1,8 @@
 # NordLab MCP — Archicad из Claude по подписке
 
 Локальный MCP-сервер: Claude Desktop или Claude Code (по подписке пользователя) работает с открытым
-проектом Archicad через команды, которые регистрирует плагин NordLabAI (`NordLabCommand.*`, ветка
-`arch/v2`). Запросов к API моделей плагин в этом режиме не делает. План — `docs/plan-claude-mcp.md`.
+проектом Archicad через команды, которые регистрирует плагин NordLabAI (`NordLabCommand.*`, движок Tapir 2.1.0,
+ветка `arch/v2`). Запросов к API моделей плагин в этом режиме не делает. План — `docs/plan-claude-mcp.md`.
 
 ```
 Claude ── stdio/MCP ── mcp/server/index.js ── HTTP 127.0.0.1:19723…19744 ── Archicad + NordLabAI.apx
@@ -25,11 +25,13 @@ Claude ── stdio/MCP ── mcp/server/index.js ── HTTP 127.0.0.1:19723�
 - параметры проверяются по `inputSchema` до отправки в Archicad (проверено на 723 примерах каталога
   2.0.0 и рецептах и на 763 примерах 2.1.0 — ни одного ложного отказа). Это важно: встроенный движок не
   отдаёт Archicad общие определения схем, и сам Archicad части запроса по `$ref` не проверяет;
-- `dry_run: true` — для 26 команд с собственным `dryRun` это настоящий предпросмотр в Archicad (ничего не
+- `dry_run: true` — для 31 команды с собственным `dryRun` это настоящий предпросмотр в Archicad (ничего не
   меняется, шага отмены нет), для остальных — только проверка схемы;
 - `confirm: true` после согласия пользователя нужен для удаления, для команд Teamwork / файлов /
   библиотек (`TeamworkSend`, `Open…`, `Save…`, `Merge…`, `Reset…`, `IFCFileOperation` и т. п.) и для
   повтора изменения, которое уже прошло с теми же параметрами за последние 30 минут;
+- слишком длинный ответ команды (больше 120 000 символов) приходит как правильный JSON: первые элементы
+  длинных списков, их настоящая длина и просьба сузить запрос (`server/compact.js`, тот же код, что в палитре);
 - `archicad_status` отдаёт инструкции рабочей области (`.nordlab\instructions.md`) и предупреждает, если
   версия движка не совпадает с версией каталога.
 
@@ -38,7 +40,7 @@ Claude ── stdio/MCP ── mcp/server/index.js ── HTTP 127.0.0.1:19723�
 **Claude Desktop:** собрать пакет и открыть его двойным щелчком (или «Настройки → Расширения»):
 
 ```powershell
-python tools\fetch_catalog.py --tag 2.0.0   # если catalog\ ещё нет
+python tools\fetch_catalog.py --tag 2.1.0   # если catalog\ ещё нет
 python tools\pack_mcpb.py                    # -> dist\NordLabAI.mcpb
 ```
 
@@ -62,6 +64,7 @@ claude mcp add nordlab -- node C:\path\to\NordLabAI\mcp\server\index.js
 ## Проверки
 
 ```powershell
-node mcp\test\test.js      # 18 проверок, без Archicad (поддельный JSON API)
+node mcp\test\test.js            # 18 проверок, без Archicad (поддельный JSON API)
+node tools\check_tool_result.js  # длинные ответы: палитра и сервер режут одинаково
 python tools\test_all.py   # включает этот набор
 ```

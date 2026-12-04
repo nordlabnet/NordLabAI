@@ -1,0 +1,9 @@
+{
+  "note": "Tapir commands the embedded engine does not register. They open Tapir's own palette or dialog, whose resources (Tapir RFIX/RINT) are not part of NordLabAI.apx, so calling them would fail or crash Archicad. tools/gen_tapir_engine.py leaves them out of src/NordLabTapirEngine.cpp and tools/fetch_catalog.py leaves them out of catalog/, so the catalogue lists exactly what the engine serves.",
+  "commands": [
+    { "name": "ShowScriptUI", "reason": "opens Tapir's Script UI palette (GDLG 32041), not in NordLabAI resources" },
+    { "name": "GetScriptUIResult", "reason": "reads Tapir's Script UI palette, which ShowScriptUI cannot open here" },
+    { "name": "PickAttribute", "reason": "opens Tapir's attribute picker dialog (GDLG 32042), not in NordLabAI resources" },
+    { "name": "PickAttributeFolder", "reason": "opens Tapir's attribute picker dialog (GDLG 32042), not in NordLabAI resources" }
+  ]
+}

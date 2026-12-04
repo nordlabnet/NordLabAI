@@ -28,7 +28,7 @@ def main():
     args = ap.parse_args()
 
     if not os.path.exists(os.path.join(CATALOG, "index.json")):
-        sys.exit("catalog/ is missing - run: python tools/fetch_catalog.py --tag 2.0.0")
+        sys.exit("catalog/ is missing - run: python tools/fetch_catalog.py --tag 2.1.0")
 
     with open(os.path.join(MCP, "manifest.json"), encoding="utf-8") as fh:
         manifest = json.load(fh)

@@ -9,6 +9,7 @@ const { Catalog, findCatalogDir } = require('./catalog');
 const { Archicad } = require('./archicad');
 const { validate } = require('./validate');
 const journal = require('./journal');
+const { compactToolResult } = require('./compact');
 
 const SERVER_INFO = { name: 'nordlab', title: 'NordLab for Archicad', version: '0.1.0' };
 const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -324,11 +325,10 @@ function makeServer(options) {
   };
 
   function toText(value) {
-    let text = typeof value === 'string' ? value : JSON.stringify(value, null, 1);
-    if (text.length > MAX_RESULT_CHARS) {
-      text = text.slice(0, MAX_RESULT_CHARS) + `\n... cut: the answer has ${text.length} characters. Narrow the request (filters, fewer elements).`;
-    }
-    return text;
+    const text = typeof value === 'string' ? value : JSON.stringify(value, null, 1);
+    if (text.length <= MAX_RESULT_CHARS) return text;
+    // Too long: valid JSON with the first items of each long list, as the palette does.
+    return compactToolResult(typeof value === 'string' ? value : JSON.stringify(value), MAX_RESULT_CHARS);
   }
 
   async function callTool(name, args) {

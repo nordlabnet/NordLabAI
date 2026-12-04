@@ -13,7 +13,7 @@ Dokumente und Aktionsjournal.
 
 - **Projekt-Chat** in vier Modi: Fragen (nur Lesen), Plan (Schrittplan), Erstellen
   (Szenario-Entwicklung), Agent (Ausführung von Befehlen). Bis zu 50 Schritte pro Zug.
-- **Katalog mit 789 Archicad-Befehlen** mit Ein- und Ausgabeschemata, Beispielen und Bezeichnungen
+- **Katalog mit 832 Archicad-Befehlen** mit Ein- und Ausgabeschemata, Beispielen und Bezeichnungen
   in RU/EN/ES/DE.
 - **Szenarien** — wiederholbare Operationen mit Parametern und eigener Palette; Probelauf, Tabelle,
   Auswahl, Austausch von `.nlscenario`-Paketen.
@@ -57,7 +57,7 @@ Development Kit der passenden Archicad-Version.
 
 ```powershell
 # Befehlskatalog (nicht in git gespeichert, wird aus der Tapir-Dokumentation generiert)
-python tools\fetch_catalog.py --tag 2.0.0
+python tools\fetch_catalog.py --tag 2.1.0
 
 # eine Version (Archicad 27) nach plugins\NordLabAI.apx + Katalog + Lizenzen
 powershell -ExecutionPolicy Bypass -File tools\build.ps1

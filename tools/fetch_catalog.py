@@ -1,6 +1,6 @@
 """Build the Tapir command catalog shipped inside the plugin folder.
 
-    python tools/fetch_catalog.py --tag 2.0.0
+    python tools/fetch_catalog.py --tag 2.1.0
 
 Produces under catalog/:
     meta.json              version info of the catalog
@@ -10,6 +10,10 @@ Produces under catalog/:
 The published document ships an outputSchema per command as well: it is what a
 scenario step stores under "as", so the model can see the field names of a
 response instead of guessing them ({{found.elements}}).
+
+The commands in tools/engine_exclude.json are left out: the embedded engine
+does not register them, and the catalogue must list exactly what it serves.
+The tag must be the one vendor/tapir was taken from (tools/check_engine_catalog.py).
 """
 
 import argparse
@@ -88,7 +92,7 @@ def resolve_refs(schema, defs, seen=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="2.0.0", help="Tapir release tag, e.g. 2.0.0")
+    ap.add_argument("--tag", default="2.1.0", help="Tapir release tag of vendor/tapir, e.g. 2.1.0")
     ap.add_argument("--out", default=None, help="output folder (default: <repo>/catalog)")
     args = ap.parse_args()
 
@@ -99,6 +103,10 @@ def main():
 
     doc, pairs = load_commands(args.tag)
     print("commands:", len(pairs), "format:", doc.get("version"))
+
+    with open(os.path.join(root, "tools", "engine_exclude.json"), encoding="utf-8") as fh:
+        excluded = sorted(c["name"] for c in json.load(fh)["commands"])
+    pairs = [(c, d) for c, d in pairs if c.get("name") not in excluded]
 
     index = []
     written = 0
@@ -138,6 +146,12 @@ def main():
             "i": 1 if resolved else 0,
         })
 
+    # Files of commands this catalogue no longer has (an older tag, an excluded command).
+    keep = {e["n"] + ".json" for e in index}
+    for f in os.listdir(cmds_dir):
+        if f.endswith(".json") and f not in keep:
+            os.remove(os.path.join(cmds_dir, f))
+
     with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as fh:
         json.dump(index, fh, ensure_ascii=False, separators=(",", ":"))
 
@@ -146,8 +160,10 @@ def main():
         "formatVersion": doc.get("version"),
         "catalogVersion": doc.get("version"),
         "archicadVersions": doc.get("archicadVersions"),
-        "howToCall": doc.get("howToCall"),
+        # Tapir documents its own namespace; the embedded engine registers NordLabCommand.
+        "howToCall": dict(doc.get("howToCall") or {}, commandNamespace="NordLabCommand"),
         "commandCount": written,
+        "excluded": excluded,
         # The catalog is a derived copy of Tapir's docs/commands.json, which is
         # MIT licensed; keep the notice with the data we redistribute.
         "source": "https://github.com/%s (docs/commands.json, tag %s)" % (REPO, args.tag),

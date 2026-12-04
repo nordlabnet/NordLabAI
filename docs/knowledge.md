@@ -124,7 +124,7 @@ ACAPI.GetSelectedElements ().then (function (elemInfos) { … });   // как в
 
 **Сначала важное разграничение.** Tapir — чужое дополнение (Enzyme APD, MIT), не часть NordLabAI:
 отдельный `.apx`, отдельный процесс, только JSON по HTTP. NordLabAI — наш плагин с ИИ-палитрами.
-Каталог из 789 команд — **наша копия** документации Tapir (`docs/commands.json`, тег 2.0.0 →
+Каталог из 832 команд — **наша копия** документации Tapir (`docs/commands.json`, тег 2.1.0 →
 `catalog/`), поэтому команды и схемы мы читаем локально, а к Tapir идём только за исполнением.
 В менеджере дополнений Archicad это две разные записи, и обе нужны.
 
@@ -141,7 +141,8 @@ JS: tool_calls из ответа DeepSeek
 
 - Мост: `tapirCall(envelopeJson)`, `tapirPing()` (последний сам собирает `GetAddOnVersion`).
 - Агентский цикл: до 50 итераций, каждый вызов и результат — отдельной строкой в чате.
-- Ответ инструмента обрезается до 20 000 символов (иначе `GetAllElements` уносит контекст).
+- Ответ инструмента длиннее 20 000 символов не режется посреди JSON: модель получает короткую сводку
+  (размер, поля, первые элементы массивов) и просьбу сузить запрос (`compactToolResult` в `RFIX/app.html`).
 - Ask/Plan инструментов **не получают** (`tools` передаётся только в Agent).
 - Проверено вживую: Tapir 2.0.0 отвечает; выделенный размер прочитан;
   `DeleteElements` с `dryRun:true` вернул `wouldDelete: true` — то есть «удалить выделенные размеры»,
@@ -155,23 +156,24 @@ JS: tool_calls из ответа DeepSeek
 plugins\
 ├─ NordLabAI.apx
 └─ catalog\
-   ├─ meta.json                 {tapirTag:"2.0.0", commandCount:789, archicadVersions:[25..30]}
+   ├─ meta.json                 {tapirTag:"2.1.0", commandCount:832, excluded:[4], archicadVersions:[25..30]}
    ├─ index.json                [{n:name, g:group, d:description, i:hasInput}] — 240 КБ, для поиска
    ├─ glossary.json             мультиязычный тезаурус (термин → ru/es/de), для поиска и подписей
    ├─ labels.json               {group, risk, en/ru/es/de} на каждую команду — подписи в UI
    ├─ labels.groups.json        переводы 25 названий групп (вход генератора)
    ├─ labels.review.tsv         таблица для вычитки человеком
-   └─ commands\<Name>.json      789 файлов, ~6 МБ: name, group, description,
+   └─ commands\<Name>.json      832 файла, ~7,5 МБ: name, group, description,
                                 inputSchema и outputSchema (полностью развёрнуты, без $ref),
                                 example, docsUrl
 ```
 
-- Источник: `docs/commands.json` из репозитория Tapir **на теге версии** (для нас `2.0.0`,
-  совпадает с установленным аддоном: 789 команд — один в один).
+- Источник: `docs/commands.json` из репозитория Tapir **на теге версии** (для нас `2.1.0`; с 2.1.0
+  схемы лежат по группам в `docs/commands/<группа>.json`). Тег — тот же, что у `vendor/tapir`:
+  832 команды движка = 832 команды каталога (`tools/check_engine_catalog.py`).
 - `outputSchema` — форма ответа команды. Именно её не хватало модели: сценарий складывает
   в переменную распакованный ответ, и без схемы она гадала `{{found.elements}}` вместо
   чтения `{count, elements}`. Отдаётся тулом `tapir_schema` вместе с `inputSchema`.
-- Генератор каталога: `python tools/fetch_catalog.py --tag 2.0.0`.
+- Генератор каталога: `python tools/fetch_catalog.py --tag 2.1.0`.
   В опубликованном файле ссылки двух видов — `#/$defs/X` и `#/X`; разворачиваются в
   `schemaDefinitions`, иначе модель видит `{"$ref": "#/Elements"}` и бесполезна.
 - Генератор подписей: `python tools/gen_command_labels.py` (кэш `catalog/.labels-cache.json`,

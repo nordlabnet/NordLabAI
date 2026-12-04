@@ -13,6 +13,7 @@
 
 // Registers the embedded Tapir command engine (vendor/tapir) with Archicad's JSON API.
 GSErrCode	NordLabRegisterTapirCommands ();
+void		NordLabReleaseTapirEngine ();
 
 // -----------------------------------------------------------------------------
 // MenuCommandHandler
@@ -126,5 +127,6 @@ GSErrCode	__ACENV_CALL	FreeData (void)
 {
 	NordLabScenarioPalette::DestroyAll ();
 	NordLabPalette::DestroyAll ();
+	NordLabReleaseTapirEngine ();
 	return NoError;
 }

@@ -36,7 +36,7 @@ Archicad + NordLabAI.apx  ── команды NordLabCommand.*
 |---|---|
 | `archicad_status` | ищет запущенные Archicad (порты 19723–19744), версию, проект, есть ли команды NordLab |
 | `select_archicad` | выбирает экземпляр Archicad, если их несколько |
-| `find_commands` | поиск по каталогу 789 команд (имя, описание, подписи RU/EN/ES/DE) |
+| `find_commands` | поиск по каталогу 832 команд (имя, описание, подписи RU/EN/ES/DE) |
 | `get_command` | схема входа и выхода, пример, уровень риска |
 | `find_recipes` | проверенные цепочки команд из `recipes.json` |
 | `run_command` | проверка параметров по схеме, пробный прогон (`dry_run`), запуск, запись в журнал |

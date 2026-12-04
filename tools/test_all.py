@@ -5,12 +5,13 @@
 
 What it covers (no Archicad needed):
   1. build artifact: plugins/NordLabAI.apx and the shipped catalog files
+  1b. engine: src/NordLabTapirEngine.cpp is generated from vendor/tapir, catalogue = engine
   2. JSON integrity of labels, recipes, unsafe_commands, index
-  3. command labels: 789 entries, four languages, validator clean
+  3. command labels: 832 entries, four languages, validator clean
   4. recipes: every command exists in the catalog
   5. scenarios: static validation (params, enums, {{paths}} vs output schemas)
   6. JavaScript syntax of the palette pages
-  7. the node test suites (labels, journal, scenario variables, unsafe list, MCP server)
+  7. the node test suites (labels, journal, long tool results, scenario variables, unsafe list, MCP server)
   8. documentation: the knowledge file names the current features
 
 Live checks that need a running Archicad live in tools/live_checks.py.
@@ -121,6 +122,14 @@ def check_recipes():
     check("recipes: at least five", len(recipes.get("recipes") or []) >= 5)
 
 
+def check_engine():
+    """The generated engine source is current and the catalogue lists exactly its commands."""
+    proc = subprocess.run([sys.executable, os.path.join(TOOLS, "check_engine_catalog.py")],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    lines = (proc.stdout or proc.stderr or "").strip().splitlines()
+    check("engine: catalogue = registered commands", proc.returncode == 0, " ".join(lines[-3:]))
+
+
 def check_scenarios():
     sys.path.insert(0, TOOLS)
     import check_scenarios as scenarios_tool
@@ -169,6 +178,7 @@ def check_node_suites():
         ("tools/check_scenario_vars.js", "scenario variables"),
         ("tools/check_journal.js", "journal"),
         ("tools/check_command_labels.js", "command labels"),
+        ("tools/check_tool_result.js", "long tool results"),
         ("tools/check_unsafe.js", "unsafe list"),
         ("mcp/test/test.js", "MCP server"),
     ):
@@ -196,6 +206,7 @@ def main():
     VERBOSE = parser.parse_args().verbose
 
     check_artifact()
+    check_engine()
     check_labels()
     check_recipes()
     check_scenarios()

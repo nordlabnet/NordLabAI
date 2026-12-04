@@ -17,7 +17,7 @@ NordLabAI — C++ add-on для Archicad 27–30 с HTML-палитрами вн
 
 - **чат** с DeepSeek или любым OpenAI-совместимым провайдером (4 режима: Спросить / План /
   Создать / Агент);
-- **каталог команд** — 789 команд Archicad со схемами входа и выхода, подписями RU/EN/ES/DE;
+- **каталог команд** — 832 команды Archicad со схемами входа и выхода, подписями RU/EN/ES/DE;
 - **сценарии** — повторяемые операции с параметрами и своей палитрой, плюс пакеты `.nlscenario`;
 - **документы** — чтение PDF/Excel/Word/PPT/картинок, таблицы в CSV;
 - **журнал** действий, рецепты, рабочие области и диалоги;
@@ -25,8 +25,10 @@ NordLabAI — C++ add-on для Archicad 27–30 с HTML-палитрами вн
 
 Движок команд: MIT-код Tapir (Enzyme APD) **вкомпилирован** в NordLabAI (`vendor/tapir`), команды
 регистрируются в JSON API Archicad под namespace `NordLabCommand`. Отдельный `.apx` Tapir больше
-не нужен. Каталог 789 команд — **наша локальная копия** документации Tapir (`docs/commands.json`,
-тег 2.0.0 → `catalog/`). Подробнее — раздел 10.
+не нужен. Движок и каталог — Tapir 2.1.0: 832 команды из 836 (четыре открывают собственные окна Tapir и не
+регистрируются, `tools/engine_exclude.json`). Каталог — **наша локальная копия** документации Tapir
+(`docs/commands.json` + `docs/commands/*.json`, тег 2.1.0 → `catalog/`); что каталог описывает
+ровно собранный движок, проверяет `tools/check_engine_catalog.py`. Подробнее — раздел 10.
 
 ---
 
@@ -79,7 +81,7 @@ DevKit 28+ убрал `__ACENV_CALL`/`__ACDLL_CALL`, 29/30 требуют C++20 
 
 ### 3.3 Каталог команд
 
-- 789 команд: `catalog/commands/*.json` со `inputSchema` **и** `outputSchema`, `index.json`,
+- 832 команды: `catalog/commands/*.json` со `inputSchema` **и** `outputSchema`, `index.json`,
   `labels.json` (4 языка + риск), `glossary.json`, `recipes.json`, `unsafe_commands.json`.
 - Поиск понимает запросы на RU/EN/ES/DE через глоссарий.
 - Палитра «Команды»: вкладка реестра с сеткой кнопок, поиск, фильтр групп, форма параметров из
@@ -340,7 +342,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 ## 10. Принятые решения
 
 - **Движок команд Tapir вкомпилирован** (MIT, `vendor/tapir`): отдельный `.apx` не нужен, команды
-  регистрируются под namespace `NordLabCommand`.
+  регистрируются под namespace `NordLabCommand`. Движок и каталог обновляются только вместе, на один
+  тег Tapir (`vendor/tapir/README.md`, раздел Updating).
   Каталог команд — наша копия его документации (MIT), поэтому схемы читаются локально.
 - **Не упоминать Tapir в пользовательских текстах** (сайт, справка, лог чата). Упоминания
   допустимы в JSON, промпте и технических документах.
@@ -366,6 +369,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-all.ps1 -Only 27,28
 | 2026-11-30 | Поиск в интернете: четыре сервиса и правило «нет ключа — отвечает модель»; «Помощь» возвращена в конец меню |
 | 2026-11-30 | Ссылки и пути в чате кликабельны; шаг цикла 50; собран MSI-установщик 1.0.0 |
 | 2026-12-01 | Tapir-вызовы переведены на рабочий поток (`tapirCallStart/Poll`, `providerTestStart/Poll`) — `GetAddOnVersion` больше не вешает Archicad; `dist\27..30` пересобраны с парой, выданной Graphisoft (самодельная пара отвергалась Archicad с «cannot be validated»); справка внутри Archicad на четырёх языках (RFIX/help.en/de/es.html, выбор по языку Archicad); установщик: логотип в мастере, окно launcher'а с найденными версиями, четыре пакета (ru/en/de/es) и выбор языка; `NordLabAI-Setup-1.0.0.exe` — 43 783 680 байт, SHA-256 `9F867843…` |
+| 2026-12-04 | Движок обновлён до Tapir 2.1.0 (`aa488ea`): 832 команды из 836, четыре окна Tapir не регистрируются (`tools/engine_exclude.json`); `src/NordLabTapirEngine.cpp` теперь генерируется (`tools/gen_tapir_engine.py`), впервые регистрируются 6 команд «MEP Commands (extended)»; каталог 2.1.0 = движок (`tools/check_engine_catalog.py`); длинные ответы команд не режутся посреди JSON (палитра и MCP). **Не собрано и не проверено на живом Archicad** |
 
 ---
 

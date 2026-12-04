@@ -6,13 +6,17 @@
 #include "NativeImage.hpp"
 #include "MemoryOChannel32.hpp"
 #include "Base64Converter.hpp"
+#include "HashSet.hpp"
+#include <algorithm>
+#include <vector>
 
 #ifdef ServerMainVers_2900
 #include "ACAPI/Result.hpp"
 #include "ACAPI/Favorite.hpp"
 #include "ACAPI/Element/Opening/OpeningDefault.hpp"
+#include "ACAPI_Analytical.hpp"
+#include <cmath>
 #include <optional>
-#include <vector>
 #endif
 
 
@@ -359,7 +363,36 @@ static GS::UniString PropertyValueStatusToString (API_PropertyValueStatus status
 
 #ifdef ServerMainVers_2900
 static GSErrCode GetPathOfFavoriteFolder (const ACAPI::Favorite::FavoriteFolder& folder, GS::Array<GS::UniString>& path, GS::UniString& errorMessage);
+
+// The path of the folder the Favorite is in, the folder names from the root down; empty in the root.
+static GSErrCode GetFolderPathOfFavorite (const ACAPI::Favorite::Favorite& favorite, GS::Array<GS::UniString>& path)
+{
+    const auto parentFolder = favorite.GetParentFolder ();
+    if (parentFolder.IsErr ()) {
+        return parentFolder.UnwrapErr ().kind;
+    }
+    GS::UniString errorMessage;
+    return GetPathOfFavoriteFolder (parentFolder.Unwrap (), path, errorMessage);
+}
 #endif
+
+GSErrCode GetFavoriteRefusingAnalyticalSupportsAndLoads (API_Favorite& favorite)
+{
+#ifdef ServerMainVers_2900
+    const auto source = ACAPI::Favorite::GetFavoriteManager ().GetFavoriteByName (favorite.name);
+    if (source.IsOk ()) {
+        const auto elemType = source.Unwrap ().GetElementType ();
+        if (elemType.IsOk ()) {
+            const API_Guid& classID = elemType.Unwrap ().classID;
+            if (classID == API_AnalyticalSupportID || classID == API_AnalyticalPointLoadID ||
+                classID == API_AnalyticalEdgeLoadID || classID == API_AnalyticalSurfaceLoadID) {
+                return APIERR_REFUSEDCMD;
+            }
+        }
+    }
+#endif
+    return ACAPI_Favorite_Get (&favorite);
+}
 
 // ACAPI_Favorite_Get refuses (APIERR_REFUSEDCMD) a Favorite whose settings Archicad cannot hand
 // out as an API_Element - every Drawing favorite (#652). From Archicad 29 the Favorite manager
@@ -420,17 +453,37 @@ static GSErrCode GetFavoriteWithoutElementSettings (API_Favorite& favorite, GSEr
             favorite.elemCategoryValues->Push (categoryValue);
         }
     }
-    if (favorite.folder.HasValue ()) {
-        const auto parentFolder = source.Unwrap ().GetParentFolder ();
-        GS::UniString errorMessage;
-        if (parentFolder.IsErr () || GetPathOfFavoriteFolder (parentFolder.Unwrap (), *favorite.folder, errorMessage) != NoError) {
-            return refusedErr;
-        }
+    if (favorite.folder.HasValue () && GetFolderPathOfFavorite (source.Unwrap (), *favorite.folder) != NoError) {
+        return refusedErr;
     }
     return NoError;
 #else
     UNUSED_PARAMETER (favorite);
     return refusedErr;
+#endif
+}
+
+// Archicad 29 and later answer an empty API_Favorite::folder from ACAPI_Favorite_Get, whatever
+// folder the Favorite is in (#2641): this replaces it with the path the Favorite manager gives.
+// Keeps what ACAPI_Favorite_Get gave when the Favorite manager cannot read it, and does nothing
+// before Archicad 29.
+static void FillFolderOfFavoriteFromManager (API_Favorite& favorite)
+{
+#ifdef ServerMainVers_2900
+    if (!favorite.folder.HasValue ()) {
+        return;
+    }
+    const ACAPI::Favorite::FavoriteManager manager = ACAPI::Favorite::GetFavoriteManager ();
+    const auto source = manager.GetFavoriteByName (favorite.name);
+    if (source.IsErr ()) {
+        return;
+    }
+    GS::Array<GS::UniString> path;
+    if (GetFolderPathOfFavorite (source.Unwrap (), path) == NoError) {
+        *favorite.folder = path;
+    }
+#else
+    UNUSED_PARAMETER (favorite);
 #endif
 }
 
@@ -471,7 +524,7 @@ GS::ObjectState GetFavoriteDetailsCommand::Execute (const GS::ObjectState& param
         favorite.classifications.New ();
         favorite.elemCategoryValues.New ();
 
-        GSErrCode err = ACAPI_Favorite_Get (&favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
@@ -595,7 +648,7 @@ GS::ObjectState ApplyFavoritesToElementDefaultsCommand::Execute (const GS::Objec
         for (const GS::UniString& favoriteName : favorites) {
             favorite.name = favoriteName;
 
-            GSErrCode err = ACAPI_Favorite_Get (&favorite);
+            GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
             bool hasElementSettings = true;
             if (err == APIERR_REFUSEDCMD) {
                 err = GetFavoriteWithoutElementSettings (favorite, err);
@@ -904,6 +957,58 @@ static API_FavoriteNameConflictResolutionPolicy ParseConflictPolicy (
     return fallback;
 }
 
+// The names of every Favorite of the project, of all element types; a type ACAPI_Favorite_GetNum
+// refuses is skipped, as in SearchFavorites.
+static std::vector<GS::UniString> GetAllFavoriteNames ()
+{
+    std::vector<GS::UniString> allNames;
+    for (Int32 type = API_FirstElemType; type <= API_LastElemType; ++type) {
+        GS::Array<GS::UniString> names;
+#ifdef ServerMainVers_2600
+        const GSErrCode err = ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), nullptr, nullptr, &names);
+#else
+        const GSErrCode err = ACAPI_Favorite_GetNum (static_cast<API_ElemTypeID> (type), APIVarId_Generic, nullptr, nullptr, &names);
+#endif
+        if (err != NoError) {
+            continue;
+        }
+        for (const GS::UniString& name : names) {
+            allNames.push_back (name);
+        }
+    }
+    return allNames;
+}
+
+static GS::HashSet<GS::UniString> GetAllFavoriteNameSet ()
+{
+    GS::HashSet<GS::UniString> nameSet;
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        nameSet.Add (name);
+    }
+    return nameSet;
+}
+
+// The successful answer of ImportFavorites: success, and the Favorites the project has now and
+// did not have before the import (namesBefore).
+static GS::ObjectState CreateImportFavoritesResponse (const GS::HashSet<GS::UniString>& namesBefore)
+{
+    std::vector<GS::UniString> addedNames;
+    for (const GS::UniString& name : GetAllFavoriteNames ()) {
+        if (!namesBefore.Contains (name)) {
+            addedNames.push_back (name);
+        }
+    }
+    std::sort (addedNames.begin (), addedNames.end ());
+
+    GS::ObjectState response;
+    response.Add ("success", true);
+    const auto& addedNamesList = response.AddList<GS::UniString> ("addedFavoriteNames");
+    for (const GS::UniString& name : addedNames) {
+        addedNamesList (name);
+    }
+    return response;
+}
+
 #ifdef ServerMainVers_2900
 
 // The conflict policies of the ACAPI::Favorite::FavoriteManager calls (Archicad 29+), which differ
@@ -1097,11 +1202,21 @@ GS::Optional<GS::UniString> ImportFavoritesCommand::GetRawResponseSchema () cons
     return R"({
         "type": "object",
         "properties": {
+            "success": {
+                "type": "boolean",
+                "description": "True when the Favorites were imported. False when conflictPolicy=Error with the prefs format stopped the import on a name that already exists (firstConflictName); nothing was imported then."
+            },
+            "addedFavoriteNames": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Set when success is true: the names of the Favorites the project has after the import and did not have before it, sorted. A Favorite that replaced one of the same name (Overwrite, OverwriteExisting) is not listed, and one RenameNew or Append renamed is listed under its new name."
+            },
             "firstConflictName": {
                 "type": "string",
-                "description": "Set when conflictPolicy=Error and a name collided; absent otherwise."
+                "description": "Set when conflictPolicy=Error with the prefs format and a name collided (success is false then); absent otherwise."
             }
         },
+        "required": ["success"],
         "additionalProperties": false
     })";
 }
@@ -1156,6 +1271,8 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
             }
         }
 
+        const GS::HashSet<GS::UniString> namesBefore = GetAllFavoriteNameSet ();
+
         // The import changes the project's Favorites, so it runs in an undoable command like every
         // other Favorites change: outside one, a Teamwork project drops it without an error (#1756).
         GS::UniString importErrorText;
@@ -1184,7 +1301,7 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
         if (importErr != NoError) {
             return CreateErrorResponse (importErr, GS::UniString::Printf ("Failed to import favorites: %T", importErrorText.ToPrintf ()));
         }
-        return GS::ObjectState ();
+        return CreateImportFavoritesResponse (namesBefore);
 #else
         UNUSED_VARIABLE (hasTargetFolder);
         return CreateErrorResponse (APIERR_NOTSUPPORTED, GS::UniString::Printf ("The %T format requires Archicad 29 or newer.", format.ToPrintf ()));
@@ -1197,6 +1314,7 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
     GS::UniString policyStr = "Overwrite";
     parameters.Get ("conflictPolicy", policyStr);
     const auto policy = ParseConflictPolicy (policyStr, API_FavoriteOverwrite);
+    const GS::HashSet<GS::UniString> namesBefore = GetAllFavoriteNameSet ();
     GS::UniString firstConflictName;
     // In an undoable command like every other Favorites change: outside one, a Teamwork project
     // drops the import without an error (#1756).
@@ -1212,6 +1330,7 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
     // shape response so the field reaches the caller.
     if (err == APIERR_NAMEALREADYUSED && !firstConflictName.IsEmpty ()) {
         GS::ObjectState response;
+        response.Add ("success", false);
         response.Add ("firstConflictName", firstConflictName);
         return response;
     }
@@ -1222,7 +1341,7 @@ GS::ObjectState ImportFavoritesCommand::Execute (const GS::ObjectState& paramete
         return CreateErrorResponse (err, "ACAPI_Favorite_Import failed.");
     }
 
-    GS::ObjectState response;
+    GS::ObjectState response = CreateImportFavoritesResponse (namesBefore);
     if (!firstConflictName.IsEmpty ()) {
         response.Add ("firstConflictName", firstConflictName);
     }
@@ -1245,7 +1364,7 @@ GS::Optional<GS::UniString> ExportFavoritesCommand::GetInputParametersSchema () 
         "properties": {
             "path": {
                 "type": "string",
-                "description": "Absolute path on the AC host. With the prefs format: if extension matches the Favorite binary format (.prefs), writes a single file; otherwise treats as folder. With the xml format: the folder to write the Favorite files to. With the legacyPRF format: the .prf file to write."
+                "description": "Absolute path on the AC host. With the prefs format: Archicad writes a single file when the path has the extension of its Favorite binary file, otherwise a folder of that name. Archicad 29 creates a folder even at a .prefs path (seen with build 3200, #3087); ImportFavorites with the prefs format reads that folder back, and the legacyPRF format writes a single file. With the xml format: the folder to write the Favorite files to. With the legacyPRF format: the .prf file to write."
             },
             "names": {
                 "type": "array",
@@ -1258,7 +1377,7 @@ GS::Optional<GS::UniString> ExportFavoritesCommand::GetInputParametersSchema () 
             },
             "overwrite": {
                 "type": "boolean",
-                "description": "Optional, true by default: an existing file is overwritten. false refuses to export when a file already exists at path, and writes nothing. It needs an export to a single file (prefs format with a .prefs path, or legacyPRF format); with an export to a folder it is an error, as the names of the files written there are Archicad's."
+                "description": "Optional, true by default: an existing file is overwritten. false refuses to export when a file or folder already exists at path, and writes nothing. It needs an export to a single file (prefs format with a .prefs path, or legacyPRF format); with an export to a folder it is an error, as the names of the files written there are Archicad's."
             }
         },
         "required": ["path"],
@@ -1439,12 +1558,17 @@ static GSErrCode ApplyFavoriteToOpening (const API_Element& targetElement, API_F
 // fields are read off the target before the Favorite is applied and written back afterwards,
 // with the same calls ModifyWindows/ModifyDoors/ModifyWalls/SetDetailsOfElements use for them.
 // A field the target's type does not have is ignored.
+// The cross section of a Column ('width', 'depth') and of a Beam ('width', 'height') is a
+// Favorite setting (#2553): it lives in the segments of the memo, which the Favorite's memo
+// replaces, so it is kept by writing the target's segment sizes back into the new segments.
+// A Column's 'height' is its height, not a cross section size.
 struct KeptFields
 {
     bool id = false;
     bool layerIndex = false;
     bool width = false;
     bool height = false;
+    bool depth = false;
     bool sillHeight = false;
     bool referenceLineLocation = false;
     bool topOffset = false;
@@ -1452,7 +1576,18 @@ struct KeptFields
 
     bool Any () const
     {
-        return id || layerIndex || width || height || sillHeight || referenceLineLocation || topOffset || relativeTopStory;
+        return id || layerIndex || width || height || depth || sillHeight || referenceLineLocation || topOffset || relativeTopStory;
+    }
+
+    // Whether a size of the cross section of a Column or Beam is kept, so that the target's
+    // segments must be read before the Favorite is applied.
+    bool AnySectionSize (const API_Elem_Head& header) const
+    {
+        switch (GetElemTypeId (header)) {
+            case API_ColumnID: return width || depth;
+            case API_BeamID:   return width || height;
+            default:           return false;
+        }
     }
 };
 
@@ -1467,6 +1602,8 @@ static GS::Optional<GS::UniString> ParseKeptFields (const GS::Array<GS::UniStrin
             kept.width = true;
         } else if (name == "height") {
             kept.height = true;
+        } else if (name == "depth") {
+            kept.depth = true;
         } else if (name == "sillHeight") {
             kept.sillHeight = true;
         } else if (name == "referenceLineLocation") {
@@ -1482,14 +1619,79 @@ static GS::Optional<GS::UniString> ParseKeptFields (const GS::Array<GS::UniStrin
     return {};
 }
 
+// Copies the kept sizes of the cross section from the target's segments as they were before the
+// Favorite was applied into its segments now. The Favorite can bring a different number of
+// segments; a segment past the old ones takes the sizes of the last old one. The end sizes of
+// a tapered segment are kept too: an old segment that was not tapered gives its nominal size,
+// so a kept cross section stays the same along the whole element.
+template <typename SegmentType>
+static void CopySectionSizes (const SegmentType* before, GSSize nBefore, SegmentType* after, GSSize nAfter, bool keepWidth, bool keepHeight)
+{
+    if (before == nullptr || after == nullptr || nBefore <= 0) {
+        return;
+    }
+    for (GSSize i = 0; i < nAfter; ++i) {
+        const API_AssemblySegmentData& source = before[i < nBefore ? i : nBefore - 1].assemblySegmentData;
+        API_AssemblySegmentData& target = after[i].assemblySegmentData;
+        if (keepWidth) {
+            target.nominalWidth = source.nominalWidth;
+            target.endWidth = source.isHomogeneous ? source.nominalWidth : source.endWidth;
+        }
+        if (keepHeight) {
+            target.nominalHeight = source.nominalHeight;
+            target.endHeight = source.isHomogeneous ? source.nominalHeight : source.endHeight;
+        }
+    }
+}
+
+// Writes the kept sizes of a Column's or Beam's cross section back from `segmentsBefore`, its
+// segments read with APIMemoMask_ColumnSegment or APIMemoMask_BeamSegment before the Favorite
+// was applied, with the same memo call ModifyColumns/ModifyBeams change the cross section with.
+static GSErrCode RestoreKeptSectionSizes (const API_Element& element, const API_ElementMemo& segmentsBefore, const KeptFields& kept)
+{
+    const API_ElemTypeID typeId = GetElemTypeId (element.header);
+    if (typeId != API_ColumnID && typeId != API_BeamID) {
+        return NoError;
+    }
+    const UInt64 memoMask = typeId == API_ColumnID ? APIMemoMask_ColumnSegment : APIMemoMask_BeamSegment;
+
+    API_ElementMemo memo = {};
+    const GS::OnExit disposeMemo ([&memo] () { ACAPI_DisposeElemMemoHdls (&memo); });
+    GSErrCode err = ACAPI_Element_GetMemo (element.header.guid, &memo, memoMask);
+    if (err != NoError) {
+        return err;
+    }
+
+    if (typeId == API_ColumnID) {
+        if (memo.columnSegments == nullptr || segmentsBefore.columnSegments == nullptr) {
+            return NoError;
+        }
+        const GSSize nBefore = static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (segmentsBefore.columnSegments)) / sizeof (API_ColumnSegmentType));
+        const GSSize nAfter = static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (memo.columnSegments)) / sizeof (API_ColumnSegmentType));
+        CopySectionSizes (segmentsBefore.columnSegments, nBefore, memo.columnSegments, nAfter, kept.width, kept.depth);
+    } else {
+        if (memo.beamSegments == nullptr || segmentsBefore.beamSegments == nullptr) {
+            return NoError;
+        }
+        const GSSize nBefore = static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (segmentsBefore.beamSegments)) / sizeof (API_BeamSegmentType));
+        const GSSize nAfter = static_cast<GSSize> (BMGetPtrSize (reinterpret_cast<GSPtr> (memo.beamSegments)) / sizeof (API_BeamSegmentType));
+        CopySectionSizes (segmentsBefore.beamSegments, nBefore, memo.beamSegments, nAfter, kept.width, kept.height);
+    }
+
+    API_Guid guid = element.header.guid;
+    return ACAPI_Element_ChangeMemo (guid, memoMask, &memo);
+}
+
 // Writes the kept fields back from `elementBefore`, the target as ACAPI_Element_Get returned it
 // before the Favorite was applied, and from `memoBefore`, its memo read with
 // APIMemoMask_ElemInfoString - the Element ID lives there (see GetDetailsOfElements), not in the
 // API_Element struct. The element is read again after the apply and only the kept fields are
 // copied into it and masked, the way ModifyWindows/ModifyWalls change them, so nothing else of
 // the now stale `elementBefore` is written. The ID is restored last, with the same memo mask it
-// was read with, so the Favorite's own properties cannot overwrite it afterwards.
-static GSErrCode RestoreKeptFields (const API_Element& elementBefore, API_ElementMemo& memoBefore, const KeptFields& kept)
+// was read with, so the Favorite's own properties cannot overwrite it afterwards. A kept size of
+// a Column's or Beam's cross section is written back from `segmentsBefore` (see
+// RestoreKeptSectionSizes).
+static GSErrCode RestoreKeptFields (const API_Element& elementBefore, API_ElementMemo& memoBefore, const API_ElementMemo& segmentsBefore, const KeptFields& kept)
 {
     API_Element element = {};
     element.header.guid = elementBefore.header.guid;
@@ -1589,6 +1791,13 @@ static GSErrCode RestoreKeptFields (const API_Element& elementBefore, API_Elemen
         }
     }
 
+    if (kept.AnySectionSize (element.header)) {
+        err = RestoreKeptSectionSizes (element, segmentsBefore, kept);
+        if (err != NoError) {
+            return err;
+        }
+    }
+
     if (kept.id) {
         // An element whose ID is empty may come back without the string at all; the memo must
         // carry one for the write, and ACAPI_DisposeElemMemoHdls frees it with the rest.
@@ -1624,6 +1833,124 @@ static GSErrCode RestoreHomeStory (const API_Element& elementBefore)
     ACAPI_ELEMENT_MASK_CLEAR (mask);
     ACAPI_ELEMENT_MASK_SET (mask, API_Elem_Head, floorInd);
     return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// Puts a Stair's flight width back to what it was before the Favorite was applied (#2528). The
+// width is part of the stair's geometry, like its baseline, which the Favorite never moves (see
+// MemoCarriesGeometry), but it lives in API_StairType, so the full mask handed to
+// ACAPI_Element_ChangeParameters applied the Favorite's width: a 1.25 m stair came out 1.10 m
+// wide on its own baseline. The target's width is already passed in with the Favorite; should
+// Archicad still have changed it, it is written back with the call ModifyStairs makes, without a
+// memo, so the baseline stays where it is.
+static GSErrCode RestoreStairFlightWidth (const API_Element& elementBefore)
+{
+    if (GetElemTypeId (elementBefore.header) != API_StairID) {
+        return NoError;
+    }
+
+    API_Element element = {};
+    element.header.guid = elementBefore.header.guid;
+    GSErrCode err = ACAPI_Element_Get (&element);
+    if (err != NoError) {
+        return err;
+    }
+    if (std::abs (element.stair.flightWidth - elementBefore.stair.flightWidth) < 1e-6) {
+        return NoError;
+    }
+
+    element.stair.flightWidth = elementBefore.stair.flightWidth;
+    API_Element mask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (mask);
+    ACAPI_ELEMENT_MASK_SET (mask, API_StairType, flightWidth);
+    return ACAPI_Element_Change (&element, &mask, nullptr, 0, true);
+}
+
+// The mask of the settings on the Floor Plan and Section panel of the element's settings dialog,
+// for the 'FloorPlanAndSection' setting group of ApplyFavoritesToElements (#2802): story
+// visibility, floor plan display and projection, the pens and line types of the cut, uncut,
+// overhead and hidden lines, the cut fill pens and the cover fill - the same fields
+// ModifyColumns and ModifyBeams write as the floor plan display. Nothing of the geometry, the
+// cross section (building material, profile, size, which live in the memo's segments), the
+// structural function or the layer is in it. Returns false for an element type it has no
+// field list for.
+static bool SetFloorPlanAndSectionMask (const API_Elem_Head& header, API_Element& mask)
+{
+    switch (GetElemTypeId (header)) {
+        case API_ColumnID: {
+            API_ColumnType& column = mask.column;
+            MaskWholeMember (column.visibility);
+            MaskWholeMember (column.isAutoOnStoryVisibility);
+            MaskWholeMember (column.displayOption);
+            MaskWholeMember (column.viewDepthLimitation);
+            MaskWholeMember (column.corePen);
+            MaskWholeMember (column.contLtype);
+            MaskWholeMember (column.venLinePen);
+            MaskWholeMember (column.venLineType);
+            MaskWholeMember (column.coreSymbolType);
+            MaskWholeMember (column.coreSymbolPen);
+            MaskWholeMember (column.coreSymbolPar1);
+            MaskWholeMember (column.coreSymbolPar2);
+            MaskWholeMember (column.belowViewLinePen);
+            MaskWholeMember (column.belowViewLineType);
+            MaskWholeMember (column.aboveViewLinePen);
+            MaskWholeMember (column.aboveViewLineType);
+            MaskWholeMember (column.hiddenLinePen);
+            MaskWholeMember (column.hiddenLineType);
+#ifdef ServerMainVers_2700
+            MaskWholeMember (column.cutFillPen);
+            MaskWholeMember (column.cutFillBackgroundPen);
+#else
+            MaskWholeMember (column.penOverride);
+#endif
+            MaskWholeMember (column.useCoverFill);
+            MaskWholeMember (column.useCoverFillFromSurface);
+            MaskWholeMember (column.coverFillOrientationComesFrom3D);
+            MaskWholeMember (column.coverFillType);
+            MaskWholeMember (column.coverFillForegroundPen);
+            MaskWholeMember (column.coverFillBackgroundPen);
+            MaskWholeMember (column.coverFillTransformationType);
+            MaskWholeMember (column.coverFillTransformation);
+            return true;
+        }
+        case API_BeamID: {
+            API_BeamType& beam = mask.beam;
+            MaskWholeMember (beam.visibility);
+            MaskWholeMember (beam.isAutoOnStoryVisibility);
+            MaskWholeMember (beam.displayOption);
+            MaskWholeMember (beam.viewDepthLimitation);
+            MaskWholeMember (beam.uncutProjectionMode);
+            MaskWholeMember (beam.overheadProjectionMode);
+            MaskWholeMember (beam.showContourLines);
+            MaskWholeMember (beam.showReferenceAxis);
+            MaskWholeMember (beam.cutContourLinePen);
+            MaskWholeMember (beam.cutContourLineType);
+            MaskWholeMember (beam.belowViewLinePen);
+            MaskWholeMember (beam.belowViewLineType);
+            MaskWholeMember (beam.aboveViewLinePen);
+            MaskWholeMember (beam.aboveViewLineType);
+            MaskWholeMember (beam.hiddenLinePen);
+            MaskWholeMember (beam.hiddenLineType);
+            MaskWholeMember (beam.refPen);
+            MaskWholeMember (beam.refLtype);
+#ifdef ServerMainVers_2700
+            MaskWholeMember (beam.cutFillPen);
+            MaskWholeMember (beam.cutFillBackgroundPen);
+#else
+            MaskWholeMember (beam.penOverride);
+#endif
+            MaskWholeMember (beam.useCoverFill);
+            MaskWholeMember (beam.useCoverFillFromSurface);
+            MaskWholeMember (beam.coverFillOrientationComesFrom3D);
+            MaskWholeMember (beam.coverFillType);
+            MaskWholeMember (beam.coverFillForegroundPen);
+            MaskWholeMember (beam.coverFillBackgroundPen);
+            MaskWholeMember (beam.coverFillTransformationType);
+            MaskWholeMember (beam.coverFillTransformation);
+            return true;
+        }
+        default:
+            return false;
+    }
 }
 
 ApplyFavoritesToElementsCommand::ApplyFavoritesToElementsCommand () :
@@ -1662,7 +1989,7 @@ GS::Optional<GS::UniString> ApplyFavoritesToElementsCommand::GetInputParametersS
             },
             "applySettings": {
                 "type": "boolean",
-                "description": "Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). Geometry (position, floor, and dimensions such as a Wall's height) is never applied - the element stays on its own home story - except that a Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true."
+                "description": "Whether to apply the Favorite's settings-type parameters (structure, materials, pens, etc.). Geometry (position, floor, and dimensions such as a Wall's height) is never applied - the element stays on its own home story - except that a Window or Door takes the Favorite's library part and parameters, size included, while keeping its wall, marker and placement. A Stair keeps its own baseline and flight width. For the hierarchical types (Stair, Railing, Curtain Wall) the settings of the sub-elements are not applied, because they are inseparable from the Favorite's own geometry. A Dimension's text size, text pen and text frame are not changed (tested in Archicad 28): the dimension creation commands take textHeight, textPen and textFrame for them. Default is true."
             },
             "applyClassifications": {
                 "type": "boolean",
@@ -1678,10 +2005,18 @@ GS::Optional<GS::UniString> ApplyFavoritesToElementsCommand::GetInputParametersS
             },
             "keepFields": {
                 "type": "array",
-                "description": "Fields of the target element to keep: after the Favorite has been applied, they are copied back from the target as it was before, so only the Favorite's other settings (e.g. its library part or wall type) take effect. 'id' and 'layerIndex' apply to every element type; 'width', 'height' and 'sillHeight' to a Window or Door ('width' and 'height' also to a Skylight); 'height', 'topOffset' and 'relativeTopStory' to a Wall or Column; 'referenceLineLocation' to a Wall. A field the target's type does not have is ignored. To keep a Wall's or Column's top exactly as it was, keep 'height', 'relativeTopStory' and 'topOffset' together - a kept 'height' alone is recomputed by Archicad while the Favorite's relativeTopStory links the top to a story. Default: nothing is kept.",
+                "description": "Fields of the target element to keep: after the Favorite has been applied, they are copied back from the target as it was before, so only the Favorite's other settings (e.g. its library part or wall type) take effect. 'id' and 'layerIndex' apply to every element type; 'width', 'height' and 'sillHeight' to a Window or Door ('width' and 'height' also to a Skylight); 'height', 'topOffset' and 'relativeTopStory' to a Wall or Column; 'referenceLineLocation' to a Wall; 'width' and 'depth' (the cross section) to a Column, and 'width' and 'height' (the cross section) to a Beam. The cross section of a Column or Beam is a Favorite setting and is applied unless it is kept. A field the target's type does not have is ignored. To keep a Wall's or Column's top exactly as it was, keep 'height', 'relativeTopStory' and 'topOffset' together - a kept 'height' alone is recomputed by Archicad while the Favorite's relativeTopStory links the top to a story. Default: nothing is kept.",
                 "items": {
                     "$ref": "#/FavoriteKeepField"
                 }
+            },
+            "settingGroups": {
+                "type": "array",
+                "description": "Apply only these panels of the Favorite's settings dialog, and nothing else of it - a positive list instead of keepFields. 'FloorPlanAndSection' applies the Floor Plan and Section settings: story visibility (Show on Stories), floor plan display and projection, the pens and line types of the cut, uncut, overhead and hidden lines (a Beam's reference axis too), the cut fill pens and the cover fill; geometry, size, cross section, building material, profile, layer and the other panels stay the target's. It is supported for Column and Beam elements; another element type gets a failed execution result and is left unchanged. 'ClassificationAndProperties' applies the Favorite's classifications, element categories (e.g. structural function) and property values, each still only when its own apply flag is not false; without it in the list none of them is applied. applySettings false turns 'FloorPlanAndSection' off. keepFields still applies. Default: the whole Favorite is applied as described for applySettings.",
+                "items": {
+                    "$ref": "#/FavoriteSettingGroup"
+                },
+                "minItems": 1
             }
         },
         "additionalProperties": false
@@ -1712,7 +2047,33 @@ struct FavoriteApplyOptions
     bool applyCategories = true;
     bool applyProperties = true;
     KeptFields keptFields;
+    // settingGroups (#2802): when given, only the listed panels of the Favorite are applied.
+    bool hasSettingGroups = false;
+    bool floorPlanAndSection = false;
+    bool classificationAndProperties = false;
 };
+
+static GS::Optional<GS::UniString> ParseSettingGroups (const GS::Array<GS::UniString>& names, FavoriteApplyOptions& options)
+{
+    options.hasSettingGroups = true;
+    for (const GS::UniString& name : names) {
+        if (name == "FloorPlanAndSection") {
+            options.floorPlanAndSection = true;
+        } else if (name == "ClassificationAndProperties") {
+            options.classificationAndProperties = true;
+        } else {
+            return GS::UniString::Printf ("Unknown settingGroups value '%T'.", name.ToPrintf ());
+        }
+    }
+    // The classifications, categories and properties of the Favorite are the Classification and
+    // Properties panel: without it in the list none of them is applied, whatever their own flags.
+    if (!options.classificationAndProperties) {
+        options.applyClassifications = false;
+        options.applyCategories = false;
+        options.applyProperties = false;
+    }
+    return {};
+}
 
 // Reads the Favorite of the given name for ApplyFavoritesToElements, with its memo, properties,
 // classifications and element category values. On an error the memo is disposed and errorMessage
@@ -1725,7 +2086,7 @@ static GSErrCode GetFavoriteToApply (const GS::UniString& favoriteName, API_Favo
     favorite.elemCategoryValues.New ();
     favorite.name = favoriteName;
 
-    const GSErrCode err = ACAPI_Favorite_Get (&favorite);
+    const GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
     if (err == NoError) {
         return NoError;
     }
@@ -1755,6 +2116,15 @@ static GS::ObjectState ApplyFavoriteToElement (const API_Element& targetElement,
         return CreateFailedExecutionResult (APIERR_BADID, "The Favorite's element type does not match the target element's type.");
     }
 
+    // Checked before anything is applied, so an element of a type without the group's field list
+    // is left as it was instead of getting only the Favorite's classifications (#2802).
+    API_Element settingGroupsMask = {};
+    ACAPI_ELEMENT_MASK_CLEAR (settingGroupsMask);
+    const bool applySettingGroups = options.applySettings && options.hasSettingGroups && options.floorPlanAndSection;
+    if (applySettingGroups && !SetFloorPlanAndSectionMask (targetElement.header, settingGroupsMask)) {
+        return CreateFailedExecutionResult (APIERR_BADPARS, "settingGroups: 'FloorPlanAndSection' is only supported for Column and Beam elements yet; nothing was applied to this element.");
+    }
+
     // The Element ID is read off the memo before anything is applied - see RestoreKeptFields.
     API_ElementMemo targetIdMemo = {};
     const GS::OnExit disposeTargetIdMemo ([&targetIdMemo] () { ACAPI_DisposeElemMemoHdls (&targetIdMemo); });
@@ -1766,12 +2136,31 @@ static GS::ObjectState ApplyFavoriteToElement (const API_Element& targetElement,
         }
     }
 
+    // So are the segments of a Column or Beam whose cross section is kept (#2553).
+    API_ElementMemo targetSegmentsMemo = {};
+    const GS::OnExit disposeTargetSegmentsMemo ([&targetSegmentsMemo] () { ACAPI_DisposeElemMemoHdls (&targetSegmentsMemo); });
+    if (options.keptFields.AnySectionSize (targetElement.header)) {
+        const UInt64 segmentsMask = GetElemTypeId (targetElement.header) == API_ColumnID ? APIMemoMask_ColumnSegment : APIMemoMask_BeamSegment;
+        err = ACAPI_Element_GetMemo (targetGuid, &targetSegmentsMemo, segmentsMask);
+        if (err != NoError) {
+            return CreateFailedExecutionResult (err, "Failed to read the cross section of the element");
+        }
+    }
+
     // ACAPI_Element_ChangeParameters (unlike ACAPI_Element_Change) only ever touches
     // settings-type parameters of the API_Element itself, never its geometry, and
     // always keeps the target's own guid - exactly the "apply favorite settings"
     // semantics we want here. The memo is the one part that can carry geometry, so
     // it is withheld for the types where it does (see MemoCarriesGeometry above).
-    if (options.applySettings) {
+    if (options.hasSettingGroups) {
+        // Only the masked fields of the listed panels, and no memo: the memo carries the cross
+        // section (building material, profile, size) and the geometry, none of which is on them.
+        if (applySettingGroups) {
+            GS::Array<API_Guid> targetGuids;
+            targetGuids.Push (targetGuid);
+            err = ACAPI_Element_ChangeParameters (targetGuids, &favorite.element, nullptr, &settingGroupsMask);
+        }
+    } else if (options.applySettings) {
         if (IsWindowOrDoor (targetElement.header)) {
             err = ApplyFavoriteToOpening (targetElement, favorite);
         } else {
@@ -1791,9 +2180,18 @@ static GS::ObjectState ApplyFavoriteToElement (const API_Element& targetElement,
             favorite.element.header.floorInd = targetElement.header.floorInd;
             mask.header.floorInd = 0;
 
+            // A Stair's flight width is its geometry too, kept like its baseline (#2528).
+            if (GetElemTypeId (targetElement.header) == API_StairID) {
+                favorite.element.stair.flightWidth = targetElement.stair.flightWidth;
+                mask.stair.flightWidth = 0;
+            }
+
             err = ACAPI_Element_ChangeParameters (targetGuids, &favorite.element, memoToApply, &mask);
             if (err == NoError) {
                 err = RestoreHomeStory (targetElement);
+            }
+            if (err == NoError) {
+                err = RestoreStairFlightWidth (targetElement);
             }
         }
     }
@@ -1818,7 +2216,7 @@ static GS::ObjectState ApplyFavoriteToElement (const API_Element& targetElement,
     }
 
     if (options.keptFields.Any ()) {
-        err = RestoreKeptFields (targetElement, targetIdMemo, options.keptFields);
+        err = RestoreKeptFields (targetElement, targetIdMemo, targetSegmentsMemo, options.keptFields);
         if (err != NoError) {
             return CreateFailedExecutionResult (err, "The favorite was applied, but a field listed in keepFields could not be restored");
         }
@@ -1838,6 +2236,14 @@ GS::ObjectState ApplyFavoritesToElementsCommand::Execute (const GS::ObjectState&
     GS::Array<GS::UniString> keepFieldNames;
     if (parameters.Get ("keepFields", keepFieldNames)) {
         const auto parseError = ParseKeptFields (keepFieldNames, options.keptFields);
+        if (parseError.HasValue ()) {
+            return CreateErrorResponse (APIERR_BADPARS, parseError.Get ());
+        }
+    }
+
+    GS::Array<GS::UniString> settingGroupNames;
+    if (parameters.Get ("settingGroups", settingGroupNames)) {
+        const auto parseError = ParseSettingGroups (settingGroupNames, options);
         if (parseError.HasValue ()) {
             return CreateErrorResponse (APIERR_BADPARS, parseError.Get ());
         }
@@ -3303,7 +3709,7 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
             }
         });
 
-        GSErrCode err = ACAPI_Favorite_Get (&favorite);
+        GSErrCode err = GetFavoriteRefusingAnalyticalSupportsAndLoads (favorite);
         if (err == APIERR_REFUSEDCMD) {
             err = GetFavoriteWithoutElementSettings (favorite, err);
         }
@@ -3311,6 +3717,7 @@ GS::ObjectState GetFavoriteSettingsCommand::Execute (const GS::ObjectState& para
             favoriteSettingsAdder (CreateErrorResponse (err, GS::UniString::Printf ("Failed to get favorite '%T'.", favoriteName.ToPrintf ())));
             continue;
         }
+        FillFolderOfFavoriteFromManager (favorite);
 
         const API_ElemTypeID elemTypeId = GetElemTypeId (favorite.element.header);
 
@@ -3562,20 +3969,8 @@ GS::Optional<GS::UniString> ChangeFavoriteCommand::GetInputParametersSchema () c
                 "description": "The name of the Favorite to change."
             },
             "source": {
-                "type": "object",
-                "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault.",
-                "properties": {
-                    "favoriteName": {
-                        "type": "string",
-                        "description": "Take the settings of this Favorite."
-                    },
-                    "toolDefault": {
-                        "type": "string",
-                        "enum": ["Opening"],
-                        "description": "Take the current settings of this tool."
-                    }
-                },
-                "additionalProperties": false
+                "$ref": "#/FavoriteSettingsSource",
+                "description": "Where the new settings of the Favorite come from: exactly one of favoriteName and toolDefault."
             }
         },
         "additionalProperties": false,

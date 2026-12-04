@@ -9,8 +9,8 @@ out/
 *.pdb
 
 # ---- generated data ---------------------------------------------------------
-# catalog/ is produced by:  python tools/fetch_catalog.py --tag 2.0.0
-# Regenerate it after cloning; it is ~3 MB of machine-generated JSON.
+# catalog/ is produced by:  python tools/fetch_catalog.py --tag 2.1.0  (the tag of vendor/tapir)
+# Regenerate it after cloning; it is ~8 MB of machine-generated JSON.
 catalog/
 plugins/
 

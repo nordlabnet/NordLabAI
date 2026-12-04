@@ -92,7 +92,7 @@ function New-Payload([string]$language) {
     # The plugin looks for <apx folder>\catalog, so the catalogue travels with them.
     $catalog = Join-Path $root "catalog"
     if (-not (Test-Path $catalog)) {
-        throw "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.0.0"
+        throw "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.1.0"
     }
     Copy-Item $catalog (Join-Path $payload "apx\catalog") -Recurse -Force
 

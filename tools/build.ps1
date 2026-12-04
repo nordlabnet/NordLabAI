@@ -85,7 +85,7 @@ if (Test-Path $catalog) {
         Write-Warning "tools\unsafe_commands.json is missing - StartTapir falls back to a hardcoded list"
     }
 } else {
-    Write-Warning "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.0.0"
+    Write-Warning "catalog\ is missing - run: python tools\fetch_catalog.py --tag 2.1.0"
 }
 
 # Licences travel with the binary: MIT (NordLabAI), Tapir and RapidJSON notices.

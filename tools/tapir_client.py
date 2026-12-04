@@ -1,10 +1,16 @@
-"""Minimal Tapir 2.0 JSON client (no dependencies)."""
+"""Minimal JSON client for the Tapir commands of the embedded engine (no dependencies).
+
+The engine compiled into NordLabAI registers them as NordLabCommand.*; set
+NORDLAB_NAMESPACE=TapirCommand to talk to a separately installed Tapir add-on.
+"""
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 
 PORT = 19723
+NAMESPACE = os.environ.get("NORDLAB_NAMESPACE", "NordLabCommand")
 URL = f"http://127.0.0.1:{PORT}"
 
 
@@ -18,7 +24,7 @@ def run(command, parameters=None, timeout=120):
         "command": "API.ExecuteAddOnCommand",
         "parameters": {
             "addOnCommandId": {
-                "commandNamespace": "TapirCommand",
+                "commandNamespace": NAMESPACE,
                 "commandName": command,
             },
             "addOnCommandParameters": parameters or {},

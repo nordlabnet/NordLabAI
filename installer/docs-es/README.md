@@ -13,7 +13,7 @@ paletas de escenarios, documentos y registro de acciones.
 
 - **Chat del proyecto** en cuatro modos: Preguntar (solo lectura), Plan (plan de pasos), Crear
   (desarrollo de escenarios), Agente (ejecución de comandos). Hasta 50 pasos por turno.
-- **Catálogo de 789 comandos de Archicad** con esquemas de entrada y salida, ejemplos y etiquetas
+- **Catálogo de 832 comandos de Archicad** con esquemas de entrada y salida, ejemplos y etiquetas
   RU/EN/ES/DE.
 - **Escenarios** — operaciones repetibles con parámetros y su propia paleta; ejecución de prueba,
   tabla, selección, intercambio de paquetes `.nlscenario`.
@@ -54,7 +54,7 @@ Python 3.12 y el API Development Kit de la versión correspondiente de Archicad.
 
 ```powershell
 # catálogo de comandos (no se guarda en git, se genera a partir de la documentación de Tapir)
-python tools\fetch_catalog.py --tag 2.0.0
+python tools\fetch_catalog.py --tag 2.1.0
 
 # una versión (Archicad 27) en plugins\NordLabAI.apx + catálogo + licencias
 powershell -ExecutionPolicy Bypass -File tools\build.ps1
