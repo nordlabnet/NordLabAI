@@ -39,12 +39,17 @@ separate Tapir `.apx`.
    `InstallArchicadSchemaCommand`, as Tapir does. Test on Archicad 27 first.
 3. `MEPPreferenceTableRowCommands.cpp`, `DeleteMEPPreferenceTableRows`: the lambda takes
    `auto& modifier` instead of `typename TableT::Modifier& modifier` (MSVC).
+4. `MEPCommands.cpp`, `GetDetailsOfMEPElement`: with `NORDLAB_MEP_DELAYLOAD` (set by
+   CMakeLists.txt for Archicad 28, where MEPAPI.dll is delay-loaded) the routing segment and
+   node checks call `RoutingSegment::Get` / `RoutingNode::Get` instead of comparing with the
+   `*RoutingSegmentID` / `*RoutingNodeID` data symbols, which delay-load cannot import
+   (LNK1194).
 
 ## Updating
 
 1. Copy `archicad-addon/Sources`, `README.md` (as `README-upstream.md`), `LICENSE` and
    `THIRD_PARTY_NOTICES.md` of the new tag over this folder.
-2. Re-apply the three changes above (`git diff` of this folder shows them).
+2. Re-apply the four changes above (`git diff` of this folder shows them).
 3. Update the marker comment at the top of this file.
 4. `python tools/gen_tapir_engine.py`, `python tools/fetch_catalog.py --tag <tag>`,
    `python tools/check_engine_catalog.py`, then build and test on a live Archicad 27.
