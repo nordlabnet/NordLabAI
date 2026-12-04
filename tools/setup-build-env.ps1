@@ -101,7 +101,7 @@ if ($vs -and (Has-V142 $vs)) {
     $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
     $adds = $vsComponents | ForEach-Object { @("--add", $_) }
     Write-Host "adding the v142 toolset to $vs ..." -ForegroundColor Cyan
-    $p = Start-Process $installer -ArgumentList (@("modify", "--installPath", "`"$vs`"") + $adds + @("--quiet", "--norestart", "--wait")) -Wait -PassThru
+    $p = Start-Process $installer -ArgumentList (@("modify", "--installPath", "`"$vs`"") + $adds + @("--quiet", "--norestart")) -Wait -PassThru  # modify has no --wait (exit 87)
     if ($p.ExitCode -notin 0, 3010) { throw "Visual Studio Installer modify failed ($($p.ExitCode))" }
     Note "Visual Studio 2022 C++" ("added v142" + $(if ($p.ExitCode -eq 3010) { ", restart Windows" } else { "" }))
 } else {
