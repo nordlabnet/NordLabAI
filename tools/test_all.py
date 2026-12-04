@@ -10,7 +10,7 @@ What it covers (no Archicad needed):
   4. recipes: every command exists in the catalog
   5. scenarios: static validation (params, enums, {{paths}} vs output schemas)
   6. JavaScript syntax of the palette pages
-  7. the node test suites (labels, journal, scenario variables, unsafe list)
+  7. the node test suites (labels, journal, scenario variables, unsafe list, MCP server)
   8. documentation: the knowledge file names the current features
 
 Live checks that need a running Archicad live in tools/live_checks.py.
@@ -170,6 +170,7 @@ def check_node_suites():
         ("tools/check_journal.js", "journal"),
         ("tools/check_command_labels.js", "command labels"),
         ("tools/check_unsafe.js", "unsafe list"),
+        ("mcp/test/test.js", "MCP server"),
     ):
         path = os.path.join(ROOT, script)
         if not os.path.exists(path):

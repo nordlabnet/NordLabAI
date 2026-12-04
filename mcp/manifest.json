@@ -1,0 +1,46 @@
+{
+  "manifest_version": "0.3",
+  "name": "nordlab-archicad",
+  "display_name": "NordLab for Archicad",
+  "version": "0.1.0",
+  "description": "Work with the open Archicad project from Claude: find and run the NordLabAI commands, use verified recipes, read the run journal.",
+  "long_description": "Connects Claude to Archicad 27-30 through the NordLabAI add-on. Claude searches the catalogue of about 800 Archicad commands, reads their exact schemas, checks parameters before running, and writes every run to the NordLabAI workspace journal. Archicad must be running with the NordLabAI add-on loaded. Blocked commands are refused; deleting commands need the user's confirmation.",
+  "author": {
+    "name": "NordLab"
+  },
+  "license": "MIT",
+  "keywords": ["archicad", "bim", "architecture", "nordlab"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "NORDLAB_PORT": "${user_config.port}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "archicad_status", "description": "Find running Archicad instances, the open project and the NordLab workspace." },
+    { "name": "select_archicad", "description": "Choose the Archicad instance and the workspace journal." },
+    { "name": "find_commands", "description": "Search the catalogue of Archicad commands." },
+    { "name": "get_command", "description": "Input and output schema of one command." },
+    { "name": "find_recipes", "description": "Verified chains of commands for common tasks." },
+    { "name": "run_command", "description": "Check parameters and run a command in Archicad; written to the journal." },
+    { "name": "read_journal", "description": "Recent runs from the palette and from Claude." }
+  ],
+  "user_config": {
+    "port": {
+      "type": "string",
+      "title": "Archicad port (optional)",
+      "description": "Leave empty to find Archicad automatically (ports 19723-19744). Set a port to always use one instance.",
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}
