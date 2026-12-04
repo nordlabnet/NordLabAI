@@ -27,12 +27,13 @@ $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with
 
 $kitRoot = "C:\Program Files\Graphisoft"
 # The same releases Tapir 2.1.0 builds against (vendor/tapir: archicad-addon/devkits.json).
-$devkits = [ordered]@{ 27 = "27.3001"; 28 = "28.3001"; 29 = "29.3000"; 30 = "30.3000" }
+# String keys: an [ordered] table indexed with an int reads the N-th entry, not the key.
+$devkits = [ordered]@{ "27" = "27.3001"; "28" = "28.3001"; "29" = "29.3000"; "30" = "30.3000" }
 
 $vsComponents = @(
     "Microsoft.VisualStudio.Workload.VCTools",
     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",     # v143
-    "Microsoft.VisualStudio.Component.VC.v142.x86.x64",      # v142 (MSVC 14.29)
+    "Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64", # v142: "MSVC v142 - VS 2019 C++ x64/x86 build tools (v14.29-16.11)"
     "Microsoft.VisualStudio.Component.Windows11SDK.22621"
 )
 
@@ -157,19 +158,30 @@ if ($Installer) {
 
 if ($Installer) {
     $env:Path += ";$env:USERPROFILE\.dotnet\tools"
-    if (Have "wix") { Note "WiX" "ok" }
+    # cmd /c: Windows PowerShell 5 with ErrorActionPreference Stop throws on a native command's stderr.
+    $wixVersion = if (Have "wix") { [string](cmd /c "wix --version 2>nul" | Select-Object -First 1) } else { "" }
+    if ($wixVersion -like "5.*") { Note "WiX" "ok ($wixVersion)" }
     elseif ($CheckOnly) { Note "WiX" "missing" }
     elseif (Have "dotnet") {
-        & dotnet tool install --global wix
-        $env:Path += ";$env:USERPROFILE\.dotnet\tools"
-        & wix extension add -g WixToolset.UI.wixext
-        Note "WiX" $(if (Have "wix") { "installed" } else { "FAILED" })
+        # WiX 5: from v6/v7 WiX asks commercial users to accept its Open Source Maintenance Fee
+        # EULA (error WIX7015). tools/build-installer.ps1 builds with 5.x.
+        cmd /c "dotnet tool uninstall --global wix >nul 2>&1"
+        & dotnet tool install --global wix --version 5.0.2
+        & wix extension add -g WixToolset.UI.wixext/5.0.2
+        $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+        if ($userPath -notlike "*\.dotnet\tools*") {
+            [Environment]::SetEnvironmentVariable("Path", "$userPath;$env:USERPROFILE\.dotnet\tools", "User")
+        }
+        Note "WiX" $(if (Have "wix") { "installed (5.0.2)" } else { "FAILED" })
     } else { Note "WiX" "FAILED - .NET SDK missing" }
 }
 
 # --- API DevKits 27-30 ---------------------------------------------------------
-function Find-DevKit([int]$version) {
-    $hit = Get-ChildItem $kitRoot -Directory -Filter "API*Development*Kit*$version.*" -ErrorAction SilentlyContinue |
+# Any folder under C:\Program Files\Graphisoft whose name says DevKit and a version:
+# "API Development Kit 28.4001", "API DevKit29.3001", "API Development Kit WIN 30.3000"...
+function Find-DevKit([string]$version) {
+    $hit = Get-ChildItem $kitRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '(DevKit|Development\s*Kit)' -and $_.Name -match "(?<!\d)$version\.\d{4}" } |
         Where-Object { Test-Path (Join-Path $_.FullName "Support\Inc\ACAPinc.h") } |
         Sort-Object Name -Descending | Select-Object -First 1
     return $hit

@@ -22,19 +22,14 @@ Set-Location $root
 
 $kitRoot = "C:\Program Files\Graphisoft"
 
+# Any folder whose name says DevKit and the version: "API Development Kit 28.4001",
+# "API DevKit29.3001", "API Development Kit WIN 30.3000"... The highest release wins.
 function Find-DevKit([int]$version) {
-    $patterns = @(
-        "API Development Kit $version.*",
-        "API*Development*Kit*WIN*$version.*",
-        "API Development Kit $version"
-    )
-    foreach ($pattern in $patterns) {
-        $hit = Get-ChildItem $kitRoot -Directory -Filter $pattern -ErrorAction SilentlyContinue |
-            Sort-Object Name -Descending | Select-Object -First 1
-        if ($hit -and (Test-Path (Join-Path $hit.FullName "Support\Inc\ACAPinc.h"))) {
-            return $hit.FullName
-        }
-    }
+    $hit = Get-ChildItem $kitRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '(DevKit|Development\s*Kit)' -and $_.Name -match "(?<!\d)$version\.\d{4}" } |
+        Where-Object { Test-Path (Join-Path $_.FullName "Support\Inc\ACAPinc.h") } |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($hit) { return $hit.FullName }
     return $null
 }
 
