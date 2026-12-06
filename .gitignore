@@ -37,3 +37,6 @@ dist/
 # ---- installer build output ------------------------------------------------
 installer/payload/
 installer/out/
+
+# git bundles used to move branches between machines
+*.bundle

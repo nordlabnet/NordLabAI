@@ -2,6 +2,9 @@
 
     python tools/test_all.py            # all checks, summary, exit code
     python tools/test_all.py --verbose  # print every check's detail
+    python tools/test_all.py --source   # clean checkout / CI: skip what only a build or
+                                        # the developer machine has (plugins/, labels,
+                                        # local scenarios) instead of failing on it
 
 What it covers (no Archicad needed):
   1. build artifact: plugins/NordLabAI.apx and the shipped catalog files
@@ -34,6 +37,14 @@ SCENARIO_ROOT = os.path.join(os.path.expanduser("~"), "OneDrive", "Докуме�
 NODE = os.environ.get("NODE") or shutil.which("node")
 
 results = []
+skipped = []
+SOURCE_ONLY = False
+
+
+def skip(name, why):
+    skipped.append((name, why))
+    if VERBOSE:
+        print("SKIP " + name + " — " + why)
 
 
 def check(name, ok, detail=""):
@@ -57,6 +68,9 @@ def run_node(script, *args):
 
 def check_artifact():
     apx = os.path.join(ROOT, "plugins", "NordLabAI.apx")
+    if SOURCE_ONLY and not os.path.exists(apx):
+        skip("build artifact", "plugins/ is made by tools/build.ps1")
+        return
     check("build: plugins/NordLabAI.apx exists", os.path.exists(apx))
     if os.path.exists(apx):
         size = os.path.getsize(apx)
@@ -88,7 +102,11 @@ def check_artifact():
 
 
 def check_labels():
-    labels = read_json(os.path.join(CATALOG, "labels.json"))
+    path = os.path.join(CATALOG, "labels.json")
+    if SOURCE_ONLY and not os.path.exists(path):
+        skip("labels", "catalog/labels.json is made by tools/gen_command_labels.py (needs a model key)")
+        return
+    labels = read_json(path)
     index = read_json(os.path.join(CATALOG, "index.json"))
     entries = labels.get("labels") or {}
     check("labels: every command has one", len(entries) == len(index), f"{len(entries)} vs {len(index)}")
@@ -135,6 +153,9 @@ def check_scenarios():
     import check_scenarios as scenarios_tool
 
     if not os.path.isdir(SCENARIO_ROOT):
+        if SOURCE_ONLY:
+            skip("scenarios", "no local scenario folder " + SCENARIO_ROOT)
+            return
         check("scenarios: folder exists", False, SCENARIO_ROOT)
         return
 
@@ -200,10 +221,13 @@ def check_docs():
 
 
 def main():
-    global VERBOSE
+    global VERBOSE, SOURCE_ONLY
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true")
-    VERBOSE = parser.parse_args().verbose
+    parser.add_argument("--source", action="store_true")
+    args = parser.parse_args()
+    VERBOSE = args.verbose
+    SOURCE_ONLY = args.source
 
     check_artifact()
     check_engine()
@@ -216,7 +240,8 @@ def main():
 
     failed = [name for name, ok, _ in results if not ok]
     print()
-    print(f"{len(results) - len(failed)}/{len(results)} checks passed")
+    print(f"{len(results) - len(failed)}/{len(results)} checks passed"
+          + (f", {len(skipped)} groups skipped (--source)" if skipped else ""))
     if failed:
         print("failed:")
         for name in failed:

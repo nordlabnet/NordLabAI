@@ -7,7 +7,7 @@ documents and an action journal.
 
 > Project state — [`PROJECT_STATE.md`](PROJECT_STATE.md) ·
 > catalog site state — [`docs/site-state.md`](docs/site-state.md) ·
-> release notes — [`docs/release-notes-1.0.0.md`](docs/release-notes-1.0.0.md)
+> release notes — [`docs/release-notes-1.2.0.md`](docs/release-notes-1.2.0.md)
 
 ## What it does
 
@@ -31,19 +31,31 @@ documents and an action journal.
 
 ## Installation
 
-Ready-made installer: `installer\out\NordLabAI-Setup-1.0.0.exe` (built by `tools\build-installer.ps1`).
+Ready-made installer: `installer\out\NordLabAI-Setup-<version>.exe` (built by `tools\build-installer.ps1`).
 It shows which Archicad 27–30 versions were found and which language they run in; tick the versions
 you want the add-in registered for and press "Install". The wizard runs in Russian, English, German
 or Spanish; when the language is not supported (or no Archicad is found) it uses English. For an
-unattended install run `NordLabAI-Setup-1.0.0.exe /quiet` (registers every found version).
+unattended install run `NordLabAI-Setup-<version>.exe /quiet` (registers every found version).
 
-You can also install a package directly: `NordLabAI-1.0.0-ru.msi`, `-en.msi`, `-de.msi` or
+You can also install a package directly: `NordLabAI-<version>-ru.msi`, `-en.msi`, `-de.msi` or
 `-es.msi`, for example when deploying through Group Policy. The wizard puts the files into
 `C:\Program Files\NordLabAI\` and registers the add-in in every Archicad version it finds;
 administrator rights are required. After installation: Archicad → **NordLab AI** menu →
 "Settings" → provider, key, "Check".
 
 The installer does not touch user data (`%APPDATA%\NordLabAI`, `Documents\NordLabAI`).
+
+## Where the AI works
+
+NordLab → Settings → **Where the AI works** offers four choices: **Claude subscription** (the
+“Connect to Claude” button opens the NordLab extension in Claude Desktop; press Install there and
+write in a **new** chat), **own API key** (chat in the palette), **another AI program** (ready MCP
+settings for Claude Code, Cursor, VS Code, Windsurf, LM Studio) and **not sure yet**.
+
+The easiest way for any AI program that can run commands on the computer: ask it to “read
+`C:\Program Files\NordLabAI\docs\ai-setup.md` and connect NordLab” — step-by-step instructions
+for the AI. Programs other than Claude Desktop need Node.js 22+ LTS. Windows may warn about an
+unknown publisher: the installer is not code-signed yet.
 
 ## Building from source
 

@@ -7,7 +7,7 @@ paletas de escenarios, documentos y registro de acciones.
 
 > Estado del proyecto — [`PROJECT_STATE.md`](PROJECT_STATE.md) ·
 > estado del sitio del catálogo — [`docs/site-state.md`](docs/site-state.md) ·
-> notas de la versión — [`docs/release-notes-1.0.0.md`](docs/release-notes-1.0.0.md)
+> notas de la versión — [`docs/release-notes-1.2.0.md`](docs/release-notes-1.2.0.md)
 
 ## Qué hace
 
@@ -33,19 +33,31 @@ paletas de escenarios, documentos y registro de acciones.
 
 ## Instalación
 
-Instalador listo: `installer\out\NordLabAI-Setup-1.0.0.exe` (se genera con
+Instalador listo: `installer\out\NordLabAI-Setup-<versión>.exe` (se genera con
 `tools\build-installer.ps1`). Detecta qué versiones de Archicad están instaladas y en qué idioma,
 y lanza el paquete correspondiente a ese idioma (ruso, inglés, alemán o español). Instalación
-desatendida: `NordLabAI-Setup-1.0.0.exe /quiet`.
+desatendida: `NordLabAI-Setup-<versión>.exe /quiet`.
 
-También se pueden instalar los paquetes directamente: `NordLabAI-1.0.0-ru.msi`,
-`NordLabAI-1.0.0-en.msi`, `NordLabAI-1.0.0-de.msi` o `NordLabAI-1.0.0-es.msi` — por ejemplo, para
+También se pueden instalar los paquetes directamente: `NordLabAI-<versión>-ru.msi`,
+`NordLabAI-<versión>-en.msi`, `NordLabAI-<versión>-de.msi` o `NordLabAI-<versión>-es.msi` — por ejemplo, para
 un despliegue mediante directivas de grupo (GPO). El asistente instala los archivos en
 `C:\Program Files\NordLabAI\` y registra el complemento en cada versión de Archicad encontrada; se
 necesitan derechos de administrador. Después de la instalación: Archicad → menú **NordLab AI** →
 «Ajustes» → proveedor, clave, «Comprobar».
 
 El instalador no toca los datos del usuario (`%APPDATA%\NordLabAI`, `Documentos\NordLabAI`).
+
+## Dónde trabaja la IA
+
+NordLab → Settings → **Dónde trabaja la IA** ofrece cuatro opciones: **suscripción de Claude** (el
+botón «Conectar con Claude» abre la extensión NordLab en Claude Desktop; pulse Instalar allí y
+escriba en un chat **nuevo**), **clave API propia** (chat en la paleta), **otro programa de IA**
+(ajustes MCP listos para Claude Code, Cursor, VS Code, Windsurf, LM Studio) y **aún no lo sé**.
+
+Lo más sencillo para cualquier programa de IA que pueda ejecutar comandos en el equipo: pedirle
+«lee `C:\Program Files\NordLabAI\docs\ai-setup.md` y conecta NordLab», instrucciones paso a paso
+para la IA. Los programas distintos de Claude Desktop necesitan Node.js 22+ LTS. Windows puede
+avisar de un editor desconocido: el instalador aún no está firmado.
 
 ## Compilación desde el código fuente
 

@@ -12,7 +12,7 @@
 | Компилятор | Visual Studio Community 2022 17.14 (CMakeLists примеров просят toolset `v142`) |
 | Python | 3.12 (нужен для `Support/Tools/CompileResources.py`) |
 | Ресурсы | `Support/Tools/Win/ResConv.exe` + GTK-DLL |
-| WiX | `C:\Users\count\.dotnet\tools\wix.exe` (есть, если понадобится MSI) |
+| WiX | 5.0.2, `dotnet tool install -g wix --version 5.0.2` (ставит `tools\setup-build-env.ps1`) |
 
 ## Структура DevKit
 
@@ -280,7 +280,7 @@ NordLabAI.
 
 После crash с `DrawingsAutoUpdater`: смотри `unsafe_commands.json` / `check_unsafe.js`,
 не чини сценарий вслепую. Для проверки без выделения: чтение `GetElementsByCriteria`
-(не `smoke_selection.ps1` — он раньше звал selection).
+(не через выделение: API-выделение роняло Archicad вместе с ArchiFrame).
 
 ### Вложения в диалог
 
@@ -579,8 +579,7 @@ Ask отвечает на вопросы, а не планирует и не м�
 
 `Set-Content` в PowerShell превращает `Русский` в `Р СѓСЃСЃРєРёР№`, а `Español` в `EspaГ±ol`.
 Правило: HTML-ресурсы править только файловыми инструментами (write/edit), либо отдельным
-Python-скриптом, который читает и пишет UTF-8 явно. Готовые скрипты:
-`tools/fix_settings_utf8.py`, `tools/fix_lang_options.py`.
+Python-скриптом, который читает и пишет UTF-8 явно.
 
 ## Веб-поиск (Brave Search) — реализовано
 
@@ -600,7 +599,7 @@ JS  → первые 5 результатов: "1. заголовок / URL / с
 - Ключ проверен с этой машины: `HTTP 200`, выдача релевантная (Graphisoft Community).
 
 **Грабли:** `Set-Content` в PowerShell портит UTF-8 (`вЂ”`, `вЂ¦`) в этих HTML-файлах —
-чинили `tools/fix_settings_utf8.py`. Правки HTML делать только файловыми инструментами.
+чинили отдельным разовым скриптом. Правки HTML делать только файловыми инструментами.
 
 ## Подтверждение опасных действий (Agent)
 

@@ -7,7 +7,7 @@ Dokumente und Aktionsjournal.
 
 > Projektstatus — [`PROJECT_STATE.md`](PROJECT_STATE.md) ·
 > Status der Katalog-Website — [`docs/site-state.md`](docs/site-state.md) ·
-> Versionshinweise — [`docs/release-notes-1.0.0.md`](docs/release-notes-1.0.0.md)
+> Versionshinweise — [`docs/release-notes-1.2.0.md`](docs/release-notes-1.2.0.md)
 
 ## Funktionen
 
@@ -34,14 +34,14 @@ Dokumente und Aktionsjournal.
 
 ## Installation
 
-Fertiges Installationsprogramm: `installer\out\NordLabAI-Setup-1.0.0.exe` (wird von
+Fertiges Installationsprogramm: `installer\out\NordLabAI-Setup-<Version>.exe` (wird von
 `tools\build-installer.ps1` gebaut). Es ermittelt, welche Archicad-Versionen installiert sind und in
 welcher Sprache sie laufen, und startet das passende Paket; ist keine passende Sprache vorhanden,
 wird das englische Paket verwendet. Unbeaufsichtigte Installation:
-`NordLabAI-Setup-1.0.0.exe /quiet`.
+`NordLabAI-Setup-<Version>.exe /quiet`.
 
-Sie können auch direkt installieren: `NordLabAI-1.0.0-ru.msi`, `NordLabAI-1.0.0-en.msi`,
-`NordLabAI-1.0.0-de.msi` oder `NordLabAI-1.0.0-es.msi` — etwa für die Bereitstellung über
+Sie können auch direkt installieren: `NordLabAI-<Version>-ru.msi`, `NordLabAI-<Version>-en.msi`,
+`NordLabAI-<Version>-de.msi` oder `NordLabAI-<Version>-es.msi` — etwa für die Bereitstellung über
 Gruppenrichtlinien. Der Assistent legt die Dateien in `C:\Program Files\NordLabAI\` ab und
 registriert das Add-in in jeder gefundenen Archicad-Version; Administratorrechte sind erforderlich.
 Nach der Installation: Archicad → Menü **NordLab AI** → „Einstellungen“ → Anbieter, Schlüssel,
@@ -49,6 +49,19 @@ Nach der Installation: Archicad → Menü **NordLab AI** → „Einstellungen“
 
 Das Installationsprogramm lässt Benutzerdaten (`%APPDATA%\NordLabAI`, `Dokumente\NordLabAI`)
 unverändert.
+
+## Wo die KI arbeitet
+
+NordLab → Settings → **Wo die KI arbeitet** bietet vier Varianten: **Claude-Abo** (die
+Schaltfläche „Mit Claude verbinden“ öffnet die Erweiterung NordLab in Claude Desktop; dort
+„Installieren“ und in einem **neuen** Chat schreiben), **eigener API-Schlüssel** (Chat in der
+Palette), **anderes KI-Programm** (fertige MCP-Einstellungen für Claude Code, Cursor, VS Code,
+Windsurf, LM Studio) und **noch unklar**.
+
+Am einfachsten für jedes KI-Programm, das Befehle auf dem Rechner ausführen kann: „Lies
+`C:\Program Files\NordLabAI\docs\ai-setup.md` und verbinde NordLab“ — eine Schritt-für-Schritt-
+Anleitung für die KI. Programme außer Claude Desktop brauchen Node.js 22+ LTS. Windows kann vor
+einem unbekannten Herausgeber warnen: das Installationsprogramm ist noch nicht signiert.
 
 ## Aus dem Quellcode bauen
 

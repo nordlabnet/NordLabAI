@@ -1,15 +1,15 @@
 # Build the NordLabAI installers.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1
-#   powershell ... -File tools\build-installer.ps1 -Version 1.0.1
+#   powershell ... -File tools\build-installer.ps1 -Version 1.2.1
 #
 # Produces, in installer\out:
 #
-#   NordLabAI-1.0.0-ru.msi     Russian wizard and Russian docs
-#   NordLabAI-1.0.0-en.msi     English wizard and English docs
-#   NordLabAI-1.0.0-de.msi     German wizard and German docs
-#   NordLabAI-1.0.0-es.msi     Spanish wizard and Spanish docs
-#   NordLabAI-Setup-1.0.0.exe  launcher: finds the Archicad language, shows what it
+#   NordLabAI-1.2.0-ru.msi     Russian wizard and Russian docs
+#   NordLabAI-1.2.0-en.msi     English wizard and English docs
+#   NordLabAI-1.2.0-de.msi     German wizard and German docs
+#   NordLabAI-1.2.0-es.msi     Spanish wizard and Spanish docs
+#   NordLabAI-Setup-1.2.0.exe  launcher: finds the Archicad language, shows what it
 #                              found and runs the matching MSI (English fallback)
 #
 # The launcher is the file users should run; the MSIs stay available for silent
@@ -18,7 +18,7 @@
 # Artwork (banner, dialog bitmap, icon) is committed in installer\branding; rebuild it
 # with tools\make-installer-art.ps1 only when the mark changes.
 param(
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.2.0"
 )
 
 $ErrorActionPreference = "Stop"
