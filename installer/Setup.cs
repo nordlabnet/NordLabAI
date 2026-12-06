@@ -82,6 +82,7 @@ static class Setup
             }
 
             string versions = "";
+            string aiMode = "";
             if (!quiet)
             {
                 using (SetupForm form = new SetupForm(found, language))
@@ -92,11 +93,17 @@ static class Setup
                         return 1602;
                     }
                     versions = form.SelectedVersions;
+                    aiMode = form.SelectedAiMode;
                 }
             }
-            Log("versions selected: [" + versions + "]");
+            Log("versions selected: [" + versions + "]; ai: " + aiMode);
 
-            return Install(language, quiet, versions);
+            int code = Install(language, quiet, versions);
+            if (!quiet && (code == 0 || code == 3010))
+            {
+                AfterInstall(language, aiMode);
+            }
+            return code;
         }
         catch (Exception ex)
         {
@@ -518,6 +525,285 @@ static class Setup
         }
     }
 
+    // --- where the AI works -----------------------------------------------------
+
+    // The same choice as Settings -> "Where the AI works" (settings.aiMode), so the
+    // palette opens with it already made. Only the aiMode key is touched.
+    private static void SaveAiMode(string mode)
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NordLabAI");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, "settings.json");
+            string json = File.Exists(file) ? File.ReadAllText(file, Encoding.UTF8).Trim() : "";
+            string pair = "\"aiMode\":\"" + mode + "\"";
+            Regex existing = new Regex("\"aiMode\"\\s*:\\s*\"[^\"]*\"");
+            if (existing.IsMatch(json))
+            {
+                json = existing.Replace(json, pair, 1);
+            }
+            else if (json.StartsWith("{") && json.Length > 2 && json.TrimEnd().EndsWith("}") && json.Substring(1).Trim() != "}")
+            {
+                json = "{" + pair + "," + json.Substring(1);
+            }
+            else
+            {
+                json = "{" + pair + "}";
+            }
+            File.WriteAllText(file, json, new UTF8Encoding(false));
+            Log("settings: aiMode=" + mode);
+        }
+        catch (Exception ex)
+        {
+            Log("settings: aiMode not saved: " + ex.Message);
+        }
+    }
+
+    private static void AfterInstall(int language, string aiMode)
+    {
+        if (string.IsNullOrEmpty(aiMode))
+        {
+            return;
+        }
+        SaveAiMode(aiMode);
+        string root = InstalledRoot();
+        if (aiMode == "claude")
+        {
+            OpenClaudeExtension(language, root);
+        }
+        else if (aiMode == "other")
+        {
+            using (OtherAppsForm form = new OtherAppsForm(language, root))
+            {
+                form.ShowDialog();
+            }
+        }
+        else
+        {
+            MessageBox.Show(
+                L(language,
+                  "NordLabAI is installed. Start Archicad and open NordLab → NordLabAI. The API key is entered in NordLab → Settings.",
+                  "NordLabAI ist installiert. Starten Sie Archicad und öffnen Sie NordLab → NordLabAI. Den API-Schlüssel tragen Sie unter NordLab → Settings ein.",
+                  "NordLabAI se ha instalado. Inicie Archicad y abra NordLab → NordLabAI. La clave API se introduce en NordLab → Settings.",
+                  "NordLabAI установлен. Запустите Archicad и откройте NordLab → NordLabAI. Ключ API вводится в NordLab → Settings."),
+                "NordLabAI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+    }
+
+    // Opening the .mcpb hands it to Claude Desktop, which asks to install the extension.
+    private static void OpenClaudeExtension(int language, string root)
+    {
+        string bundle = Path.Combine(Path.Combine(root, "apx"), "NordLabAI.mcpb");
+        if (!File.Exists(bundle))
+        {
+            Log("claude: " + bundle + " not found");
+            return;
+        }
+        bool opened = false;
+        try
+        {
+            ProcessStartInfo info = new ProcessStartInfo(bundle);
+            info.UseShellExecute = true;
+            Process.Start(info);
+            opened = true;
+        }
+        catch (Exception ex)
+        {
+            Log("claude: open failed: " + ex.Message);
+        }
+        Log("claude: opened=" + opened);
+
+        if (opened)
+        {
+            MessageBox.Show(
+                L(language,
+                  "NordLabAI is installed.\r\n\r\nClaude Desktop now offers to install the NordLab extension: press Install there.\r\nThen start Archicad with a project and, in Claude Desktop, open a NEW chat and write: “Check the Archicad status via NordLab”.",
+                  "NordLabAI ist installiert.\r\n\r\nClaude Desktop bietet jetzt an, die Erweiterung NordLab zu installieren: dort auf Installieren klicken.\r\nDann Archicad mit einem Projekt starten und in Claude Desktop einen NEUEN Chat öffnen: „Prüfe den Archicad-Status über NordLab“.",
+                  "NordLabAI se ha instalado.\r\n\r\nClaude Desktop ofrece ahora instalar la extensión NordLab: pulse Instalar allí.\r\nLuego inicie Archicad con un proyecto y, en Claude Desktop, abra un chat NUEVO: «Comprueba el estado de Archicad con NordLab».",
+                  "NordLabAI установлен.\r\n\r\nClaude Desktop сейчас предложит установить расширение NordLab — нажмите там «Установить».\r\nЗатем запустите Archicad с проектом и в Claude Desktop откройте НОВЫЙ чат: «Проверь статус Archicad через NordLab»."),
+                "NordLabAI", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        DialogResult answer = MessageBox.Show(
+            L(language,
+              "NordLabAI is installed, but Claude Desktop was not found.\r\n\r\nOpen the download page now? After installing Claude Desktop, open NordLab → Settings in Archicad and press “Connect to Claude”.",
+              "NordLabAI ist installiert, aber Claude Desktop wurde nicht gefunden.\r\n\r\nDownload-Seite jetzt öffnen? Nach der Installation in Archicad NordLab → Settings öffnen und „Mit Claude verbinden“ drücken.",
+              "NordLabAI se ha instalado, pero no se ha encontrado Claude Desktop.\r\n\r\n¿Abrir ahora la página de descarga? Después, en Archicad abra NordLab → Settings y pulse «Conectar con Claude».",
+              "NordLabAI установлен, но Claude Desktop не найден.\r\n\r\nОткрыть страницу загрузки? После установки Claude Desktop откройте в Archicad NordLab → Settings и нажмите «Подключить к Claude»."),
+            "NordLabAI", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        if (answer == DialogResult.Yes)
+        {
+            try { Process.Start(new ProcessStartInfo("https://claude.ai/download") { UseShellExecute = true }); }
+            catch (Exception ex) { Log("claude: download page: " + ex.Message); }
+        }
+    }
+
+    // Ready MCP settings for programs other than Claude Desktop (same texts as
+    // RFIX/settings.html, "other programs").
+    private sealed class OtherAppsForm : Form
+    {
+        private readonly ComboBox apps = new ComboBox();
+        private readonly Label where = new Label();
+        private readonly TextBox text = new TextBox();
+        private readonly Label status = new Label();
+        private readonly int language;
+        private readonly string node;
+        private readonly string server;
+
+        private static readonly string[] Keys = { "claudecode", "cursor", "vscode", "windsurf", "lmstudio", "generic" };
+
+        public OtherAppsForm(int language, string root)
+        {
+            this.language = language;
+            string mcp = Path.Combine(root, "mcp");
+            server = Path.Combine(Path.Combine(mcp, "server"), "index.js");
+            string bundled = Path.Combine(mcp, "node.exe");
+            node = File.Exists(bundled) ? bundled : "node";
+
+            Text = L(language, "NordLabAI – connect an AI program", "NordLabAI – KI-Programm verbinden", "NordLabAI – conectar un programa de IA", "NordLabAI — подключить программу с ИИ");
+            ClientSize = new Size(560, 470);
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            BackColor = Color.White;
+            Font = new Font("Segoe UI", 9F);
+
+            Label pick = new Label();
+            pick.AutoSize = true;
+            pick.Location = new Point(20, 18);
+            pick.Text = L(language, "Your program:", "Ihr Programm:", "Su programa:", "Ваша программа:");
+
+            apps.DropDownStyle = ComboBoxStyle.DropDownList;
+            apps.Location = new Point(20, 40);
+            apps.Size = new Size(520, 24);
+            apps.Items.AddRange(new object[] {
+                "Claude Code", "Cursor", "VS Code (Copilot)", "Windsurf",
+                L(language, "LM Studio (local models)", "LM Studio (lokale Modelle)", "LM Studio (modelos locales)", "LM Studio (локальные модели)"),
+                L(language, "Other (mcpServers format)", "Andere (Format mcpServers)", "Otro (formato mcpServers)", "Другая (формат mcpServers)") });
+            apps.SelectedIndexChanged += delegate { Refresh2(); };
+
+            where.Location = new Point(20, 74);
+            where.Size = new Size(520, 64);
+
+            text.Multiline = true;
+            text.ReadOnly = true;
+            text.ScrollBars = ScrollBars.Vertical;
+            text.Font = new Font("Consolas", 9F);
+            text.Location = new Point(20, 142);
+            text.Size = new Size(520, 190);
+
+            Button copy = new Button();
+            copy.Text = L(language, "Copy", "Kopieren", "Copiar", "Скопировать");
+            copy.Size = new Size(130, 30);
+            copy.Location = new Point(20, 340);
+            copy.Click += delegate {
+                try { Clipboard.SetText(text.Text); status.Text = L(language, "Copied. Paste it (Ctrl+V) where described above.", "Kopiert. Mit Strg+V dort einfügen, wo oben beschrieben.", "Copiado. Péguelo (Ctrl+V) donde se indica arriba.", "Скопировано. Вставьте (Ctrl+V) туда, куда сказано выше."); }
+                catch (Exception ex) { status.Text = ex.Message; }
+            };
+
+            status.Location = new Point(160, 346);
+            status.Size = new Size(380, 20);
+            status.ForeColor = Color.FromArgb(46, 158, 91);
+
+            Label after = new Label();
+            after.Location = new Point(20, 378);
+            after.Size = new Size(520, 44);
+            after.ForeColor = Color.FromArgb(119, 119, 119);
+            after.Text = L(language,
+                "Start Archicad with a project, open a NEW chat in the program and write: “Check the Archicad status via NordLab”. This window can be opened again in NordLab → Settings.",
+                "Archicad mit Projekt starten, im Programm einen NEUEN Chat öffnen: „Prüfe den Archicad-Status über NordLab“. Dieses Fenster gibt es auch unter NordLab → Settings.",
+                "Inicie Archicad con un proyecto, abra un chat NUEVO en el programa: «Comprueba el estado de Archicad con NordLab». Lo mismo está en NordLab → Settings.",
+                "Запустите Archicad с проектом, в программе откройте НОВЫЙ чат и напишите: «Проверь статус Archicad через NordLab». То же самое есть в NordLab → Settings.");
+
+            Button close = new Button();
+            close.Text = L(language, "Done", "Fertig", "Listo", "Готово");
+            close.DialogResult = DialogResult.OK;
+            close.Size = new Size(130, 30);
+            close.Location = new Point(410, 428);
+            AcceptButton = close;
+            CancelButton = close;
+
+            Controls.Add(pick);
+            Controls.Add(apps);
+            Controls.Add(where);
+            Controls.Add(text);
+            Controls.Add(copy);
+            Controls.Add(status);
+            Controls.Add(after);
+            Controls.Add(close);
+            apps.SelectedIndex = 0;
+        }
+
+        private static string J(string value)
+        {
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        }
+
+        private void Refresh2()
+        {
+            string key = Keys[Math.Max(0, apps.SelectedIndex)];
+            string servers = "{\r\n  \"mcpServers\": {\r\n    \"nordlab\": {\r\n      \"command\": " + J(node) +
+                ",\r\n      \"args\": [" + J(server) + "]\r\n    }\r\n  }\r\n}";
+            string howTo;
+            string snippet = servers;
+            if (key == "claudecode")
+            {
+                snippet = "claude mcp add --scope user nordlab -- \"" + node + "\" \"" + server + "\"";
+                howTo = L(language, "Open the command prompt (Win+R → cmd), paste this command and press Enter. Then start a new Claude Code session.",
+                    "Eingabeaufforderung öffnen (Win+R → cmd), diesen Befehl einfügen, Enter. Dann eine neue Claude-Code-Sitzung starten.",
+                    "Abra la línea de comandos (Win+R → cmd), pegue este comando y pulse Intro. Luego inicie una sesión nueva de Claude Code.",
+                    "Откройте командную строку (Win+R → cmd), вставьте команду и нажмите Enter. Потом начните новую сессию Claude Code.");
+            }
+            else if (key == "cursor")
+            {
+                howTo = L(language, "Cursor: Settings → MCP → Add new global MCP server. Replace the contents of mcp.json with this text (or add the nordlab block to mcpServers) and save.",
+                    "Cursor: Settings → MCP → Add new global MCP server. Inhalt von mcp.json durch diesen Text ersetzen (oder den Block nordlab in mcpServers einfügen) und speichern.",
+                    "Cursor: Settings → MCP → Add new global MCP server. Sustituya el contenido de mcp.json por este texto (o añada el bloque nordlab a mcpServers) y guarde.",
+                    "Cursor: Settings → MCP → Add new global MCP server. Замените содержимое mcp.json этим текстом (или добавьте блок nordlab в mcpServers) и сохраните.");
+            }
+            else if (key == "vscode")
+            {
+                snippet = "{\r\n  \"servers\": {\r\n    \"nordlab\": {\r\n      \"type\": \"stdio\",\r\n      \"command\": " + J(node) +
+                    ",\r\n      \"args\": [" + J(server) + "]\r\n    }\r\n  }\r\n}";
+                howTo = L(language, "VS Code: Ctrl+Shift+P → “MCP: Open User Configuration”. Paste the text (or the nordlab block into servers), save, then use Agent mode in Copilot chat.",
+                    "VS Code: Strg+Umschalt+P → „MCP: Open User Configuration“. Text einfügen (oder Block nordlab in servers), speichern, im Copilot-Chat den Agent-Modus wählen.",
+                    "VS Code: Ctrl+Mayús+P → «MCP: Open User Configuration». Pegue el texto (o el bloque nordlab en servers), guarde y use el modo Agent en el chat de Copilot.",
+                    "VS Code: Ctrl+Shift+P → «MCP: Open User Configuration». Вставьте текст (или блок nordlab в servers), сохраните, в чате Copilot выберите режим Agent.");
+            }
+            else if (key == "windsurf")
+            {
+                howTo = L(language, "Windsurf: Settings → Cascade → MCP Servers → View raw config. Paste the text (or the nordlab block into mcpServers), save and press Refresh.",
+                    "Windsurf: Settings → Cascade → MCP Servers → View raw config. Text einfügen (oder Block nordlab in mcpServers), speichern, Refresh.",
+                    "Windsurf: Settings → Cascade → MCP Servers → View raw config. Pegue el texto (o el bloque nordlab en mcpServers), guarde y pulse Refresh.",
+                    "Windsurf: Settings → Cascade → MCP Servers → View raw config. Вставьте текст (или блок nordlab в mcpServers), сохраните и нажмите Refresh.");
+            }
+            else if (key == "lmstudio")
+            {
+                howTo = L(language, "LM Studio: Program tab on the right → Install → Edit mcp.json. Paste the text (or the nordlab block into mcpServers) and save. Pick a model with tool use.",
+                    "LM Studio: rechts Tab Program → Install → Edit mcp.json. Text einfügen (oder Block nordlab in mcpServers) und speichern. Ein Modell mit Tool-Use wählen.",
+                    "LM Studio: pestaña Program a la derecha → Install → Edit mcp.json. Pegue el texto (o el bloque nordlab en mcpServers) y guarde. Elija un modelo con tool use.",
+                    "LM Studio: справа вкладка Program → Install → Edit mcp.json. Вставьте текст (или блок nordlab в mcpServers) и сохраните. Модель — с поддержкой инструментов.");
+            }
+            else
+            {
+                howTo = L(language, "Most programs understand this format: paste it into their MCP settings file.",
+                    "Die meisten Programme verstehen dieses Format: in ihre MCP-Einstellungsdatei einfügen.",
+                    "La mayoría de programas entienden este formato: péguelo en su archivo de ajustes MCP.",
+                    "Большинство программ понимают этот формат: вставьте его в их файл настроек MCP.");
+            }
+            if (node == "node")
+            {
+                howTo += L(language, " Node.js is needed (nodejs.org).", " Node.js wird benötigt (nodejs.org).", " Se necesita Node.js (nodejs.org).", " Нужен Node.js (nodejs.org).");
+            }
+            where.Text = howTo;
+            text.Text = snippet;
+            status.Text = "";
+        }
+    }
+
     // --- launcher window ------------------------------------------------------
 
     private sealed class SetupForm : Form
@@ -525,6 +811,8 @@ static class Setup
         private readonly List<CheckBox> boxes = new List<CheckBox>();
         private readonly List<int> versions;
         private readonly Button installButton;
+        private readonly List<RadioButton> aiButtons = new List<RadioButton>();
+        private static readonly string[] AiModes = { "claude", "api", "other", "unsure" };
 
         public SetupForm(List<AcInstall> found, int language)
         {
@@ -532,7 +820,7 @@ static class Setup
 
             SuspendLayout();
             Text = L(language, "NordLabAI Setup", "NordLabAI – Installation", "Instalación de NordLabAI", "NordLabAI — установка");
-            ClientSize = new Size(540, 430);
+            ClientSize = new Size(540, 560);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -605,6 +893,29 @@ static class Setup
                 y += 28;
             }
 
+            Label aiLabel = new Label();
+            aiLabel.AutoSize = true;
+            aiLabel.Location = new Point(28, y + 10);
+            aiLabel.Text = L(language, "Where will the AI work?", "Wo soll die KI arbeiten?", "¿Dónde trabajará la IA?", "Где будет работать ИИ?");
+            Controls.Add(aiLabel);
+            y += 34;
+            string[] aiTexts = {
+                L(language, "Claude subscription (Claude Desktop app)", "Claude-Abo (App Claude Desktop)", "Suscripción de Claude (app Claude Desktop)", "Claude по подписке (приложение Claude Desktop)"),
+                L(language, "Own API key (chat in the NordLabAI palette)", "Eigener API-Schlüssel (Chat in der NordLabAI-Palette)", "Clave API propia (chat en la paleta NordLabAI)", "Свой ключ API (чат прямо в палитре NordLabAI)"),
+                L(language, "Another AI program (Cursor, VS Code, LM Studio…)", "Anderes KI-Programm (Cursor, VS Code, LM Studio…)", "Otro programa de IA (Cursor, VS Code, LM Studio…)", "Другая программа с ИИ (Cursor, VS Code, LM Studio…)"),
+                L(language, "Not sure yet (decide later in Settings)", "Noch unklar (später in den Einstellungen)", "Aún no lo sé (decidir luego en Ajustes)", "Пока не знаю (выберу потом в Настройках)") };
+            for (int i = 0; i < aiTexts.Length; i++)
+            {
+                RadioButton radio = new RadioButton();
+                radio.AutoSize = true;
+                radio.Location = new Point(31, y);
+                radio.Text = aiTexts[i];
+                radio.Checked = i == 0;
+                aiButtons.Add(radio);
+                Controls.Add(radio);
+                y += 26;
+            }
+
             Label languageLabel = new Label();
             languageLabel.AutoSize = false;
             languageLabel.Location = new Point(28, y + 12);
@@ -627,13 +938,13 @@ static class Setup
             installButton.Text = L(language, "Install", "Installieren", "Instalar", "Установить");
             installButton.DialogResult = DialogResult.OK;
             installButton.Size = new Size(130, 32);
-            installButton.Location = new Point(382, 384);
+            installButton.Location = new Point(382, 514);
 
             Button cancel = new Button();
             cancel.Text = L(language, "Cancel", "Abbrechen", "Cancelar", "Отмена");
             cancel.DialogResult = DialogResult.Cancel;
             cancel.Size = new Size(130, 32);
-            cancel.Location = new Point(242, 384);
+            cancel.Location = new Point(242, 514);
 
             AcceptButton = installButton;
             CancelButton = cancel;
@@ -663,6 +974,18 @@ static class Setup
                     }
                 }
                 return string.Join(",", selected.ToArray());
+            }
+        }
+
+        public string SelectedAiMode
+        {
+            get
+            {
+                for (int i = 0; i < aiButtons.Count; i++)
+                {
+                    if (aiButtons[i].Checked) { return AiModes[i]; }
+                }
+                return "";
             }
         }
 
