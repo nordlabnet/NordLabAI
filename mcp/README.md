@@ -46,7 +46,7 @@ python tools\pack_mcpb.py                    # -> dist\NordLabAI.mcpb
 
 Внутри пакета — сервер и каталог; Claude Desktop запускает его своим Node, ставить ничего не нужно.
 
-**Claude Code:** нужен Node 18+.
+**Claude Code:** нужен Node.js 22+ (LTS).
 
 ```powershell
 claude mcp add nordlab -- node C:\path\to\NordLabAI\mcp\server\index.js
@@ -54,8 +54,10 @@ claude mcp add nordlab -- node C:\path\to\NordLabAI\mcp\server\index.js
 
 **Другие программы (Cursor, VS Code, Windsurf, LM Studio…):** проще всего — в Archicad
 «NordLab → Settings → Где работает ИИ → Другая программа с ИИ»: выбрать программу, нажать
-«Скопировать», вставить туда, куда сказано. Установщик кладёт рядом свой `mcp\node.exe`, так что
-Node ставить не нужно. Вручную, формат `mcpServers` (Cursor `~/.cursor/mcp.json`, Windsurf
+«Скопировать», вставить туда, куда сказано. Ещё проще — попросить свой ИИ: «Прочитай
+`C:\Program Files\NordLabAI\docs\ai-setup.md` и подключи NordLab» (`docs/ai-setup.md`: пошаговая
+инструкция для ИИ, вместе с установкой Node.js). Node.js NordLab не поставляет: свой Node есть
+только у Claude Desktop, для остальных нужен системный Node.js 22+ LTS. Вручную, формат `mcpServers` (Cursor `~/.cursor/mcp.json`, Windsurf
 `~/.codeium/windsurf/mcp_config.json`, LM Studio `mcp.json`):
 
 ```json

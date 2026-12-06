@@ -69,6 +69,7 @@
     <div class="hint" id="claudeStatus"></div>
   </div>
   <div class="aiPane" id="paneOther" hidden>
+    <div class="hint" id="mcpAiHint" style="margin-bottom:10px"><b>Проще всего:</b> напишите своему ИИ (в программе, которая умеет выполнять команды): «Прочитай файл <span id="mcpDoc">docs\ai-setup.md</span> и подключи NordLab». Он всё установит и настроит сам. Или вручную:</div>
     <div class="field">
       <label>Программа</label>
       <select id="mcpApp">
@@ -562,7 +563,8 @@ async function refreshMcpConfig() {
     $('#mcpText').value = '';
     return;
   }
-  $('#mcpWhere').textContent = app.where + (mcpPaths.node ? '' : ' Нужен Node.js (nodejs.org), его в этой сборке нет.');
+  $('#mcpDoc').textContent = mcpPaths.server.replace(/\\mcp\\server\\index\.js$/i, '\\docs\\ai-setup.md');
+  $('#mcpWhere').textContent = app.where + (mcpPaths.node ? '' : ' Нужен Node.js 22+ LTS (nodejs.org).');
   $('#mcpText').value = app.text(mcpPaths.node || 'node', [mcpPaths.server]);
   $('#mcpStatus').textContent = '';
 }

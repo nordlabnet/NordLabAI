@@ -117,6 +117,8 @@ function New-Payload([string]$language) {
 
     Copy-Item (Join-Path $root "LICENSE") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") (Join-Path $payload "docs") -Force
+    # Instructions an AI assistant follows to connect NordLab to the user's program.
+    Copy-Item (Join-Path $root "docs\ai-setup.md") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $installer "Register-AddOn.ps1") (Join-Path $payload "scripts") -Force
     Copy-Item (Join-Path $installer "license.rtf") $payload -Force
 
