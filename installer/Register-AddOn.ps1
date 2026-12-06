@@ -32,6 +32,24 @@ function Normalize-Path([string]$path) {
     return ($path -replace '\\', '/')
 }
 
+# "Archicad 27.0.0 RUS RC2" is a release-candidate key. Case-sensitive and as a word:
+# -match is case-insensitive in PowerShell, and "aRChicad" itself contains "rc".
+function Test-RcKey([string]$name) {
+    return $name -cmatch '(^|\s)RC\d*(\s|$)'
+}
+
+# The add-on folder is localized ("Add-Ons", "Расширения Archicad", "Erweiterungen"...).
+# Archicad\Add-Ons is tried first, then the folder that holds Archicad's own .apx files.
+function Get-AddOnFolder([string]$archicadFolder) {
+    $plain = Join-Path $archicadFolder "Add-Ons"
+    if (Test-Path $plain) { return $plain }
+    $hit = Get-ChildItem $archicadFolder -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Get-ChildItem $_.FullName -Filter "*.apx" -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-Object -First 1 } |
+        Select-Object -First 1
+    if ($hit) { return $hit.FullName }
+    return $null
+}
+
 function Get-IncludeKey([string]$version) {
     $base = "HKCU:\Software\Graphisoft\Archicad"
     if (-not (Test-Path $base)) { return @() }
@@ -39,19 +57,19 @@ function Get-IncludeKey([string]$version) {
     foreach ($key in Get-ChildItem $base) {
         # RC keys belong to an old release-candidate installation. Registering the same
         # APX there made Archicad load it twice and show the menu twice.
-        if ($key.PSChildName -match "^Archicad $version\." -and $key.PSChildName -notmatch 'RC') {
+        if ($key.PSChildName -match "^Archicad $version\." -and -not (Test-RcKey $key.PSChildName)) {
             $keys += (Join-Path $key.PSPath "Add-On Manager\Include")
         }
     }
     return $keys
 }
 
-function Get-AllIncludeKey([string]$version) {
+function Get-RcIncludeKey([string]$version) {
     $base = "HKCU:\Software\Graphisoft\Archicad"
     if (-not (Test-Path $base)) { return @() }
     $keys = @()
     foreach ($key in Get-ChildItem $base) {
-        if ($key.PSChildName -match "^Archicad $version\.") {
+        if ($key.PSChildName -match "^Archicad $version\." -and (Test-RcKey $key.PSChildName)) {
             $keys += (Join-Path $key.PSPath "Add-On Manager\Include")
         }
     }
@@ -172,8 +190,8 @@ if ($Mode -eq "install") {
         if ($keys.Count -eq 0) {
             # Archicad has never been started for this user: drop the add-on into
             # its own Add-Ons folder instead, where Archicad finds it on start.
-            $addons = Join-Path $install.Folder "Add-Ons"
-            if (Test-Path $addons) {
+            $addons = Get-AddOnFolder $install.Folder
+            if ($addons) {
                 Copy-Item $install.Package (Join-Path $addons "NordLabAI.apx") -Force
             }
         } else {
@@ -186,9 +204,7 @@ if ($Mode -eq "install") {
     # made Archicad load it twice (two menus). Drop those entries.
     $prefix = Normalize-Path (Join-Path $Root "apx")
     for ($version = 27; $version -le 30; $version++) {
-        foreach ($key in Get-AllIncludeKey $version) {
-            if ($key -match 'RC') { Remove-Include $key $prefix }
-        }
+        foreach ($key in Get-RcIncludeKey $version) { Remove-Include $key $prefix }
     }
 } else {
     $prefix = Normalize-Path (Join-Path $Root "apx")
@@ -197,8 +213,11 @@ if ($Mode -eq "install") {
         Clear-Disable $version $prefix
     }
     foreach ($install in $installs) {
-        $copy = Join-Path (Join-Path $install.Folder "Add-Ons") "NordLabAI.apx"
-        if (Test-Path $copy) { Remove-Item $copy -Force }
+        $addons = Get-AddOnFolder $install.Folder
+        if ($addons) {
+            $copy = Join-Path $addons "NordLabAI.apx"
+            if (Test-Path $copy) { Remove-Item $copy -Force }
+        }
     }
 }
 
