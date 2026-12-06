@@ -105,6 +105,15 @@ function New-Payload([string]$language) {
     & python (Join-Path $root "tools\pack_mcpb.py") --out (Join-Path $payload "apx\NordLabAI.mcpb")
     if ($LASTEXITCODE -ne 0) { throw "tools\pack_mcpb.py failed" }
 
+    # The same server for other MCP programs (Cursor, VS Code, LM Studio...): Settings shows
+    # a ready config pointing at <install>\mcp\node.exe <install>\mcp\server\index.js, so the
+    # user needs no Node of their own. The server finds the catalogue in <install>\apx\catalog.
+    New-Item -ItemType Directory -Path (Join-Path $payload "mcp\server") -Force | Out-Null
+    Copy-Item (Join-Path $root "mcp\server\*.js") (Join-Path $payload "mcp\server") -Force
+    $node = (Get-Command node -ErrorAction SilentlyContinue).Source
+    if (-not $node) { throw "node.exe not found on PATH (it is shipped as mcp\node.exe)" }
+    Copy-Item $node (Join-Path $payload "mcp\node.exe") -Force
+
     # Translator review sheet, not part of the shipped catalogue.
     $review = Join-Path $payload "apx\catalog\labels.review.tsv"
     if (Test-Path $review) { Remove-Item $review -Force }

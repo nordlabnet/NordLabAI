@@ -52,6 +52,21 @@ python tools\pack_mcpb.py                    # -> dist\NordLabAI.mcpb
 claude mcp add nordlab -- node C:\path\to\NordLabAI\mcp\server\index.js
 ```
 
+**Другие программы (Cursor, VS Code, Windsurf, LM Studio…):** проще всего — в Archicad
+«NordLab → Settings → Где работает ИИ → Другая программа с ИИ»: выбрать программу, нажать
+«Скопировать», вставить туда, куда сказано. Установщик кладёт рядом свой `mcp\node.exe`, так что
+Node ставить не нужно. Вручную, формат `mcpServers` (Cursor `~/.cursor/mcp.json`, Windsurf
+`~/.codeium/windsurf/mcp_config.json`, LM Studio `mcp.json`):
+
+```json
+{ "mcpServers": { "nordlab": {
+  "command": "C:\\Program Files\\NordLabAI\\mcp\\node.exe",
+  "args": ["C:\\Program Files\\NordLabAI\\mcp\\server\\index.js"] } } }
+```
+
+VS Code (`MCP: Open User Configuration`) — то же внутри `"servers"` с `"type": "stdio"`.
+Проверено живьём только с Claude; маленькие локальные модели с 800 командами справляются плохо.
+
 ## Настройки (переменные окружения)
 
 | Переменная | Значение |

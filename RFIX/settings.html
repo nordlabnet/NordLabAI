@@ -53,6 +53,8 @@
     <span><b>Claude по подписке</b><span class="hint">Вы пишете в приложении Claude Desktop, а он работает с открытым проектом. Ключ API не нужен, оплата — ваша подписка Claude.</span></span></label>
   <label class="choice" data-ai="api"><input type="radio" name="aiMode" value="api">
     <span><b>Свой ключ API</b><span class="hint">Чат прямо в палитре NordLabAI. Нужен ключ провайдера (DeepSeek, OpenAI, Gemini и др.), оплата по расходу.</span></span></label>
+  <label class="choice" data-ai="other"><input type="radio" name="aiMode" value="other">
+    <span><b>Другая программа с ИИ</b><span class="hint">Cursor, VS Code, Windsurf, LM Studio (локальные модели) и другие, кто умеет MCP. Даю готовые настройки — скопировать и вставить.</span></span></label>
   <label class="choice" data-ai="unsure"><input type="radio" name="aiMode" value="unsure">
     <span><b>Пока не знаю</b><span class="hint">Покажу, чем они отличаются.</span></span></label>
 
@@ -66,9 +68,28 @@
     </div>
     <div class="hint" id="claudeStatus"></div>
   </div>
+  <div class="aiPane" id="paneOther" hidden>
+    <div class="field">
+      <label>Программа</label>
+      <select id="mcpApp">
+        <option value="claudecode">Claude Code</option>
+        <option value="cursor">Cursor</option>
+        <option value="vscode">VS Code (Copilot)</option>
+        <option value="windsurf">Windsurf</option>
+        <option value="lmstudio">LM Studio (локальные модели)</option>
+        <option value="generic">Другая (формат mcpServers)</option>
+      </select>
+    </div>
+    <div class="hint" id="mcpWhere"></div>
+    <textarea id="mcpText" readonly rows="9" style="width:100%;font:11px Consolas,monospace;margin-top:6px;border:1px solid var(--line2);padding:6px"></textarea>
+    <div class="btnrow"><button class="primary" id="mcpCopy">Скопировать</button></div>
+    <div class="hint" id="mcpStatus"></div>
+    <div class="hint">Archicad с проектом должен быть открыт. В программе начните <b>новый</b> чат и напишите: «Проверь статус Archicad через NordLab». Модель нужна сильная: с маленькими локальными моделями работа с 800 командами идёт плохо.</div>
+  </div>
   <div class="aiPane" id="paneUnsure" hidden>
     <div class="hint"><b>Claude по подписке</b> — если у вас уже есть подписка Claude или вы готовы её оформить: фиксированная плата в месяц, общение в приложении Claude, Archicad должен быть открыт рядом.</div>
     <div class="hint"><b>Свой ключ API</b> — если нужен чат прямо в Archicad или другой провайдер (например, DeepSeek — дёшево): платите за каждый запрос, ключ берётся на сайте провайдера.</div>
+    <div class="hint"><b>Другая программа с ИИ</b> — если вы уже работаете в Cursor, VS Code или LM Studio: NordLab подключается к ним так же, как к Claude.</div>
     <div class="hint">Выбор можно поменять здесь в любой момент.</div>
   </div>
 </div>
@@ -360,7 +381,7 @@ function rememberSearchKey() {
 // No choice saved yet: someone with a key keeps the in-palette chat, everyone else is
 // asked (the "not sure" pane explains both).
 function aiModeOf(s) {
-  if (s.aiMode === 'claude' || s.aiMode === 'api' || s.aiMode === 'unsure') return s.aiMode;
+  if (['claude', 'other', 'api', 'unsure'].includes(s.aiMode)) return s.aiMode;
   return s.apiKey ? 'api' : 'unsure';
 }
 
@@ -369,6 +390,8 @@ function applyAiMode(mode) {
   document.querySelectorAll('.choice').forEach(c => c.classList.toggle('on', c.dataset.ai === mode));
   $('#paneClaude').hidden = mode !== 'claude';
   $('#paneUnsure').hidden = mode !== 'unsure';
+  $('#paneOther').hidden = mode !== 'other';
+  if (mode === 'other') refreshMcpConfig();
   document.querySelectorAll('.apiOnly').forEach(el => { el.hidden = mode !== 'api'; });
 }
 
@@ -511,6 +534,48 @@ document.querySelectorAll('input[name=aiMode]').forEach(r => r.addEventListener(
   applyAiMode(r.value);
   if (window.NordLab) await saveSettings(true);
 }));
+
+// --- Settings for other MCP programs -------------------------------------------
+let mcpPaths = null;
+const MCP_APPS = {
+  claudecode: { where: 'Откройте командную строку (Win+R → cmd) и вставьте эту команду. Потом начните новую сессию Claude Code.',
+                text: (cmd, args) => 'claude mcp add --scope user nordlab -- ' + [cmd].concat(args).map(a => '"' + a + '"').join(' ') },
+  cursor:     { where: 'Cursor: Settings → MCP → Add new global MCP server. Откроется файл mcp.json — замените его содержимое этим текстом (или добавьте блок nordlab в mcpServers) и сохраните.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  vscode:     { where: 'VS Code: Ctrl+Shift+P → «MCP: Open User Configuration». Вставьте текст (или блок nordlab в servers), сохраните, затем в чате Copilot выберите режим Agent.',
+                text: (cmd, args) => JSON.stringify({ servers: { nordlab: { type: 'stdio', command: cmd, args: args } } }, null, 2) },
+  windsurf:   { where: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Вставьте текст (или блок nordlab в mcpServers), сохраните и нажмите Refresh.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  lmstudio:   { where: 'LM Studio: справа вкладка Program → Install → Edit mcp.json. Вставьте текст (или блок nordlab в mcpServers) и сохраните. Модель выбирайте с поддержкой инструментов (tool use).',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  generic:    { where: 'Большинство программ понимают этот формат. Вставьте его в их файл настроек MCP.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) }
+};
+
+async function refreshMcpConfig() {
+  if (!mcpPaths) {
+    try { mcpPaths = JSON.parse(await NordLab.mcpPaths()); } catch (e) { mcpPaths = { server: '', node: '' }; }
+  }
+  const app = MCP_APPS[$('#mcpApp').value] || MCP_APPS.generic;
+  if (!mcpPaths.server) {
+    $('#mcpWhere').textContent = 'Не найден сервер NordLab (папка mcp рядом с плагином). Переустановите NordLabAI.';
+    $('#mcpText').value = '';
+    return;
+  }
+  $('#mcpWhere').textContent = app.where + (mcpPaths.node ? '' : ' Нужен Node.js (nodejs.org), его в этой сборке нет.');
+  $('#mcpText').value = app.text(mcpPaths.node || 'node', [mcpPaths.server]);
+  $('#mcpStatus').textContent = '';
+}
+
+$('#mcpApp').addEventListener('change', refreshMcpConfig);
+$('#mcpCopy').addEventListener('click', async () => {
+  const ta = $('#mcpText');
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) {} }
+  $('#mcpStatus').textContent = ok ? 'Скопировано. Вставьте (Ctrl+V) туда, где сказано выше.' : 'Не скопировалось: выделите текст и нажмите Ctrl+C.';
+  $('#mcpStatus').className = ok ? 'hint ok-line' : 'hint err-line';
+});
 
 $('#getClaude').addEventListener('click', () => { if (window.NordLab) NordLab.openUrl('https://claude.ai/download'); });
 

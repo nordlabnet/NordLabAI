@@ -439,6 +439,28 @@ void	NordLabPalette::RegisterBridge ()
 #endif
 	}));
 
+	// Settings, "other programs": where the MCP server and a Node to run it are, so the
+	// palette can show a ready config. Installed: <dir>\apx\NordLabAI.apx, <dir>\mcp\server,
+	// <dir>\mcp\node.exe. Built with build-all: <repo>\dist\<ver>\, <repo>\mcp\server,
+	// Node from PATH.
+	js->AddItem (new JS::Function ("mcpPaths", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		std::error_code ec;
+		const fs::path	dir = fs::path (nordlab::ModuleDir ());
+		std::string		server, node;
+		for (const fs::path& base : { dir.parent_path (), dir.parent_path ().parent_path () }) {
+			const fs::path index = base / "mcp" / "server" / "index.js";
+			if (fs::is_regular_file (index, ec)) {
+				server = index.string ();
+				const fs::path bundled = base / "mcp" / "node.exe";
+				if (fs::is_regular_file (bundled, ec))
+					node = bundled.string ();
+				break;
+			}
+		}
+		return new JS::Value (GS::UniString (("{\"server\":\"" + JsonEscape (server) + "\",\"node\":\"" +
+											  JsonEscape (node) + "\"}").c_str ()));
+	}));
+
 	js->AddItem (new JS::Function ("revealPath", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 #ifdef _WIN32
 		std::string raw = JSString (param);
