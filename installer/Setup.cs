@@ -309,8 +309,67 @@ static class Setup
                 }
             }
         }
+        AddNeverStartedArchicads(result);
         result.Sort(delegate(AcInstall a, AcInstall b) { return Number(b.Version) - Number(a.Version); });
         return result;
+    }
+
+    // Archicad creates its HKCU key on the first start, so an Archicad that was installed
+    // but never started is only in the uninstall list ("Archicad 28 R1 INT"). Offer it
+    // too; Register-AddOn.ps1 creates the key with the same name Archicad would use.
+    private static void AddNeverStartedArchicads(List<AcInstall> result)
+    {
+        try
+        {
+            using (RegistryKey machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (RegistryKey uninstall = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"))
+            {
+                if (uninstall == null)
+                {
+                    return;
+                }
+                foreach (string name in uninstall.GetSubKeyNames())
+                {
+                    using (RegistryKey entry = uninstall.OpenSubKey(name))
+                    {
+                        string display = entry == null ? null : entry.GetValue("DisplayName") as string;
+                        if (string.IsNullOrEmpty(display))
+                        {
+                            continue;
+                        }
+                        Match match = Regex.Match(display, @"^Archicad\s+(\d+)\b.*\b([A-Za-z]{3})\s*$");
+                        if (!match.Success)
+                        {
+                            continue;
+                        }
+                        string version = match.Groups[1].Value;
+                        bool known = false;
+                        foreach (AcInstall install in result)
+                        {
+                            if (install.Version == version) { known = true; break; }
+                        }
+                        if (known)
+                        {
+                            continue;
+                        }
+                        string location = entry.GetValue("InstallLocation") as string;
+                        string exe = string.IsNullOrEmpty(location) ? DefaultExecutable(version) : Path.Combine(location, "Archicad.exe");
+                        if (!File.Exists(exe))
+                        {
+                            continue;
+                        }
+                        AcInstall found = new AcInstall();
+                        found.Version = version;
+                        found.Language = match.Groups[2].Value.ToUpperInvariant();
+                        result.Add(found);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("uninstall-list detection skipped: " + ex.Message);
+        }
     }
 
     private static int Number(string version)
