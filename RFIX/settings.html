@@ -34,6 +34,12 @@
   .toggle label{text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px;margin:0}
   .toggle .hint{margin-top:2px}
   .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:2px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px}
+  .choice input{width:auto;margin-top:2px}
+  .choice b{display:block;font-weight:600}
+  .choice.on{border-color:var(--accent);background:#f2fafd}
+  .aiPane{margin-top:10px}
+  .ok-line{color:var(--ok)} .err-line{color:#c0392b}
   #rootStatus{font-size:11px;color:var(--dim);margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
@@ -41,11 +47,59 @@
 <h2>NordLab AI - Settings</h2>
 <div class="sub">Provider, key, the single NordLabAI folder and document reading. Settings live in %APPDATA%\NordLabAI\settings.json (DPAPI comes later).</div>
 
+<div class="sect" id="aiSect">
+  <h3>Где работает ИИ</h3>
+  <label class="choice" data-ai="claude"><input type="radio" name="aiMode" value="claude">
+    <span><b>Claude по подписке</b><span class="hint">Вы пишете в приложении Claude Desktop, а он работает с открытым проектом. Ключ API не нужен, оплата — ваша подписка Claude.</span></span></label>
+  <label class="choice" data-ai="api"><input type="radio" name="aiMode" value="api">
+    <span><b>Свой ключ API</b><span class="hint">Чат прямо в палитре NordLabAI. Нужен ключ провайдера (DeepSeek, OpenAI, Gemini и др.), оплата по расходу.</span></span></label>
+  <label class="choice" data-ai="other"><input type="radio" name="aiMode" value="other">
+    <span><b>Другая программа с ИИ</b><span class="hint">Cursor, VS Code, Windsurf, LM Studio (локальные модели) и другие, кто умеет MCP. Даю готовые настройки — скопировать и вставить.</span></span></label>
+  <label class="choice" data-ai="unsure"><input type="radio" name="aiMode" value="unsure">
+    <span><b>Пока не знаю</b><span class="hint">Покажу, чем они отличаются.</span></span></label>
+
+  <div class="aiPane" id="paneClaude" hidden>
+    <div class="hint">1. Установите Claude Desktop и войдите в свой аккаунт (подписка Pro или Max).</div>
+    <div class="hint">2. Нажмите «Подключить к Claude» — Claude Desktop предложит установить расширение NordLab, нажмите «Установить».</div>
+    <div class="hint">3. В Claude Desktop откройте <b>новый</b> обычный чат и напишите, например: «Проверь статус Archicad через NordLab».</div>
+    <div class="btnrow">
+      <button class="primary" id="connectClaude">Подключить к Claude</button>
+      <button id="getClaude">Скачать Claude Desktop</button>
+    </div>
+    <div class="hint" id="claudeStatus"></div>
+  </div>
+  <div class="aiPane" id="paneOther" hidden>
+    <div class="hint" id="mcpAiHint" style="margin-bottom:10px"><b>Проще всего:</b> напишите своему ИИ (в программе, которая умеет выполнять команды): «Прочитай файл <span id="mcpDoc">docs\ai-setup.md</span> и подключи NordLab». Он всё установит и настроит сам. Или вручную:</div>
+    <div class="field">
+      <label>Программа</label>
+      <select id="mcpApp">
+        <option value="claudecode">Claude Code</option>
+        <option value="cursor">Cursor</option>
+        <option value="vscode">VS Code (Copilot)</option>
+        <option value="windsurf">Windsurf</option>
+        <option value="lmstudio">LM Studio (локальные модели)</option>
+        <option value="generic">Другая (формат mcpServers)</option>
+      </select>
+    </div>
+    <div class="hint" id="mcpWhere"></div>
+    <textarea id="mcpText" readonly rows="9" style="width:100%;font:11px Consolas,monospace;margin-top:6px;border:1px solid var(--line2);padding:6px"></textarea>
+    <div class="btnrow"><button class="primary" id="mcpCopy">Скопировать</button></div>
+    <div class="hint" id="mcpStatus"></div>
+    <div class="hint">Archicad с проектом должен быть открыт. В программе начните <b>новый</b> чат и напишите: «Проверь статус Archicad через NordLab». Модель нужна сильная: с маленькими локальными моделями работа с 800 командами идёт плохо.</div>
+  </div>
+  <div class="aiPane" id="paneUnsure" hidden>
+    <div class="hint"><b>Claude по подписке</b> — если у вас уже есть подписка Claude или вы готовы её оформить: фиксированная плата в месяц, общение в приложении Claude, Archicad должен быть открыт рядом.</div>
+    <div class="hint"><b>Свой ключ API</b> — если нужен чат прямо в Archicad или другой провайдер (например, DeepSeek — дёшево): платите за каждый запрос, ключ берётся на сайте провайдера.</div>
+    <div class="hint"><b>Другая программа с ИИ</b> — если вы уже работаете в Cursor, VS Code или LM Studio: NordLab подключается к ним так же, как к Claude.</div>
+    <div class="hint">Выбор можно поменять здесь в любой момент.</div>
+  </div>
+</div>
+
 <div class="sect">
   <div class="field">
     <label>Interface language</label>
     <select id="lang">
-      <option value="auto">Auto (system)</option>
+      <option value="auto">Auto (Archicad language)</option>
       <option value="en">English</option>
       <option value="es">Español</option>
       <option value="de">Deutsch</option>
@@ -54,6 +108,7 @@
     <div class="hint">The command catalog is searchable in all four languages regardless of this choice.</div>
   </div>
 
+  <div class="apiOnly">
   <div class="field">
     <label>Provider</label>
     <select id="provider">
@@ -84,9 +139,10 @@
     <label>Base URL</label>
     <input id="base" value="https://api.deepseek.com">
   </div>
+  </div>
 </div>
 
-<div class="sect">
+<div class="sect apiOnly">
   <h3>Поиск в интернете</h3>
   <div class="field">
     <label>Сервис</label>
@@ -112,7 +168,7 @@
   </div>
 </div>
 
-<div class="sect">
+<div class="sect apiOnly">
   <div class="grid">
     <div class="field">
       <label>Model</label>
@@ -198,7 +254,7 @@
 
 <div class="actions">
   <button class="primary" id="save">Save</button>
-  <button id="test">Test connection</button>
+  <button id="test" class="apiOnly">Test connection</button>
   <button id="export">Export settings…</button>
   <button id="import">Import settings…</button>
   <span id="status"></span>
@@ -219,7 +275,7 @@ async function waitBridge(ms = 3000) {
 }
 
 const DEFAULTS = {
-  lang: 'auto', provider: 'deepseek', url: 'https://api.deepseek.com',
+  lang: 'auto', aiMode: '', provider: 'deepseek', url: 'https://api.deepseek.com',
   apiKey: '', braveKey: '', tavilyKey: '', serpapiKey: '', yandexKey: '',
   searchProvider: 'auto', yandexUser: '',
   model: 'deepseek-chat', mode: 'Agent',
@@ -323,7 +379,25 @@ function rememberSearchKey() {
   if (config && config.key) searchKeys[config.key] = $('#searchKey').value.trim();
 }
 
+// No choice saved yet: someone with a key keeps the in-palette chat, everyone else is
+// asked (the "not sure" pane explains both).
+function aiModeOf(s) {
+  if (['claude', 'other', 'api', 'unsure'].includes(s.aiMode)) return s.aiMode;
+  return s.apiKey ? 'api' : 'unsure';
+}
+
+function applyAiMode(mode) {
+  document.querySelectorAll('input[name=aiMode]').forEach(r => { r.checked = r.value === mode; });
+  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('on', c.dataset.ai === mode));
+  $('#paneClaude').hidden = mode !== 'claude';
+  $('#paneUnsure').hidden = mode !== 'unsure';
+  $('#paneOther').hidden = mode !== 'other';
+  if (mode === 'other') refreshMcpConfig();
+  document.querySelectorAll('.apiOnly').forEach(el => { el.hidden = mode !== 'api'; });
+}
+
 function fillForm() {
+  applyAiMode(aiModeOf(settings));
   $('#lang').value = settings.lang || 'auto';
   const provider = PROVIDER_ALIASES[settings.provider] || settings.provider || 'deepseek';
   $('#provider').value = provider;
@@ -351,8 +425,10 @@ function fillForm() {
 
 function readForm() {
   rememberSearchKey();
+  const picked = document.querySelector('input[name=aiMode]:checked');
   return {
     lang:        $('#lang').value,
+    aiMode:      picked ? picked.value : '',
     provider:    $('#provider').value,
     url:         $('#base').value.trim(),
     apiKey:      $('#key').value.trim(),
@@ -454,6 +530,76 @@ $('#openOut').addEventListener('click', () => NordLab.openFolder('out'));
 $('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenarios'));
 
 $('#provider').addEventListener('change', () => applyProvider(false));
+
+document.querySelectorAll('input[name=aiMode]').forEach(r => r.addEventListener('change', async () => {
+  applyAiMode(r.value);
+  if (window.NordLab) await saveSettings(true);
+}));
+
+// --- Settings for other MCP programs -------------------------------------------
+let mcpPaths = null;
+const MCP_APPS = {
+  claudecode: { where: 'Откройте командную строку (Win+R → cmd) и вставьте эту команду. Потом начните новую сессию Claude Code.',
+                text: (cmd, args) => 'claude mcp add --scope user nordlab -- ' + [cmd].concat(args).map(a => '"' + a + '"').join(' ') },
+  cursor:     { where: 'Cursor: Settings → MCP → Add new global MCP server. Откроется файл mcp.json — замените его содержимое этим текстом (или добавьте блок nordlab в mcpServers) и сохраните.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  vscode:     { where: 'VS Code: Ctrl+Shift+P → «MCP: Open User Configuration». Вставьте текст (или блок nordlab в servers), сохраните, затем в чате Copilot выберите режим Agent.',
+                text: (cmd, args) => JSON.stringify({ servers: { nordlab: { type: 'stdio', command: cmd, args: args } } }, null, 2) },
+  windsurf:   { where: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Вставьте текст (или блок nordlab в mcpServers), сохраните и нажмите Refresh.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  lmstudio:   { where: 'LM Studio: справа вкладка Program → Install → Edit mcp.json. Вставьте текст (или блок nordlab в mcpServers) и сохраните. Модель выбирайте с поддержкой инструментов (tool use).',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  generic:    { where: 'Большинство программ понимают этот формат. Вставьте его в их файл настроек MCP.',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) }
+};
+
+async function refreshMcpConfig() {
+  if (!mcpPaths) {
+    try { mcpPaths = JSON.parse(await NordLab.mcpPaths()); } catch (e) { mcpPaths = { server: '', node: '' }; }
+  }
+  const app = MCP_APPS[$('#mcpApp').value] || MCP_APPS.generic;
+  if (!mcpPaths.server) {
+    $('#mcpWhere').textContent = 'Не найден сервер NordLab (папка mcp рядом с плагином). Переустановите NordLabAI.';
+    $('#mcpText').value = '';
+    return;
+  }
+  $('#mcpDoc').textContent = mcpPaths.server.replace(/\\mcp\\server\\index\.js$/i, '\\docs\\ai-setup.md');
+  $('#mcpWhere').textContent = app.where + (mcpPaths.node ? '' : ' Нужен Node.js 22+ LTS (nodejs.org).');
+  $('#mcpText').value = app.text(mcpPaths.node || 'node', [mcpPaths.server]);
+  $('#mcpStatus').textContent = '';
+}
+
+$('#mcpApp').addEventListener('change', refreshMcpConfig);
+$('#mcpCopy').addEventListener('click', async () => {
+  const ta = $('#mcpText');
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) {} }
+  $('#mcpStatus').textContent = ok ? 'Скопировано. Вставьте (Ctrl+V) туда, где сказано выше.' : 'Не скопировалось: выделите текст и нажмите Ctrl+C.';
+  $('#mcpStatus').className = ok ? 'hint ok-line' : 'hint err-line';
+});
+
+$('#getClaude').addEventListener('click', () => { if (window.NordLab) NordLab.openUrl('https://claude.ai/download'); });
+
+$('#connectClaude').addEventListener('click', async () => {
+  const el = $('#claudeStatus');
+  if (!window.NordLab || !NordLab.connectClaude) { el.textContent = 'Эта сборка NordLabAI не умеет подключать Claude.'; el.className = 'hint err-line'; return; }
+  let r = {};
+  try { r = JSON.parse(await NordLab.connectClaude()); } catch (e) { r = { ok: false, error: String(e) }; }
+  if (r.ok) {
+    el.textContent = 'Открыто в Claude Desktop. Нажмите там «Установить», затем начните новый чат.';
+    el.className = 'hint ok-line';
+  } else if (r.error === 'no-claude') {
+    el.textContent = 'Claude Desktop не найден. Нажмите «Скачать Claude Desktop», установите его и нажмите «Подключить» ещё раз.';
+    el.className = 'hint err-line';
+  } else if (r.error === 'missing') {
+    el.textContent = 'Файл NordLabAI.mcpb не найден рядом с плагином. Переустановите NordLabAI.';
+    el.className = 'hint err-line';
+  } else {
+    el.textContent = 'Не удалось открыть: ' + (r.error || 'unknown error');
+    el.className = 'hint err-line';
+  }
+});
 $('#searchProvider').addEventListener('change', () => { rememberSearchKey(); applySearchProvider(); });
 
 // The "Check" request runs on a worker thread inside the add-on (a blocking bridge

@@ -144,7 +144,7 @@ const TEXT = {
         running: 'running…', required: 'required', empty: 'No scenarios yet.' },
   es: null, de: null
 };
-let LANG = 'ru';
+let LANG = 'en';
 const T = (key) => (TEXT[LANG] && TEXT[LANG][key]) || (TEXT.en[key] || key);
 
 const state = { index: [], labels: {}, unsafe: {}, groups: [], selected: null, running: false, busy: false };
@@ -646,10 +646,18 @@ async function loadCatalog() {
 
 window.addEventListener('load', async () => {
   if (!await waitBridge()) { status('bridge: none', false); return; }
+  // This page has Russian and English texts. "auto" (or nothing saved) follows the
+  // running Archicad; German and Spanish fall back to English, not Russian.
+  let want = '';
   try {
     const settings = JSON.parse(await NordLab.settingsLoad()) || {};
-    LANG = ['ru', 'en'].includes(settings.lang) ? settings.lang : 'ru';
-  } catch (e) { /* keep ru */ }
+    want = settings.lang || '';
+  } catch (e) {}
+  if (!want || want === 'auto') {
+    try { if (NordLab.archicadLanguage) want = String(await NordLab.archicadLanguage()); } catch (e) {}
+    if (!want) want = (navigator.language || 'en').slice(0, 2);
+  }
+  LANG = want === 'ru' ? 'ru' : 'en';
 
   document.documentElement.lang = LANG;
   $('#title').textContent = 'NordLabAI';

@@ -221,6 +221,15 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (answer);
 	}));
 
+	// UI language of the running Archicad ("en", "de", "es", "ru"). The page uses it
+	// when the interface language is "auto", so the palette speaks the language of
+	// the Archicad it runs in (navigator.language is the browser locale instead).
+	js->AddItem (new JS::Function ("archicadLanguage", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		static const char* codes[] = { "en", "de", "es", "ru" };
+		const int language = nordlab::LanguageIndex ();
+		return new JS::Value (GS::UniString (codes[(language >= 0 && language < 4) ? language : 0]));
+	}));
+
 	js->AddItem (new JS::Function ("identity", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		GS::UniString	info (NORDLABAI_NAME);
 		info.Append (" dev=");
@@ -410,6 +419,55 @@ void	NordLabPalette::RegisterBridge ()
 #else
 		return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"not supported on this platform\"}"));
 #endif
+	}));
+
+	// Settings, "Claude by subscription": open the Claude Desktop extension that ships next
+	// to the .apx (installer: apx\NordLabAI.mcpb; build-all: dist\NordLabAI.mcpb, one folder
+	// up). Only this fixed file is opened; Claude Desktop then asks the user to install it.
+	js->AddItem (new JS::Function ("connectClaude", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+#ifdef _WIN32
+		std::error_code ec;
+		const fs::path	dir = fs::path (nordlab::ModuleDir ());
+		fs::path		bundle;
+		for (const fs::path& candidate : { dir / "NordLabAI.mcpb", dir.parent_path () / "NordLabAI.mcpb" }) {
+			if (fs::is_regular_file (candidate, ec)) { bundle = candidate; break; }
+		}
+		if (bundle.empty ())
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"missing\"}"));
+		const HINSTANCE result = ::ShellExecuteW (nullptr, L"open", bundle.wstring ().c_str (),
+												  nullptr, nullptr, SW_SHOWNORMAL);
+		const INT_PTR code = reinterpret_cast<INT_PTR> (result);
+		if (code > 32)
+			return new JS::Value (GS::UniString ("{\"ok\":true}"));
+		// No program is registered for .mcpb: Claude Desktop is not installed.
+		if (code == SE_ERR_NOASSOC || code == SE_ERR_ASSOCINCOMPLETE)
+			return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"no-claude\"}"));
+		return new JS::Value (GS::UniString (("{\"ok\":false,\"error\":\"ShellExecute " + std::to_string (code) + "\"}").c_str ()));
+#else
+		return new JS::Value (GS::UniString ("{\"ok\":false,\"error\":\"not supported on this platform\"}"));
+#endif
+	}));
+
+	// Settings, "other programs": where the MCP server and a Node to run it are, so the
+	// palette can show a ready config. Installed: <dir>\apx\NordLabAI.apx, <dir>\mcp\server,
+	// <dir>\mcp\node.exe. Built with build-all: <repo>\dist\<ver>\, <repo>\mcp\server,
+	// Node from PATH.
+	js->AddItem (new JS::Function ("mcpPaths", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		std::error_code ec;
+		const fs::path	dir = fs::path (nordlab::ModuleDir ());
+		std::string		server, node;
+		for (const fs::path& base : { dir.parent_path (), dir.parent_path ().parent_path () }) {
+			const fs::path index = base / "mcp" / "server" / "index.js";
+			if (fs::is_regular_file (index, ec)) {
+				server = index.string ();
+				const fs::path bundled = base / "mcp" / "node.exe";
+				if (fs::is_regular_file (bundled, ec))
+					node = bundled.string ();
+				break;
+			}
+		}
+		return new JS::Value (GS::UniString (("{\"server\":\"" + JsonEscape (server) + "\",\"node\":\"" +
+											  JsonEscape (node) + "\"}").c_str ()));
 	}));
 
 	js->AddItem (new JS::Function ("revealPath", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
