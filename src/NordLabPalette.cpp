@@ -192,7 +192,10 @@ void	NordLabPalette::ShowKind (Kind kind)
 {
 	if (!HasInstance (kind))
 		CreateInstance (kind);
+	// Opened from a button in another palette, Settings or Commands otherwise stays
+	// behind the palette that was clicked, and looks as if nothing happened.
 	GetInstance (kind).Show ();
+	GetInstance (kind).BringToFront ();
 }
 
 bool	NordLabPalette::ExecuteScript (const GS::UniString& js)

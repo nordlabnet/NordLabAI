@@ -73,21 +73,21 @@
 <header>
   <h2 id="title">NordLabAI</h2>
   <div class="tabs">
-    <button data-tab="commands" class="active" id="tabBtnCommands">Команды</button>
-    <button data-tab="scenarios" id="tabBtnScenarios">Сценарии</button>
+    <button data-tab="commands" class="active" id="tabBtnCommands">Commands</button>
+    <button data-tab="scenarios" id="tabBtnScenarios">Scenarios</button>
   </div>
-  <input id="search" type="search" placeholder="Поиск команды…">
-  <select id="group"><option value="">Все группы</option></select>
+  <input id="search" type="search" placeholder="Search commands…">
+  <select id="group"><option value="">All groups</option></select>
   <span id="status">…</span>
 </header>
 
 <main>
   <section id="tab-commands"><div id="grid" class="grid"></div></section>
   <section id="tab-scenarios" hidden>
-    <div id="root"><div class="empty">загрузка…</div></div>
+    <div id="root"><div class="empty">loading…</div></div>
     <div class="actions" style="border:0;background:transparent;padding:10px 0">
-      <button id="refresh">Обновить</button>
-      <button id="openFolder">Открыть папку</button>
+      <button id="refresh">Refresh</button>
+      <button id="openFolder">Open folder</button>
     </div>
   </section>
 </main>
@@ -100,18 +100,18 @@
   <div id="sheetBody">
     <div id="form"></div>
     <div class="row">
-      <label style="font-size:11px"><input type="checkbox" id="dry"> пробный прогон (dryRun)</label>
+      <label style="font-size:11px"><input type="checkbox" id="dry"><span id="dryText"> dry run (dryRun)</span></label>
     </div>
     <details>
-      <summary style="font-size:11px;color:var(--dim);cursor:pointer">Параметры JSON</summary>
+      <summary style="font-size:11px;color:var(--dim);cursor:pointer" id="paramsJson">Parameters as JSON</summary>
       <textarea id="json" style="min-height:80px"></textarea>
-      <div class="help" style="font-size:10px;color:var(--dim)">Можно править вручную: форма перезапишет JSON при следующем изменении.</div>
+      <div class="help" id="paramsHelp" style="font-size:10px;color:var(--dim)">You can edit it by hand: the form rewrites the JSON on its next change.</div>
     </details>
     <div id="result" hidden></div>
   </div>
   <div class="actions">
-    <button class="primary" id="run">Выполнить</button>
-    <button id="closeSheet">Отмена</button>
+    <button class="primary" id="run">Run</button>
+    <button id="closeSheet">Cancel</button>
   </div>
 </aside>
 
@@ -135,14 +135,33 @@ const TEXT = {
         dry: 'пробный прогон (dryRun)', dryUnsupported: 'команда не поддерживает dryRun',
         blocked: 'заблокирована', writes: 'меняет модель', reads: 'чтение', run_ok: 'готово',
         noCommands: 'ничего не найдено', groups: 'группы', params: 'параметры команды',
-        running: 'выполняется…', required: 'обязательный', empty: 'Сценариев пока нет.' },
+        running: 'выполняется…', required: 'обязательный', empty: 'Сценариев пока нет.',
+        paramsJson: 'Параметры JSON', paramsHelp: 'Можно править вручную: форма перезапишет JSON при следующем изменении.',
+        loading: 'загрузка…', needNumber: 'нужно число' },
   en: { commands: 'Commands', scenarios: 'Scenarios', search: 'Search commands…', allGroups: 'All groups',
         run: 'Run', cancel: 'Cancel', refresh: 'Refresh', openFolder: 'Open folder',
         dry: 'dry run (dryRun)', dryUnsupported: 'the command does not support dryRun',
         blocked: 'blocked', writes: 'writes the model', reads: 'read', run_ok: 'done',
         noCommands: 'nothing found', groups: 'groups', params: 'command parameters',
-        running: 'running…', required: 'required', empty: 'No scenarios yet.' },
-  es: null, de: null
+        running: 'running…', required: 'required', empty: 'No scenarios yet.',
+        paramsJson: 'Parameters as JSON', paramsHelp: 'You can edit it by hand: the form rewrites the JSON on its next change.',
+        loading: 'loading…', needNumber: 'a number is needed' },
+  de: { commands: 'Befehle', scenarios: 'Szenarien', search: 'Befehl suchen…', allGroups: 'Alle Gruppen',
+        run: 'Ausführen', cancel: 'Abbrechen', refresh: 'Aktualisieren', openFolder: 'Ordner öffnen',
+        dry: 'Probelauf (dryRun)', dryUnsupported: 'der Befehl unterstützt dryRun nicht',
+        blocked: 'gesperrt', writes: 'ändert das Modell', reads: 'lesen', run_ok: 'fertig',
+        noCommands: 'nichts gefunden', groups: 'Gruppen', params: 'Befehlsparameter',
+        running: 'läuft…', required: 'Pflichtfeld', empty: 'Noch keine Szenarien.',
+        paramsJson: 'Parameter als JSON', paramsHelp: 'Kann von Hand bearbeitet werden: Das Formular überschreibt das JSON bei der nächsten Änderung.',
+        loading: 'wird geladen…', needNumber: 'eine Zahl ist nötig' },
+  es: { commands: 'Comandos', scenarios: 'Escenarios', search: 'Buscar comando…', allGroups: 'Todos los grupos',
+        run: 'Ejecutar', cancel: 'Cancelar', refresh: 'Actualizar', openFolder: 'Abrir carpeta',
+        dry: 'prueba sin cambios (dryRun)', dryUnsupported: 'el comando no admite dryRun',
+        blocked: 'bloqueado', writes: 'cambia el modelo', reads: 'lectura', run_ok: 'hecho',
+        noCommands: 'no se encontró nada', groups: 'grupos', params: 'parámetros del comando',
+        running: 'ejecutando…', required: 'obligatorio', empty: 'Aún no hay escenarios.',
+        paramsJson: 'Parámetros en JSON', paramsHelp: 'Puede editarlo a mano: el formulario reescribe el JSON en el siguiente cambio.',
+        loading: 'cargando…', needNumber: 'se necesita un número' }
 };
 let LANG = 'en';
 const T = (key) => (TEXT[LANG] && TEXT[LANG][key]) || (TEXT.en[key] || key);
@@ -402,7 +421,7 @@ function valuesFromForm() {
       try { params[key] = JSON.parse(raw); } catch (e) { throw new Error(key + ': ' + e.message); }
     } else if (type === 'number' || type === 'integer') {
       const value = Number(raw);
-      if (!Number.isFinite(value)) throw new Error(key + ': нужно число');
+      if (!Number.isFinite(value)) throw new Error(key + ': ' + T('needNumber'));
       params[key] = type === 'integer' ? Math.round(value) : value;
     } else {
       params[key] = raw;
@@ -646,8 +665,7 @@ async function loadCatalog() {
 
 window.addEventListener('load', async () => {
   if (!await waitBridge()) { status('bridge: none', false); return; }
-  // This page has Russian and English texts. "auto" (or nothing saved) follows the
-  // running Archicad; German and Spanish fall back to English, not Russian.
+  // "auto" (or nothing saved) follows the running Archicad, not the browser locale.
   let want = '';
   try {
     const settings = JSON.parse(await NordLab.settingsLoad()) || {};
@@ -657,7 +675,7 @@ window.addEventListener('load', async () => {
     try { if (NordLab.archicadLanguage) want = String(await NordLab.archicadLanguage()); } catch (e) {}
     if (!want) want = (navigator.language || 'en').slice(0, 2);
   }
-  LANG = want === 'ru' ? 'ru' : 'en';
+  LANG = TEXT[want] ? want : 'en';
 
   document.documentElement.lang = LANG;
   $('#title').textContent = 'NordLabAI';
@@ -668,6 +686,12 @@ window.addEventListener('load', async () => {
   $('#closeSheet').textContent = T('cancel');
   $('#refresh').textContent = T('refresh');
   $('#openFolder').textContent = T('openFolder');
+  $('#group').options[0].textContent = T('allGroups');
+  $('#dryText').textContent = ' ' + T('dry');
+  $('#paramsJson').textContent = T('paramsJson');
+  $('#paramsHelp').textContent = T('paramsHelp');
+  const loadingEl = document.querySelector('#root .empty');
+  if (loadingEl) loadingEl.textContent = T('loading');
 
   try { status('bridge: ' + await NordLab.ping(), true); } catch (e) {}
   await loadCatalog();
