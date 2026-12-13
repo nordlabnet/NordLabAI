@@ -1,0 +1,13 @@
+{
+  "name": "nordlabai-license-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NordLabAI license keys, machine activation and Stripe checkout (Cloudflare Worker or Node)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "node tools/dev-server.mjs",
+    "keygen": "node tools/keygen.mjs"
+  }
+}

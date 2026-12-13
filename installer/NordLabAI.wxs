@@ -29,6 +29,11 @@
     <Icon Id="AppIcon" SourceFile="$(var.Branding)\nordlab.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
 
+    <!-- Team licenses: msiexec /i NordLabAI.msi LICENSEKEY=NLAI-XXXX-XXXX-XXXX-XXXX /qn
+         (or NordLabAI-Setup.exe /quiet LICENSEKEY=...). The add-on activates the key
+         at the first Archicad start on each machine; one seat per machine. -->
+    <Property Id="LICENSEKEY" Secure="yes" Hidden="yes" />
+
     <WixVariable Id="WixUIBannerBmp" Value="$(var.Branding)\banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.Branding)\dialog.bmp" />
 
@@ -77,6 +82,11 @@
       <Component Id="InstallLocation" Guid="8F2C0B17-3E4A-4B6E-9C1D-5A7E2F3B4C6D">
         <RegistryKey Root="HKLM" Key="Software\NordLab\NordLabAI">
           <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        </RegistryKey>
+      </Component>
+      <Component Id="LicenseKey" Guid="BCDD4D0E-9D40-4E24-9DF9-664E010C7C13" Condition="LICENSEKEY">
+        <RegistryKey Root="HKLM" Key="Software\NordLab\NordLabAI">
+          <RegistryValue Name="LicenseKey" Type="string" Value="[LICENSEKEY]" KeyPath="yes" />
         </RegistryKey>
       </Component>
     </ComponentGroup>

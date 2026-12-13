@@ -6,6 +6,7 @@
 #include "NordLabCatalog.hpp"
 #include "NordLabDocs.hpp"
 #include "NordLabHttp.hpp"
+#include "NordLabLicense.hpp"
 #include "NordLabSettings.hpp"
 #include "NordLabSecrets.hpp"
 
@@ -105,6 +106,12 @@ std::string	ResultJson (const std::string& id, const HttpResult& r)
 
 void	StartChat (const std::string& requestId, const std::string& body, const std::string& requested)
 {
+	// No license and no trial left: the page shows the License banner instead of an answer.
+	if (!LicenseAllowsUse ()) {
+		Push (requestId, "{\"id\":\"" + JsonEscape (requestId) + "\",\"ok\":false,\"status\":0,\"licenseRequired\":true,\"error\":\"" +
+						 JsonEscape (LicenseRefusalText ()) + "\"}");
+		return;
+	}
 	std::thread ([requestId, body, requested] () {
 		const std::string	settings = LoadSettings ();
 		const std::string	clean = CleanProviderId (requested);

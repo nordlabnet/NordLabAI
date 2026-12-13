@@ -14,6 +14,7 @@
 // Switches:
 //   /detect   find Archicad, write the log, do not install
 //   /quiet    install for every found Archicad, no windows
+//   LICENSEKEY=NLAI-XXXX-XXXX-XXXX-XXXX   team key, activated at the first Archicad start
 //
 // Log: %LOCALAPPDATA%\NordLabAI\Setup\setup.log (fallbacks: %TEMP%\NordLabAI,
 // <exe folder>\NordLabAI-setup); NORDLAB_SETUP_LOG overrides the path.
@@ -39,6 +40,8 @@ static class Setup
     private static readonly int[] SupportedVersions = { 27, 28, 29, 30 };
 
     private static string g_stateFolder;
+    // Team key from the command line, passed on to the MSI (letters, digits and dashes only).
+    private static string g_licenseKey = "";
 
     private sealed class AcInstall
     {
@@ -65,6 +68,16 @@ static class Setup
             {
                 detectOnly = true;
             }
+            if (arg.StartsWith("LICENSEKEY=", StringComparison.OrdinalIgnoreCase))
+            {
+                string key = arg.Substring("LICENSEKEY=".Length).Trim().Trim('"');
+                bool clean = key.Length > 0 && key.Length <= 40;
+                foreach (char c in key)
+                {
+                    if (!char.IsLetterOrDigit(c) && c != '-') clean = false;
+                }
+                if (clean) g_licenseKey = key.ToUpperInvariant();
+            }
         }
 
         int language = 0;
@@ -73,7 +86,7 @@ static class Setup
             List<AcInstall> found = FindArchicads();
             language = ChooseLanguage(found);
 
-            Log("start " + VersionText() + " args=[" + string.Join(" ", args) + "]");
+            Log("start " + VersionText() + " args=[" + System.Text.RegularExpressions.Regex.Replace(string.Join(" ", args), "(?i)LICENSEKEY=\\S+", "LICENSEKEY=<set>") + "]");
             Log("detected: " + Describe(found) + "; package: " + LanguageCodes[language] + "; log: " + LogPath());
 
             if (detectOnly)
@@ -128,7 +141,11 @@ static class Setup
         {
             arguments += " NORDLABAI_VERSIONS=\"" + versions + "\"";
         }
-        Log("msiexec " + arguments);
+        Log("msiexec " + arguments + (g_licenseKey.Length > 0 ? " LICENSEKEY=<set>" : ""));
+        if (g_licenseKey.Length > 0)
+        {
+            arguments += " LICENSEKEY=\"" + g_licenseKey + "\"";
+        }
 
         ProcessStartInfo info = new ProcessStartInfo("msiexec.exe", arguments);
         info.UseShellExecute = false;

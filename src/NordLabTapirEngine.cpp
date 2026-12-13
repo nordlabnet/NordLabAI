@@ -79,6 +79,9 @@
 #include "LibraryPartCreationCommands.hpp"
 #include "NordLabDiag.hpp"
 
+// Every command goes through the license check (src/NordLabLicenseGate.cpp).
+GSErrCode NordLabInstallLicensedCommand (GS::Owner<API_AddOnCommand> command);
+
 namespace {
 
 template <typename CommandType>
@@ -96,11 +99,11 @@ GSErrCode RegisterCommand (CommandGroup& group, const GS::UniString& version, co
 #ifdef NORDLAB_ARCHICAD_SCHEMA_DEFINITIONS
 	// Tapir's way: Archicad gets the common definitions and checks the $ref parts of a request.
 	// Needs the 'FILE' 32001 resource with CommonSchemaDefinitions.json (see vendor/tapir/README.md).
-	GSErrCode err = InstallArchicadSchemaCommand (command.Pass ());
+	GSErrCode err = NordLabInstallLicensedCommand (GS::NewOwned<ArchicadSchemaCommand> (command.Pass ()));
 #else
 	// Archicad checks the request against the command's own schema only; the palette and the MCP
 	// server check the $ref parts. This is how the engine registered on Archicad 27 before 2.1.0.
-	GSErrCode err = ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler (command.Pass ());
+	GSErrCode err = NordLabInstallLicensedCommand (command.Pass ());
 #endif
 	if (err != NoError) {
 		// Same call as Tapir's: a failed registration can crash Archicad later, at the first JSON call.

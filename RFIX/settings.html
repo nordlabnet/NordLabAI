@@ -73,6 +73,7 @@
   <button class="tab" data-tab="privacy" data-i18n="tabPrivacy"></button>
   <button class="tab" data-tab="folders" data-i18n="tabFolders"></button>
   <button class="tab" data-tab="more" data-i18n="tabMore"></button>
+  <button class="tab" data-tab="license" data-i18n="tabLicense"></button>
 </div>
 
 <!-- ============================== Connection ============================== -->
@@ -289,6 +290,35 @@
   </div>
 </section>
 
+<!-- ============================== License ============================== -->
+<section id="tab-license" hidden>
+  <div class="sect">
+    <h3 data-i18n="licTitle"></h3>
+    <div class="summary" id="licState">…</div>
+    <div class="hint" id="licDetails" style="white-space:pre-wrap;margin:-4px 0 10px"></div>
+    <div class="field" id="licKeyField">
+      <label data-i18n="licKey"></label>
+      <div class="keyRow"><input id="licKey" autocomplete="off" spellcheck="false" data-i18n-ph="licKeyPh"><button class="primary" id="licActivate" data-i18n="licActivate"></button></div>
+    </div>
+    <div class="btnrow">
+      <button id="licBuy" data-i18n="licBuy"></button>
+      <button id="licDeactivate" data-i18n="licDeactivate" hidden></button>
+    </div>
+    <div class="hint" id="licDeactivateHint" data-i18n="licDeactivateHint" hidden></div>
+    <div class="hint" id="licResult" style="white-space:pre-wrap;margin-top:8px"></div>
+  </div>
+
+  <div class="sect">
+    <details id="licOffline"><summary data-i18n="licOfflineTitle"></summary>
+      <div class="hint" data-i18n="licOfflineHint"></div>
+      <div class="btnrow"><button id="licShowCode" data-i18n="licShowCode"></button><button id="licCopyCode" data-i18n="mcpCopy" hidden></button></div>
+      <textarea id="licCode" rows="3" readonly hidden></textarea>
+      <textarea id="licImportText" rows="4" data-i18n-ph="licImportPh"></textarea>
+      <div class="btnrow"><button id="licImport" data-i18n="licImport"></button></div>
+    </details>
+  </div>
+</section>
+
 <script>
 const $ = (s) => document.querySelector(s);
 
@@ -405,6 +435,45 @@ const TEXT = {
     tabPrivacy: "Privacy",
     tabFolders: "Folders",
     tabMore: "More",
+    tabLicense: "License",
+    licTitle: "License",
+    licStateLicensed: "Activated: NordLabAI {edition}, {seats} seat(s).",
+    licStateTrial: "Trial: {days} day(s) left, until {date}.",
+    licStateExpired: "The trial has ended. Enter a license key to keep using the chat and the Archicad commands.",
+    licStateNone: "Not activated yet.",
+    licLocal: "The license server could not be reached, so the trial runs on this computer.",
+    licNoServer: "This build has no license server: the trial runs on this computer.",
+    licClockBack: "The computer clock is behind the last time NordLabAI ran. Set the correct date and time to continue the trial.",
+    licMachine: "This computer: {name}",
+    licOwner: "Owner: {email}",
+    licKeyShown: "Key: {key}",
+    licKey: "License key",
+    licKeyPh: "NLAI-XXXX-XXXX-XXXX-XXXX",
+    licActivate: "Activate",
+    licDeactivate: "Free this computer",
+    licDeactivateHint: "Frees this computer's seat so the key can be activated on another one.",
+    licBuy: "Buy a license",
+    licWorking: "Contacting the license server…",
+    licOk: "Activated. Thank you for buying NordLabAI!",
+    licReleased: "This computer's seat is free now.",
+    licOfflineTitle: "Activate without internet",
+    licOfflineHint: "1. Enter the key above and click “Show request code”. 2. On any device with internet open the activation page of the NordLabAI website and paste the code. 3. Paste the license text you get back below and click “Load license”.",
+    licShowCode: "Show request code",
+    licImport: "Load license",
+    licImportPh: "Paste the license text from the website here",
+    licEdition_solo: "Solo",
+    licEdition_team: "Team",
+    licEdition_office: "Office",
+    licErr_unknown_key: "This key does not exist. Compare it with the purchase e-mail.",
+    licErr_revoked: "This key was revoked (the purchase was refunded).",
+    licErr_no_seats: "All {seats} seat(s) of this key are in use: {machines}. Free one in your account on the website, or with “Free this computer” on that PC.",
+    licErr_bad_key: "This is not a NordLabAI key. It looks like NLAI-XXXX-XXXX-XXXX-XXXX.",
+    licErr_network: "The license server cannot be reached ({detail}). Check the internet connection, or activate without internet below.",
+    licErr_bad_license: "The license is not valid: {detail}",
+    licErr_no_license: "This computer has no activated license.",
+    licErr_generic: "Activation failed: {detail}",
+    licLast_released: "The seat of this computer was freed in your account. Activate it again if you need it here.",
+    licLast_revoked: "The license was revoked.",
     aiNordlab: "In the NordLab chat",
     aiNordlabHint: "Chat right in the NordLabAI palette. Connect one or more AI services (DeepSeek, OpenRouter, MiniMax, OpenAI…) or a local model; pay per use.",
     aiExternal: "In another program",
@@ -567,6 +636,45 @@ const TEXT = {
     tabPrivacy: "Приватность",
     tabFolders: "Папки",
     tabMore: "Дополнительно",
+    tabLicense: "Лицензия",
+    licTitle: "Лицензия",
+    licStateLicensed: "Активировано: NordLabAI {edition}, мест: {seats}.",
+    licStateTrial: "Пробный период: осталось дней: {days}, до {date}.",
+    licStateExpired: "Пробный период закончился. Введите лицензионный ключ, чтобы и дальше пользоваться чатом и командами Archicad.",
+    licStateNone: "Пока не активировано.",
+    licLocal: "Сервер лицензий недоступен, поэтому пробный период идёт на этом компьютере.",
+    licNoServer: "В этой сборке нет сервера лицензий: пробный период идёт на этом компьютере.",
+    licClockBack: "Часы компьютера отстают от времени последнего запуска NordLabAI. Поставьте правильные дату и время, чтобы продолжить пробный период.",
+    licMachine: "Этот компьютер: {name}",
+    licOwner: "Владелец: {email}",
+    licKeyShown: "Ключ: {key}",
+    licKey: "Лицензионный ключ",
+    licKeyPh: "NLAI-XXXX-XXXX-XXXX-XXXX",
+    licActivate: "Активировать",
+    licDeactivate: "Освободить этот компьютер",
+    licDeactivateHint: "Освобождает место этого компьютера, чтобы активировать ключ на другом.",
+    licBuy: "Купить лицензию",
+    licWorking: "Связываюсь с сервером лицензий…",
+    licOk: "Активировано. Спасибо за покупку NordLabAI!",
+    licReleased: "Место этого компьютера освобождено.",
+    licOfflineTitle: "Активация без интернета",
+    licOfflineHint: "1. Введите ключ выше и нажмите «Показать код запроса». 2. На любом устройстве с интернетом откройте страницу активации на сайте NordLabAI и вставьте код. 3. Вставьте полученный текст лицензии ниже и нажмите «Загрузить лицензию».",
+    licShowCode: "Показать код запроса",
+    licImport: "Загрузить лицензию",
+    licImportPh: "Вставьте сюда текст лицензии с сайта",
+    licEdition_solo: "Solo",
+    licEdition_team: "Team",
+    licEdition_office: "Office",
+    licErr_unknown_key: "Такого ключа нет. Сверьте его с письмом о покупке.",
+    licErr_revoked: "Этот ключ отозван (покупка возвращена).",
+    licErr_no_seats: "Все места этого ключа ({seats}) заняты: {machines}. Освободите одно в личном кабинете на сайте или кнопкой «Освободить этот компьютер» на том ПК.",
+    licErr_bad_key: "Это не ключ NordLabAI. Он выглядит так: NLAI-XXXX-XXXX-XXXX-XXXX.",
+    licErr_network: "Сервер лицензий недоступен ({detail}). Проверьте интернет или активируйте без интернета ниже.",
+    licErr_bad_license: "Лицензия недействительна: {detail}",
+    licErr_no_license: "На этом компьютере нет активированной лицензии.",
+    licErr_generic: "Не удалось активировать: {detail}",
+    licLast_released: "Место этого компьютера освобождено в личном кабинете. Активируйте снова, если он нужен.",
+    licLast_revoked: "Лицензия отозвана.",
     aiNordlab: "В чате NordLab",
     aiNordlabHint: "Чат прямо в палитре NordLabAI. Подключите один или несколько сервисов ИИ (DeepSeek, OpenRouter, MiniMax, OpenAI…) или локальную модель; оплата за запросы.",
     aiExternal: "Во внешней программе",
@@ -729,6 +837,45 @@ const TEXT = {
     tabPrivacy: "Privacidad",
     tabFolders: "Carpetas",
     tabMore: "Más",
+    tabLicense: "Licencia",
+    licTitle: "Licencia",
+    licStateLicensed: "Activado: NordLabAI {edition}, {seats} puesto(s).",
+    licStateTrial: "Prueba: quedan {days} día(s), hasta el {date}.",
+    licStateExpired: "El periodo de prueba ha terminado. Introduzca una clave de licencia para seguir usando el chat y los comandos de Archicad.",
+    licStateNone: "Aún no activado.",
+    licLocal: "No se pudo contactar con el servidor de licencias, así que la prueba funciona en este ordenador.",
+    licNoServer: "Esta compilación no tiene servidor de licencias: la prueba funciona en este ordenador.",
+    licClockBack: "El reloj del ordenador está por detrás de la última vez que se ejecutó NordLabAI. Ajuste la fecha y la hora para continuar la prueba.",
+    licMachine: "Este ordenador: {name}",
+    licOwner: "Titular: {email}",
+    licKeyShown: "Clave: {key}",
+    licKey: "Clave de licencia",
+    licKeyPh: "NLAI-XXXX-XXXX-XXXX-XXXX",
+    licActivate: "Activar",
+    licDeactivate: "Liberar este ordenador",
+    licDeactivateHint: "Libera el puesto de este ordenador para activar la clave en otro.",
+    licBuy: "Comprar licencia",
+    licWorking: "Contactando con el servidor de licencias…",
+    licOk: "Activado. ¡Gracias por comprar NordLabAI!",
+    licReleased: "El puesto de este ordenador está libre.",
+    licOfflineTitle: "Activar sin internet",
+    licOfflineHint: "1. Introduzca la clave arriba y pulse «Mostrar código de solicitud». 2. En cualquier dispositivo con internet abra la página de activación del sitio de NordLabAI y pegue el código. 3. Pegue abajo el texto de licencia que reciba y pulse «Cargar licencia».",
+    licShowCode: "Mostrar código de solicitud",
+    licImport: "Cargar licencia",
+    licImportPh: "Pegue aquí el texto de licencia del sitio web",
+    licEdition_solo: "Solo",
+    licEdition_team: "Team",
+    licEdition_office: "Office",
+    licErr_unknown_key: "Esta clave no existe. Compárela con el correo de la compra.",
+    licErr_revoked: "Esta clave fue revocada (compra reembolsada).",
+    licErr_no_seats: "Los {seats} puestos de esta clave están en uso: {machines}. Libere uno en su cuenta del sitio web o con «Liberar este ordenador» en ese PC.",
+    licErr_bad_key: "No es una clave de NordLabAI. Tiene este aspecto: NLAI-XXXX-XXXX-XXXX-XXXX.",
+    licErr_network: "No se puede contactar con el servidor de licencias ({detail}). Compruebe la conexión o active sin internet más abajo.",
+    licErr_bad_license: "La licencia no es válida: {detail}",
+    licErr_no_license: "Este ordenador no tiene una licencia activada.",
+    licErr_generic: "No se pudo activar: {detail}",
+    licLast_released: "El puesto de este ordenador se liberó en su cuenta. Vuelva a activarlo si lo necesita aquí.",
+    licLast_revoked: "La licencia fue revocada.",
     aiNordlab: "En el chat de NordLab",
     aiNordlabHint: "Chat directamente en la paleta de NordLabAI. Conecte uno o varios servicios de IA (DeepSeek, OpenRouter, MiniMax, OpenAI…) o un modelo local; pago por uso.",
     aiExternal: "En otro programa",
@@ -891,6 +1038,45 @@ const TEXT = {
     tabPrivacy: "Datenschutz",
     tabFolders: "Ordner",
     tabMore: "Weiteres",
+    tabLicense: "Lizenz",
+    licTitle: "Lizenz",
+    licStateLicensed: "Aktiviert: NordLabAI {edition}, {seats} Platz/Plätze.",
+    licStateTrial: "Testphase: noch {days} Tag(e), bis {date}.",
+    licStateExpired: "Die Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Archicad-Befehle weiter zu nutzen.",
+    licStateNone: "Noch nicht aktiviert.",
+    licLocal: "Der Lizenzserver war nicht erreichbar, daher läuft die Testphase auf diesem Computer.",
+    licNoServer: "Dieser Build hat keinen Lizenzserver: Die Testphase läuft auf diesem Computer.",
+    licClockBack: "Die Uhr des Computers steht vor dem letzten Start von NordLabAI. Stellen Sie Datum und Uhrzeit richtig, um die Testphase fortzusetzen.",
+    licMachine: "Dieser Computer: {name}",
+    licOwner: "Inhaber: {email}",
+    licKeyShown: "Schlüssel: {key}",
+    licKey: "Lizenzschlüssel",
+    licKeyPh: "NLAI-XXXX-XXXX-XXXX-XXXX",
+    licActivate: "Aktivieren",
+    licDeactivate: "Diesen Computer freigeben",
+    licDeactivateHint: "Gibt den Platz dieses Computers frei, damit der Schlüssel auf einem anderen aktiviert werden kann.",
+    licBuy: "Lizenz kaufen",
+    licWorking: "Verbindung zum Lizenzserver…",
+    licOk: "Aktiviert. Vielen Dank für den Kauf von NordLabAI!",
+    licReleased: "Der Platz dieses Computers ist jetzt frei.",
+    licOfflineTitle: "Ohne Internet aktivieren",
+    licOfflineHint: "1. Geben Sie oben den Schlüssel ein und klicken Sie auf „Anfragecode anzeigen“. 2. Öffnen Sie auf einem beliebigen Gerät mit Internet die Aktivierungsseite der NordLabAI-Website und fügen Sie den Code ein. 3. Fügen Sie den erhaltenen Lizenztext unten ein und klicken Sie auf „Lizenz laden“.",
+    licShowCode: "Anfragecode anzeigen",
+    licImport: "Lizenz laden",
+    licImportPh: "Lizenztext von der Website hier einfügen",
+    licEdition_solo: "Solo",
+    licEdition_team: "Team",
+    licEdition_office: "Office",
+    licErr_unknown_key: "Diesen Schlüssel gibt es nicht. Vergleichen Sie ihn mit der Kauf-E-Mail.",
+    licErr_revoked: "Dieser Schlüssel wurde widerrufen (Kauf erstattet).",
+    licErr_no_seats: "Alle {seats} Plätze dieses Schlüssels sind belegt: {machines}. Geben Sie einen in Ihrem Konto auf der Website frei oder mit „Diesen Computer freigeben“ auf dem anderen PC.",
+    licErr_bad_key: "Das ist kein NordLabAI-Schlüssel. Er sieht so aus: NLAI-XXXX-XXXX-XXXX-XXXX.",
+    licErr_network: "Der Lizenzserver ist nicht erreichbar ({detail}). Prüfen Sie die Internetverbindung oder aktivieren Sie unten ohne Internet.",
+    licErr_bad_license: "Die Lizenz ist ungültig: {detail}",
+    licErr_no_license: "Auf diesem Computer ist keine Lizenz aktiviert.",
+    licErr_generic: "Aktivierung fehlgeschlagen: {detail}",
+    licLast_released: "Der Platz dieses Computers wurde in Ihrem Konto freigegeben. Aktivieren Sie ihn erneut, wenn Sie ihn hier brauchen.",
+    licLast_revoked: "Die Lizenz wurde widerrufen.",
     aiNordlab: "Im NordLab-Chat",
     aiNordlabHint: "Chat direkt in der NordLabAI-Palette. Verbinden Sie einen oder mehrere KI-Dienste (DeepSeek, OpenRouter, MiniMax, OpenAI…) oder ein lokales Modell; Bezahlung pro Nutzung.",
     aiExternal: "In einem anderen Programm",
@@ -954,6 +1140,7 @@ function T(key, vars) {
 }
 function applyI18n() {
   document.documentElement.lang = LANG;
+  if (typeof LIC !== 'undefined' && LIC) setTimeout(() => licRender(LIC), 0);
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
@@ -1081,6 +1268,7 @@ function showTab(name) {
   document.querySelectorAll('section[id^=tab-]').forEach(s => { s.hidden = s.id !== 'tab-' + name; });
   if (name === 'privacy') { renderSummary(); refreshDocs(); }
   if (name === 'folders') refreshRoot();
+  if (name === 'license') licRefresh();
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 
@@ -1530,6 +1718,139 @@ function fillForm() {
   return migrated;
 }
 
+// --- License ------------------------------------------------------------------
+// State comes from the add-on (signed license file, trial); activation runs on
+// a worker thread in C++ and is polled here.
+var LIC = null;   // var: applyI18n reads it before this line runs
+
+function licDate(iso) {
+  try { return new Date(iso).toLocaleDateString(LANG); } catch (e) { return iso || ''; }
+}
+
+function licErrorText(r) {
+  const code = (r && r.error) || '';
+  const detail = (r && r.message) || code;
+  if (code === 'no_seats') {
+    const names = (r.machines || []).map(m => m.machine || '?').join(', ');
+    return T('licErr_no_seats', { seats: r.seats || '?', machines: names });
+  }
+  if (TEXT.en['licErr_' + code]) return T('licErr_' + code, { detail });
+  return T('licErr_generic', { detail });
+}
+
+function licRender(st) {
+  LIC = st;
+  if (!st) return;
+  let line;
+  if (st.state === 'licensed') {
+    line = T('licStateLicensed', { edition: T('licEdition_' + st.edition) || st.edition, seats: st.seats });
+  } else if (st.state === 'trial') {
+    line = T('licStateTrial', { days: st.daysLeft, date: licDate(st.expires) });
+  } else if (st.state === 'trialExpired') {
+    line = T('licStateExpired');
+  } else {
+    line = T('licStateNone');
+  }
+  const box = $('#licState');
+  box.textContent = line;
+  box.style.borderColor = st.state === 'licensed' ? 'var(--ok)' : (st.state === 'trial' ? 'var(--line)' : 'var(--warn)');
+
+  const details = [];
+  if (st.state === 'licensed') {
+    if (st.key) details.push(T('licKeyShown', { key: st.key }));
+    if (st.email) details.push(T('licOwner', { email: st.email }));
+  }
+  if (st.machine) details.push(T('licMachine', { name: st.machine }));
+  if (st.clockBack) details.push(T('licClockBack'));
+  else if (st.state === 'trial' && st.localTrial) details.push(T(st.serverConfigured ? 'licLocal' : 'licNoServer'));
+  if (st.lastError === 'released' || st.lastError === 'revoked') details.push(T('licLast_' + st.lastError));
+  else if (st.lastError) details.push(st.lastError);
+  if (st.fileError) details.push(T('licErr_bad_license', { detail: st.fileError }));
+  $('#licDetails').textContent = details.join('\n');
+
+  const licensed = st.state === 'licensed';
+  $('#licKeyField').hidden = licensed;
+  $('#licDeactivate').hidden = !licensed || !st.serverConfigured;
+  $('#licDeactivateHint').hidden = $('#licDeactivate').hidden;
+  $('#licBuy').hidden = licensed || !st.buyUrl;
+  $('#licOffline').parentElement.hidden = licensed;
+}
+
+async function licRefresh() {
+  if (!window.NordLab || !NordLab.licenseStatus) return null;
+  try { licRender(JSON.parse(await NordLab.licenseStatus())); } catch (e) {}
+  return LIC;
+}
+
+async function licAction(action, key) {
+  const out = $('#licResult');
+  if (!window.NordLab || !NordLab.licenseStart) { out.textContent = T('bridgeNone'); return null; }
+  const id = 'lic' + Date.now();
+  out.textContent = T('licWorking');
+  out.className = 'hint';
+  document.querySelectorAll('#tab-license button').forEach(b => { b.disabled = true; });
+  let result = null;
+  try {
+    await NordLab.licenseStart(JSON.stringify({ id, action, key: key || '' }));
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      const raw = String(await NordLab.licensePoll(id) || '');
+      if (raw) { result = JSON.parse(raw); break; }
+      await sleep(300);
+    }
+  } catch (e) {
+    result = { ok: false, error: 'generic', message: String(e) };
+  }
+  document.querySelectorAll('#tab-license button').forEach(b => { b.disabled = false; });
+  if (!result) result = { ok: false, error: 'network', message: 'timeout' };
+  if (result.ok) {
+    licRender(result.status);
+    out.textContent = action === 'deactivate' ? T('licReleased') : (action === 'activate' ? T('licOk') : '');
+    out.className = 'hint ok-line';
+    if (action === 'activate') $('#licKey').value = '';
+  } else {
+    out.textContent = licErrorText(result);
+    out.className = 'hint err-line';
+  }
+  return result;
+}
+
+$('#licActivate').addEventListener('click', () => {
+  const key = $('#licKey').value.trim();
+  if (!key) { $('#licKey').focus(); return; }
+  licAction('activate', key);
+});
+$('#licKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#licActivate').click(); });
+$('#licDeactivate').addEventListener('click', () => licAction('deactivate'));
+$('#licBuy').addEventListener('click', () => { if (window.NordLab && LIC && LIC.buyUrl) NordLab.openUrl(LIC.buyUrl); });
+$('#licShowCode').addEventListener('click', async () => {
+  const key = $('#licKey').value.trim();
+  const out = $('#licResult');
+  const code = key && window.NordLab ? String(await NordLab.licenseRequestCode(key)) : '';
+  if (!code) { out.textContent = T('licErr_bad_key'); out.className = 'hint err-line'; $('#licKey').focus(); return; }
+  $('#licCode').value = code;
+  $('#licCode').hidden = false;
+  $('#licCopyCode').hidden = false;
+  out.textContent = '';
+});
+$('#licCopyCode').addEventListener('click', () => { $('#licCode').select(); document.execCommand('copy'); });
+$('#licImport').addEventListener('click', async () => {
+  const text = $('#licImportText').value.trim();
+  const out = $('#licResult');
+  if (!text || !window.NordLab) return;
+  let result;
+  try { result = JSON.parse(await NordLab.licenseImport(text)); } catch (e) { result = { ok: false, error: 'generic', message: String(e) }; }
+  if (result.ok) {
+    licRender(result.status);
+    $('#licImportText').value = '';
+    out.textContent = T('licOk');
+    out.className = 'hint ok-line';
+  } else {
+    out.textContent = licErrorText(result);
+    out.className = 'hint err-line';
+  }
+});
+
 async function loadAll() {
   settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
   LANG = await resolveLang(settings.lang);
@@ -1546,6 +1867,9 @@ window.addEventListener('load', async () => {
     await loadAll();
     $('#data').value = await NordLab.dataDir();
     status(T('connected'), 'ok');
+    // Without a license or trial the License tab is what the user came for.
+    const lic = await licRefresh();
+    if (lic && lic.state !== 'licensed' && lic.state !== 'trial') showTab('license');
   } catch (e) { status(T('loadError') + e, 'err'); }
 });
 </script>

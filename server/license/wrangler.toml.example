@@ -1,0 +1,25 @@
+# Copy to wrangler.toml, fill in database_id, then:
+#   npx wrangler d1 create nordlabai-licenses
+#   npx wrangler d1 execute nordlabai-licenses --remote --file=schema.sql
+#   npx wrangler secret put LICENSE_PRIVATE_KEY      (the JWK from tools/keygen.mjs)
+#   npx wrangler secret put STRIPE_SECRET_KEY        (sk_test_... first, sk_live_... at launch)
+#   npx wrangler secret put STRIPE_WEBHOOK_SECRET    (whsec_... of the webhook endpoint)
+#   npx wrangler secret put ADMIN_TOKEN
+#   npx wrangler deploy
+name = "nordlabai-license"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nordlabai-licenses"
+database_id = "<from wrangler d1 create>"
+
+[vars]
+SITE_URL = "https://<site domain>"
+ALLOWED_ORIGIN = "https://<site domain>"
+PRICE_SOLO = "price_..."
+PRICE_TEAM = "price_..."
+PRICE_OFFICE_SEAT = "price_..."
+STRIPE_AUTOMATIC_TAX = "1"
+# MAIL_FROM = "NordLabAI <license@<site domain>>"   + secret RESEND_API_KEY

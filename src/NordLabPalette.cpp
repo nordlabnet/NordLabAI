@@ -5,6 +5,7 @@
 #include	"NordLabPalette.hpp"
 #include	"NordLabSettings.hpp"
 #include	"NordLabSecrets.hpp"
+#include "NordLabLicense.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabCatalog.hpp"
 #include "NordLabAsync.hpp"
@@ -523,6 +524,51 @@ void	NordLabPalette::RegisterBridge ()
 			return new JS::Value (GS::UniString (nordlab::FromWide (separator, length - 1).c_str (), CC_UTF8));
 #endif
 		return new JS::Value (GS::UniString (";"));
+	}));
+
+	// --- License page ----------------------------------------------------------
+	// Status is read from memory; actions talk to the license server on a worker
+	// thread and are polled, like the provider test.
+	js->AddItem (new JS::Function ("licenseStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		return new JS::Value (GS::UniString (nordlab::LicenseStatusJson ().c_str (), CC_UTF8));
+	}));
+
+	// {"id":"...","action":"activate|deactivate|trial|validate","key":"NLAI-..."}
+	js->AddItem (new JS::Function ("licenseStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		const std::string id = nordlab::GetJsonString (payload, "id", "");
+		if (id.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty id\"}"));
+		nordlab::StartLicenseAction (id, payload);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("licensePoll", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string id;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			id = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		return new JS::Value (GS::UniString (nordlab::PollLicenseAction (id).c_str (), CC_UTF8));
+	}));
+
+	// Offline activation: the request code for a key, and the license text back from the website.
+	js->AddItem (new JS::Function ("licenseRequestCode", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string key;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			key = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		return new JS::Value (GS::UniString (nordlab::LicenseRequestCode (key).c_str (), CC_UTF8));
+	}));
+
+	js->AddItem (new JS::Function ("licenseImport", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string text;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			text = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		return new JS::Value (GS::UniString (nordlab::LicenseImport (text).c_str (), CC_UTF8));
 	}));
 
 	// Settings without key values; "keys" lists which ones are stored.

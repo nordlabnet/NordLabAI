@@ -328,6 +328,10 @@
   .hidden{display:none!important}
   .msg.approval{background:#fffaf0;border-color:#e8d79e}
   .msg.approval .acts button{border-radius:6px}
+  .lic-banner{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px;background:#fff8e6;border-bottom:1px solid #e0b252;font-size:12px}
+  .lic-banner.over{background:#fdecea;border-bottom-color:#d9534f}
+  .lic-banner span{flex:1}
+  .lic-banner button{border-radius:2px;padding:3px 10px;font:inherit;cursor:pointer;background:#00a0d1;border:1px solid #00a0d1;color:#fff}
 </style>
 </head>
 <body>
@@ -413,6 +417,7 @@
   </select>
   <button class="iconbtn" id="togglePanel" title="Panel"><svg class="icon"><use href="#i-panel-right"/></svg></button>
 </header>
+<div id="licBanner" class="lic-banner" hidden><span id="licBannerText"></span><button id="licBannerBtn"></button></div>
 
 <main>
   <aside class="left">
@@ -486,7 +491,7 @@
 <script>
 // ---------------------------------------------------------------- i18n ----
 const I18N = {
-  en: { projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+  en: { licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
         start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
         browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
         visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
@@ -516,7 +521,7 @@ const I18N = {
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
-  ru: { projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+  ru: { licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
         start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
         browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
         vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
@@ -547,7 +552,7 @@ const I18N = {
         claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
         noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
-  es: { projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+  es: { licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
         browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
         vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
@@ -578,7 +583,7 @@ const I18N = {
         claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
         noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
-  de: { projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+  de: { licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
         browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
         vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
@@ -617,6 +622,7 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  if (window.NordLab) refreshLicenseBanner();
 }
 function setLang(lang, persist) {
   LANG = I18N[lang] ? lang : 'en';
@@ -3860,6 +3866,7 @@ async function send() {
 
       if (turn.aborted) { stopNotice(); return; }
       if (!r.ok) {
+        if (r.licenseRequired) { addMsg('NordLabAI', r.error, false); refreshLicenseBanner(); return; }
         if (!r.aborted) addMsg('NordLabAI', 'Error: ' + (r.error || ('HTTP ' + r.status)), false);
         return;
       }
@@ -4092,11 +4099,34 @@ async function send() {
 }
 
 // -------------------------------------------------------------- wiring ----
+
+// --- license banner ----------------------------------------------------------
+// Shown in the last week of the trial and after it; the License tab in Settings
+// does the rest.
+async function refreshLicenseBanner() {
+  const bar = $('#licBanner');
+  if (!bar || !window.NordLab || !NordLab.licenseStatus) return;
+  let st = null;
+  try { st = JSON.parse(await NordLab.licenseStatus()); } catch (e) { return; }
+  const over = st.state === 'trialExpired' || st.state === 'none';
+  const soon = st.state === 'trial' && st.daysLeft <= 7;
+  bar.hidden = !(over || soon);
+  bar.classList.toggle('over', over);
+  $('#licBannerText').textContent = over ? t('licOver') : t('licTrialLeft').replace('{n}', st.daysLeft);
+  $('#licBannerBtn').textContent = t('licBtn');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = $('#licBannerBtn');
+  if (btn) btn.addEventListener('click', () => { if (window.NordLab && NordLab.showPalette) NordLab.showPalette('settings'); });
+});
+
 window.addEventListener('load', async () => {
   // The CEF bridge is registered after the page loads, so wait for it first:
   // loadSettings() reads window.NordLab and silently no-ops without it.
   const bridged = await waitBridge();
   await loadSettings();
+  refreshLicenseBanner();
+  setInterval(refreshLicenseBanner, 10 * 60 * 1000);
   setChatModel(defaultChatModel());
   initModelPicker();
   try { PLAN = Object.assign({ steps: [] }, JSON.parse(await NordLab.planLoad())); } catch (e) { PLAN = { steps: [] }; }

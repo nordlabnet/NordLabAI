@@ -1,0 +1,4 @@
+dev-data/
+wrangler.toml
+*.jwk
+node_modules/
