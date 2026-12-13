@@ -648,19 +648,16 @@ std::string	PickDocument (const std::string& payloadJson)
 	wchar_t	file[32768] = { 0 };
 
 	// Start in the working folder's data\in, where the user keeps project inputs.
-	// A path in lpstrFile wins over Windows' "last used folder" memory, which
-	// lpstrInitialDir alone does not.
+	// Only lpstrInitialDir: a folder path seeded into lpstrFile makes
+	// GetOpenFileNameW fail at once with FNERR_INVALIDFILENAME (seen in 2.0.3).
+	// After the first pick Windows may prefer the folder the user chose last.
 	std::wstring	startDir;
 	{
 		std::error_code	ec;
 		const fs::path	inDir = CanonicalRoot () / "data" / "in";
 		fs::create_directories (inDir, ec);
-		if (fs::is_directory (inDir, ec)) {
+		if (fs::is_directory (inDir, ec))
 			startDir = inDir.wstring ();
-			const std::wstring	seed = startDir + L"\\";
-			if (seed.size () < _countof (file))
-				std::copy (seed.begin (), seed.end (), file);
-		}
 	}
 
 	OPENFILENAMEW ofn;
@@ -674,8 +671,14 @@ std::string	PickDocument (const std::string& payloadJson)
 	ofn.lpstrTitle = title.c_str ();
 	ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
 
-	if (!::GetOpenFileNameW (&ofn))
+	if (!::GetOpenFileNameW (&ofn)) {
+		// FALSE is also returned when the dialog could not open at all: say so,
+		// instead of looking like the user pressed Cancel.
+		const DWORD failure = ::CommDlgExtendedError ();
+		if (failure != 0)
+			return ErrorJson ("the file dialog could not open (error " + std::to_string ((unsigned long) failure) + ")");
 		return "{\"ok\":false,\"cancelled\":true}";
+	}
 
 	const fs::path		source (file);
 	const std::string	sourceUtf8 = Utf8FromPath (source);

@@ -4300,7 +4300,8 @@ window.addEventListener('load', async () => {
       if (list.length) await openDialog(CUR.wsId, list[0].id);
     } catch (e) {}
   }
-  addI18nMsg('welcome');
+  // The greeting is for an empty chat; a reopened dialog already has its history.
+  if (!chat.querySelector('.msg')) addI18nMsg('welcome');
   const dot = $('#bridge');
   if (!bridged) {
     dot.className = 'err';
