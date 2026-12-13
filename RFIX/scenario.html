@@ -28,7 +28,7 @@
 </header>
 
 <main class="nl-body">
-  <div class="nl-banner nl-hidden" id="draft">Draft — press Save to keep this scenario.</div>
+  <div class="nl-banner nl-hidden" id="draft" data-t="draftNote">Draft — press Save to keep this scenario.</div>
 
   <div class="nl-card">
     <div class="nl-grid" id="form"></div>
@@ -36,25 +36,25 @@
   </div>
 
   <div class="nl-actions">
-    <button class="nl-btn nl-btn--primary" id="run">Run</button>
-    <button class="nl-btn" id="dry">Dry-run</button>
-    <button class="nl-btn nl-btn--danger nl-hidden" id="stop">Stop</button>
+    <button class="nl-btn nl-btn--primary" id="run" data-t="run">Run</button>
+    <button class="nl-btn" id="dry" data-t="dry">Dry-run</button>
+    <button class="nl-btn nl-btn--danger nl-hidden" id="stop" data-t="stop">Stop</button>
     <span class="nl-spacer"></span>
-    <button class="nl-btn" id="save">Save</button>
-    <button class="nl-btn nl-btn--ghost" id="reload">Reload</button>
-    <button class="nl-btn nl-btn--ghost" id="close">Close</button>
+    <button class="nl-btn" id="save" data-t="save">Save</button>
+    <button class="nl-btn nl-btn--ghost" id="reload" data-t="reload">Reload</button>
+    <button class="nl-btn nl-btn--ghost" id="close" data-t="close">Close</button>
   </div>
 
   <div class="nl-card nl-result-card nl-hidden" id="resultCard">
-    <div class="nl-log-head"><span>Result</span>
+    <div class="nl-log-head"><span data-t="result">Result</span>
       <select class="nl-result-pick nl-hidden" id="resultPick"></select>
       <span class="nl-spacer"></span><span class="nl-muted" id="resultCount"></span>
-      <button class="nl-btn nl-btn--ghost" id="resultCopy" title="Copy as tab-separated text (paste into Excel)">Copy</button></div>
+      <button class="nl-btn nl-btn--ghost" id="resultCopy" data-t="copy" data-t-title="copyTip" title="Copy as tab-separated text (paste into Excel)">Copy</button></div>
     <div class="nl-result-wrap"><table class="nl-table" id="result"></table></div>
   </div>
 
   <div class="nl-card nl-log-card">
-    <div class="nl-log-head"><span>Log</span><span class="nl-spacer"></span><span class="nl-muted" id="logCount"></span></div>
+    <div class="nl-log-head"><span data-t="log">Log</span><span class="nl-spacer"></span><span class="nl-muted" id="logCount"></span></div>
     <div class="nl-log" id="log"></div>
   </div>
 </main>
@@ -63,6 +63,45 @@
 
 <script>
 const $ = (s) => document.querySelector(s);
+// The palette follows the chat's interface language (context.locale).
+const TEXT = {
+  en: { run:'Run', dry:'Dry-run', stop:'Stop', save:'Save', reload:'Reload', close:'Close',
+        draftNote:'Draft — press Save to keep this scenario.', result:'Result', log:'Log', copy:'Copy',
+        copyTip:'Copy as tab-separated text (paste into Excel)', rows:'{n} row(s)', rowsOf:'{n} of {t} row(s)',
+        copied:'copied {n} row(s)', lines:'{n} line(s)', draft:'draft', saved:'saved', ready:'ready',
+        running:'running…', dryRunning:'dry-run…', stopped:'stopped', noParams:'This scenario has no parameters — press Run.',
+        chooseFile:'— choose a file —', value:'value' },
+  ru: { run:'Выполнить', dry:'Пробный запуск', stop:'Стоп', save:'Сохранить', reload:'Обновить', close:'Закрыть',
+        draftNote:'Черновик — нажмите «Сохранить», чтобы оставить сценарий.', result:'Результат', log:'Журнал', copy:'Копировать',
+        copyTip:'Копировать с табуляцией (вставляется в Excel)', rows:'строк: {n}', rowsOf:'строк: {n} из {t}',
+        copied:'скопировано строк: {n}', lines:'строк: {n}', draft:'черновик', saved:'сохранён', ready:'готово',
+        running:'выполняется…', dryRunning:'пробный запуск…', stopped:'остановлено', noParams:'У сценария нет параметров — нажмите «Выполнить».',
+        chooseFile:'— выберите файл —', value:'значение' },
+  de: { run:'Ausführen', dry:'Probelauf', stop:'Stopp', save:'Speichern', reload:'Neu laden', close:'Schließen',
+        draftNote:'Entwurf — „Speichern“ drücken, um das Szenario zu behalten.', result:'Ergebnis', log:'Protokoll', copy:'Kopieren',
+        copyTip:'Tabulatorgetrennt kopieren (in Excel einfügen)', rows:'{n} Zeile(n)', rowsOf:'{n} von {t} Zeile(n)',
+        copied:'{n} Zeile(n) kopiert', lines:'{n} Zeile(n)', draft:'Entwurf', saved:'gespeichert', ready:'bereit',
+        running:'läuft…', dryRunning:'Probelauf…', stopped:'gestoppt', noParams:'Dieses Szenario hat keine Parameter — „Ausführen“ drücken.',
+        chooseFile:'— Datei wählen —', value:'Wert' },
+  es: { run:'Ejecutar', dry:'Prueba', stop:'Detener', save:'Guardar', reload:'Recargar', close:'Cerrar',
+        draftNote:'Borrador — pulse Guardar para conservar el escenario.', result:'Resultado', log:'Registro', copy:'Copiar',
+        copyTip:'Copiar separado por tabulaciones (pegar en Excel)', rows:'{n} fila(s)', rowsOf:'{n} de {t} fila(s)',
+        copied:'{n} fila(s) copiadas', lines:'{n} línea(s)', draft:'borrador', saved:'guardado', ready:'listo',
+        running:'ejecutando…', dryRunning:'prueba…', stopped:'detenido', noParams:'Este escenario no tiene parámetros — pulse Ejecutar.',
+        chooseFile:'— elija un archivo —', value:'valor' },
+};
+let LANG = 'en';
+function T(key, vars) {
+  let text = (TEXT[LANG] && TEXT[LANG][key]) || TEXT.en[key] || key;
+  for (const k in vars || {}) text = text.split('{' + k + '}').join(String(vars[k]));
+  return text;
+}
+function applyLang(locale) {
+  LANG = TEXT[String(locale || '').slice(0, 2)] ? String(locale).slice(0, 2) : 'en';
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T(el.dataset.t); });
+  document.querySelectorAll('[data-t-title]').forEach(el => { el.title = T(el.dataset.tTitle); });
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let ctx = null;
 let running = false;
@@ -90,7 +129,7 @@ function logLine(text, kind) {
   d.textContent = String(text || '');
   container.prepend(d);
   const count = container.children.length;
-  $('#logCount').textContent = count ? count + ' line(s)' : '';
+  $('#logCount').textContent = count ? T('lines', { n: count }) : '';
 }
 
 function applyDesign(design) {
@@ -189,7 +228,7 @@ function makeField(param) {
     input.className = 'nl-select';
     const empty = document.createElement('option');
     empty.value = '';
-    empty.textContent = '— choose a file —';
+    empty.textContent = T('chooseFile');
     input.appendChild(empty);
     for (const f of ((ctx.lists || {}).files || [])) {
       const o = document.createElement('option');
@@ -319,9 +358,32 @@ function rowsOf(data, depth) {
   return null;
 }
 
+// Archicad wraps plain values: {propertyValue:{value:…}}, {value:…, status:…}, {guid:…}.
+// A row that is only a wrapper around a list ({propertyValues:[…]}) becomes that list;
+// a row like {elementId:{guid}} keeps its column name.
+function unwrap(value, isRow) {
+  for (let i = 0; i < 4 && value && typeof value === 'object' && !Array.isArray(value); i++) {
+    const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === 'guid') return value.guid;
+    if (value.propertyValue && typeof value.propertyValue === 'object') { value = value.propertyValue; continue; }
+    if ('value' in value && keys.every(k => ['value', 'status', 'type', 'unit'].includes(k))) { value = value.value; continue; }
+    if (keys.length === 1 && value[keys[0]] && typeof value[keys[0]] === 'object' &&
+        (!isRow || Array.isArray(value[keys[0]]))) { value = value[keys[0]]; continue; }
+    break;
+  }
+  return value;
+}
+
 function flatten(value, prefix, out, depth) {
-  if (value === null || typeof value !== 'object') { out[prefix || 'value'] = value; return out; }
-  if (Array.isArray(value) || depth > 2) { out[prefix || 'value'] = JSON.stringify(value); return out; }
+  value = unwrap(value, depth === 0);
+  if (value === null || typeof value !== 'object') { out[prefix || T('value')] = value; return out; }
+  // Short lists (one entry per requested property) become numbered columns.
+  if (Array.isArray(value)) {
+    if (depth > 3 || value.length > 30) { out[prefix || T('value')] = JSON.stringify(value); return out; }
+    value.forEach((item, i) => flatten(item, (prefix || T('value')) + ' ' + (i + 1), out, depth + 1));
+    return out;
+  }
+  if (depth > 3) { out[prefix || T('value')] = JSON.stringify(value); return out; }
   const keys = Object.keys(value);
   // { guid: "…" } wrappers (elementId, attributeId…) collapse to the id itself.
   if (keys.length === 1 && keys[0] === 'guid') { out[prefix || 'guid'] = value.guid; return out; }
@@ -360,12 +422,12 @@ function showResult(index) {
     tbody.appendChild(tr);
   }
   table.append(thead, tbody);
-  $('#resultCount').textContent = total > flat.length ? flat.length + ' of ' + total + ' row(s)' : total + ' row(s)';
+  $('#resultCount').textContent = total > flat.length ? T('rowsOf', { n: flat.length, t: total }) : T('rows', { n: total });
   $('#resultCard').classList.remove('nl-hidden');
   $('#resultCopy').onclick = () => {
     const lines = [cols.join('\t')].concat(flat.map(r => cols.map(c => String(r[c] ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')));
     copyText(lines.join('\r\n'));
-    setStatus('copied ' + flat.length + ' row(s)', 'ok');
+    setStatus(T('copied', { n: flat.length }), 'ok');
   };
 }
 
@@ -442,7 +504,7 @@ async function startRun(dry) {
   if (!await submitValues()) return;
   setRunning(true);
   clearResults();
-  setStatus(dry ? 'dry-run…' : 'running…');
+  setStatus(dry ? T('dryRunning') : T('running'));
   logLine(dry ? 'dry-run requested' : 'run requested');
   startPolling();
   const res = await (dry ? NordLabScenario.dryRun() : NordLabScenario.run());
@@ -461,6 +523,7 @@ async function init() {
   try { raw = await NordLabScenario.context(); } catch (e) { raw = '{}'; }
   try { ctx = JSON.parse(raw); } catch (e) { ctx = {}; }
   ctx.scenario = ctx.scenario || {};
+  applyLang(ctx.locale);
   ctx.values = ctx.values || {};
   ctx.lists = ctx.lists || {};
 
@@ -469,7 +532,7 @@ async function init() {
   $('#desc').textContent = scenario.description || '';
 
   const badge = $('#badge');
-  badge.textContent = scenario.status || 'draft';
+  badge.textContent = T(scenario.status === 'saved' ? 'saved' : 'draft');
   badge.className = 'nl-badge ' + (scenario.status === 'saved' ? 'nl-badge--saved' : 'nl-badge--draft');
   $('#draft').classList.toggle('nl-hidden', scenario.status === 'saved');
   $('#aiBadge').classList.toggle('nl-hidden', !scenario.aiSteps);
@@ -482,7 +545,7 @@ async function init() {
   if (!params.length) {
     const empty = document.createElement('div');
     empty.className = 'nl-empty';
-    empty.textContent = 'This scenario has no parameters — press Run.';
+    empty.textContent = T('noParams');
     form.appendChild(empty);
   } else {
     for (const param of params) form.appendChild(makeField(param));
@@ -491,7 +554,7 @@ async function init() {
   if ((scenario.design || {}).showHelp === false)
     $('#form').querySelectorAll('.nl-hint').forEach(el => el.classList.add('nl-hidden'));
 
-  setStatus('ready');
+  setStatus(T('ready'));
   logLine('scenario loaded: ' + (scenario.id || ''));
 }
 
@@ -501,7 +564,7 @@ $('#resultPick').addEventListener('change', (e) => showResult(Number(e.target.va
 $('#stop').addEventListener('click', async () => {
   await NordLabScenario.cancel();
   setRunning(false);
-  setStatus('stopped');
+  setStatus(T('stopped'));
   logLine('stopped');
 });
 $('#save').addEventListener('click', async () => {
@@ -510,10 +573,10 @@ $('#save').addEventListener('click', async () => {
   try { parsed = JSON.parse(res); } catch (e) { parsed = { ok: false, error: String(res) }; }
   if (parsed.ok) {
     const badge = $('#badge');
-    badge.textContent = 'saved';
+    badge.textContent = T('saved');
     badge.className = 'nl-badge nl-badge--saved';
     $('#draft').classList.add('nl-hidden');
-    setStatus('saved', 'ok');
+    setStatus(T('saved'), 'ok');
     logLine('scenario saved', 'ok');
   } else {
     setStatus(parsed.error || 'save failed', 'err');

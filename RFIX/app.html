@@ -503,7 +503,7 @@
 <script>
 // ---------------------------------------------------------------- i18n ----
 const I18N = {
-  en: { context:'Context', dialogName:'Dialog', langAuto:'Auto', linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+  en: { wsNamePh:'Workspace name', context:'Context', dialogName:'Dialog', langAuto:'Auto', linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
         start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
         browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
         visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
@@ -533,7 +533,7 @@ const I18N = {
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
-  ru: { context:'Контекст', dialogName:'Диалог', langAuto:'Авто', linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+  ru: { wsNamePh:'Название рабочей области', context:'Контекст', dialogName:'Диалог', langAuto:'Авто', linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
         start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
         browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
         vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
@@ -564,7 +564,7 @@ const I18N = {
         claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
         noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
-  es: { context:'Contexto', dialogName:'Diálogo', langAuto:'Auto', linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+  es: { wsNamePh:'Nombre del espacio', context:'Contexto', dialogName:'Diálogo', langAuto:'Auto', linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
         browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
         vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
@@ -595,7 +595,7 @@ const I18N = {
         claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
         noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
-  de: { context:'Kontext', dialogName:'Dialog', langAuto:'Auto', linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+  de: { wsNamePh:'Name des Arbeitsbereichs', context:'Kontext', dialogName:'Dialog', langAuto:'Auto', linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
         browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
         vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
@@ -4058,7 +4058,6 @@ async function send() {
             // writes a scenario package instead.
             if (mode === 'Ask' || mode === 'Create') {
               out = JSON.stringify({ nordlabError: 'blocked in ' + mode + ' mode: use scenario_write in Create mode' });
-              toolLine(out, true);
             } else {
               out = await toolPlanWrite(args);
             }
@@ -4128,18 +4127,15 @@ async function send() {
             if (readOnlyMode && (WRITE_CMD.test(String(args.command || '')) || cmdRisk === 'write' || cmdRisk === 'delete')) {
               journalSkip = true;
               out = JSON.stringify({ nordlabError: 'blocked in ' + mode + ' mode (read-only): ' + commandLabel(args.command) });
-              toolLine(out, true);
             } else if (mode === 'Ask' && INTERACTIVE_CMD.test(String(args.command || ''))) {
               journalSkip = true;
               out = JSON.stringify({ nordlabError: 'blocked in Ask mode: ' + commandLabel(args.command) + ' waits for user input' });
-              toolLine(out, true);
             } else {
               const problem = await validateParams(args.command, args.params);
               if (problem) {
                 journalSkip = true;
                 out = JSON.stringify({ nordlabError: 'schema check failed for ' + args.command + ': ' + problem });
-                toolLine(out, true);
-              } else {
+                } else {
                 // A write that already succeeded with the same parameters minutes ago
                 // is worth a question: the agent tends to repeat itself after a reload.
                 const risk = commandRisk(args.command);
@@ -4155,8 +4151,8 @@ async function send() {
                     t('dupRepeat'));
                   if (!again || turn.aborted) {
                     journalSkip = true;
-                    out = JSON.stringify({ nordlabError: t('dupSkipped') });
-                    toolLine(t('dupSkipped') + ': ' + commandLabel(args.command), true);
+                    // Printed once, by the common error line below.
+                    out = JSON.stringify({ nordlabError: t('dupSkipped') + ': ' + commandLabel(args.command) });
                   } else {
                     out = await tapirRun(args.command, args.params, turn);
                   }
@@ -4213,6 +4209,7 @@ async function send() {
 
         try {
           const p = JSON.parse(out);
+          // The one place a failed tool answer is shown, so it never appears twice.
           if (p.nordlabError && !turn.aborted) toolLine(p.nordlabError, true);
           else if (p.succeeded === false && p.error) toolLine('Archicad: ' + (p.error.message || JSON.stringify(p.error)), true);
         } catch (e) {}
@@ -4325,7 +4322,7 @@ $('#wsNew').addEventListener('click', () => {
 
   const input = document.createElement('input');
   input.id = 'wsInput';
-  input.placeholder = t('workspaces');
+  input.placeholder = t('wsNamePh');
   box.prepend(input);
   input.focus();
 
