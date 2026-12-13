@@ -100,6 +100,14 @@
   /* Inline formatting: long URLs and code must wrap inside the bubble, never past it. */
   .msg .body{overflow-wrap:anywhere;word-break:break-word}
   .msg .body strong{font-weight:600}
+  .msg .body .md-table-wrap{overflow-x:auto;margin:4px 0;white-space:normal}
+  .msg .body .md-table{border-collapse:collapse;font-size:11.5px}
+  .msg .body .md-table th,.msg .body .md-table td{border:1px solid var(--line);padding:2px 7px;text-align:left;vertical-align:top}
+  .msg .body .md-table th{background:#f1efe9;font-weight:600}
+  .msg .body .md-code{white-space:pre;overflow-x:auto;background:#f6f4ef;border:1px solid #e6e2da;border-radius:2px;
+                      padding:5px 7px;margin:4px 0;font:11px Consolas,monospace}
+  .msg .body .md-h{font-weight:600;margin:4px 0 0}
+  .msg .body .md-code code{background:none;border:0;padding:0;font:inherit}
   .msg .body code{font-family:Consolas,monospace;font-size:.95em;background:#f1efe9;
                   border:1px solid #ded9d1;border-radius:2px;padding:0 3px;overflow-wrap:anywhere}
   .msg .body a{color:var(--accent-d);text-decoration:underline;overflow-wrap:anywhere;cursor:pointer}
@@ -194,6 +202,8 @@
   .msg.approval .acts button{border-radius:2px;padding:4px 12px;font:inherit;cursor:pointer;
                              background:#e0ddd8;border:1px solid var(--line2);color:var(--txt)}
   .msg.approval .acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .msg.approval .acts button:disabled{opacity:.45;cursor:default;filter:grayscale(1)}
+  .msg.approval .acts.decided{font-size:12px;color:var(--muted, #666)}
   .msg.approval .cmd{font-weight:600;margin-top:2px}
   .msg.approval .risk{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;
                       border:1px solid transparent;margin:3px 0 4px}
@@ -463,7 +473,7 @@
 
   <aside class="right collapsed" id="panel">
     <div class="rhead">
-      <span>Context</span>
+      <span data-i18n="context">Context</span>
       <span class="spacer"></span>
       <button class="iconbtn" id="closePanel" title="Close"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
@@ -493,7 +503,7 @@
 <script>
 // ---------------------------------------------------------------- i18n ----
 const I18N = {
-  en: { langAuto:'Auto', linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+  en: { context:'Context', dialogName:'Dialog', langAuto:'Auto', linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
         start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
         browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
         visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
@@ -523,7 +533,7 @@ const I18N = {
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
-  ru: { langAuto:'Авто', linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+  ru: { context:'Контекст', dialogName:'Диалог', langAuto:'Авто', linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
         start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
         browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
         vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
@@ -554,7 +564,7 @@ const I18N = {
         claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
         noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
-  es: { langAuto:'Auto', linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+  es: { context:'Contexto', dialogName:'Diálogo', langAuto:'Auto', linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
         browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
         vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
@@ -585,7 +595,7 @@ const I18N = {
         claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
         noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
-  de: { langAuto:'Auto', linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+  de: { context:'Kontext', dialogName:'Dialog', langAuto:'Auto', linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
         browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
         vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
@@ -756,7 +766,7 @@ async function pumpEvents() {
 setInterval(pumpEvents, 120);
 
 // --- message helpers --------------------------------------------------------
-const nowHHMM = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const nowHHMM = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 function copyToClipboard(text) {
   try {
@@ -786,6 +796,10 @@ function renderRich(el, text) {
   const park = (markup) => { slots.push(markup); return '\u0000' + (slots.length - 1) + '\u0000'; };
   const attr = (value) => String(value).replace(/"/g, '&quot;');
 
+  // Fenced code blocks first, so nothing inside them is formatted.
+  html = html.replace(/```[^\n]*\n([\s\S]*?)```/g, (m, code) =>
+    park('<pre class="md-code"><code>' + code.replace(/\n$/, '') + '</code></pre>'));
+
   html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) =>
     park('<a href="#" class="link" data-url="' + attr(url) + '" title="' + attr(url) +
          ' — ' + t('linkTip') + '">' + label + '</a>'));
@@ -801,7 +815,10 @@ function renderRich(el, text) {
          ' — ' + t('pathTip') + '">' + path + '</span>'));
 
   html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\u0000(\d+)\u0000/g, (m, i) => slots[Number(i)]);
+  html = renderMarkdownBlocks(html, park, (l) => /^\u0000\d+\u0000$/.test(l) && /^<pre/.test(slots[Number(l.slice(1, -1))] || ''));
+  // Placeholders may be nested (a link inside a table cell): resolve until none are left.
+  for (let i = 0; i < 3 && /\u0000\d+\u0000/.test(html); i++)
+    html = html.replace(/\u0000(\d+)\u0000/g, (m, n) => slots[Number(n)]);
   el.innerHTML = html;
 
   const flash = (node, ok) => {
@@ -828,6 +845,52 @@ function renderRich(el, text) {
     try { ok = JSON.parse(await bridge('revealPath', path)).ok === true; } catch (err) { ok = false; }
     if (!ok) flash(p, copyToClipboard(path));
   }));
+}
+
+// Block Markdown the models use: tables, headings, bullet lists. Works on escaped HTML.
+// Block markup is parked; the bubble is pre-wrap, so newlines next to a block are dropped
+// (they would show as empty lines).
+function renderMarkdownBlocks(html, park, isBlock) {
+  const lines = html.split('\n');
+  const out = [];          // [{text, block}]
+  const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  const tr = (cs, tag) => '<tr>' + cs.map((c) => '<' + tag + '>' + c + '</' + tag + '>').join('') + '</tr>';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (isRow(line) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      const head = cells(line);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && isRow(lines[i])) rows.push(cells(lines[i++]));
+      i--;
+      out.push({ block: true, text: park('<div class="md-table-wrap"><table class="md-table"><thead>' + tr(head, 'th') +
+        '</thead><tbody>' + rows.map((r) => tr(r, 'td')).join('') + '</tbody></table></div>') });
+      continue;
+    }
+    let m = /^\s*#{1,4}\s+(.*)$/.exec(line);
+    if (m) { out.push({ block: true, text: park('<div class="md-h">' + m[1] + '</div>') }); continue; }
+    m = /^(\s*)[-*]\s+(.*)$/.exec(line);
+    if (m) { out.push({ block: false, text: m[1] + '• ' + m[2] }); continue; }
+    out.push({ block: isBlock(line.trim()), text: line });
+  }
+  let result = '';
+  let prevBlock = false, first = true;
+  for (const o of out) {
+    if (o.block) {
+      result = result.replace(/\n+$/, '');          // no empty line before a block
+      result += o.text;
+      prevBlock = true;
+    } else {
+      if (prevBlock && o.text === '') continue;       // nor after it
+      if (!first && !prevBlock) result += '\n';
+      result += o.text;
+      prevBlock = false;
+    }
+    first = false;
+  }
+  return result;
 }
 
 function messageShell(cls) {
@@ -868,7 +931,9 @@ function addI18nMsg(key) {
   return el;
 }
 function toolLine(text, err) {
-  return attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text);
+  const el = attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text);
+  el.querySelector('.whoText').dataset.i18n = 'tool';   // follows a language switch
+  return el;
 }
 
 // ------------------------------------------------- multilingual search ----
@@ -1160,6 +1225,9 @@ async function reloadWorkspaces() {
 }
 
 async function createWorkspace(name) {
+  // A conversation started before any workspace existed is not lost: it becomes
+  // the first dialog of the new workspace.
+  const carry = (!CUR.dlgId && history.some(m => m && m.role === 'user')) ? history.slice() : null;
   const res = await NordLab.wsCreate(JSON.stringify({ name }));
   if (!res) return;
   const ws = JSON.parse(res);
@@ -1167,12 +1235,30 @@ async function createWorkspace(name) {
   CUR.dlgId = null;
   await loadWsInstructions(ws.id);
   await reloadWorkspaces();
-  await createDialog('New dialog');
+  if (carry) await adoptConversation(carry);
+  else await createDialog(t('dialogName'));
+}
+
+async function adoptConversation(messages) {
+  const first = messages.find(m => m && m.role === 'user');
+  const title = (contentText(first && first.content) || t('dialogName')).replace(/\s+/g, ' ').trim().slice(0, 48);
+  const res = await NordLab.dlgCreate(JSON.stringify({ ws: CUR.wsId, title: title || t('dialogName') }));
+  if (!res) return;
+  const dlg = JSON.parse(res);
+  CUR.dlgId = dlg.id;
+  CUR.dlgTitle = dlg.title || title;
+  for (const m of messages) await persist(m);
+  if (CHAT_MODEL.model) {
+    const record = { type: 'model', provider: CHAT_MODEL.provider, model: CHAT_MODEL.model, ts: nowHHMM() };
+    try { await NordLab.dlgAppend(JSON.stringify({ ws: CUR.wsId, id: CUR.dlgId, msgB64: toBase64(JSON.stringify(record)) })); } catch (e) {}
+  }
+  renderTree();
 }
 
 async function maybeRetitle(text) {
   if (!CUR.wsId || !CUR.dlgId) return;
-  const generic = !CUR.dlgTitle || /^(dialog|new dialog)$/i.test(String(CUR.dlgTitle).trim());
+  const names = Object.values(I18N).map(d => String(d.dialogName || '').toLowerCase()).concat(['dialog', 'new dialog']);
+  const generic = !CUR.dlgTitle || names.includes(String(CUR.dlgTitle).trim().toLowerCase());
   if (!generic) return;
 
   const title = String(text).replace(/\s+/g, ' ').trim().slice(0, 48);
@@ -1187,11 +1273,11 @@ async function maybeRetitle(text) {
 
 async function createDialog(title) {
   if (!CUR.wsId) return;
-  const res = await NordLab.dlgCreate(JSON.stringify({ ws: CUR.wsId, title: title || 'Dialog' }));
+  const res = await NordLab.dlgCreate(JSON.stringify({ ws: CUR.wsId, title: title || t('dialogName') }));
   if (!res) return;
   const dlg = JSON.parse(res);
   CUR.dlgId = dlg.id;
-  CUR.dlgTitle = dlg.title || 'Dialog';
+  CUR.dlgTitle = dlg.title || t('dialogName');
   setChatModel(defaultChatModel());
   history.length = 0;
   chat.innerHTML = '';
@@ -1222,7 +1308,7 @@ async function openDialog(wsId, dlgId) {
   for (const m of (data.messages || [])) {
     if (m.role === 'user') {
       const text = contentText(m.content);
-      if (text) addMsg(t('you'), text, true);
+      if (text) addMsg(t('you'), text, true).querySelector('.whoText').dataset.i18n = 'you';
       if (Array.isArray(m.files) && m.files.length) {
         for (const f of m.files) docCard({ filename: f.name, bytes: f.bytes, fileId: f.fileId });
       } else if (Array.isArray(m.content) && m.content.some(p => p && p.type === 'file')) {
@@ -1354,13 +1440,14 @@ function renderTree() {
   }
 }
 
+let DLG_RENDER = 0;   // two renders in flight must not both append their rows
 async function renderDialogsFor(wsId) {
-  const holder = document.getElementById('dlgHolder');
-  if (!holder) return;
-  holder.innerHTML = '';
-
+  const gen = ++DLG_RENDER;
   let list = [];
   try { list = JSON.parse(await NordLab.dlgList(wsId)); } catch (e) { list = []; }
+  const holder = document.getElementById('dlgHolder');
+  if (!holder || gen !== DLG_RENDER) return;
+  holder.innerHTML = '';
 
   for (const d of list) {
     const row = document.createElement('div');
@@ -1433,8 +1520,12 @@ async function renderDialogsFor(wsId) {
   add.className = 'dlg';
   add.style.color = 'var(--accent-d)';
   add.innerHTML = icon('plus');
-  add.appendChild(document.createTextNode(' ' + t('newDlg')));
-  add.addEventListener('click', () => createDialog('Dialog'));
+  const addText = document.createElement('span');
+  addText.style.marginLeft = '4px';
+  addText.dataset.i18n = 'newDlg';
+  addText.textContent = t('newDlg');
+  add.appendChild(addText);
+  add.addEventListener('click', () => createDialog(t('dialogName')));
   holder.appendChild(add);
 }
 
@@ -2195,6 +2286,9 @@ function requestApproval(info) {
       yes.disabled = no.disabled = true;
       remember.disabled = true;
       box.classList.add(ok ? 'ok' : 'no');
+      // Replace the buttons with the decision, so the card can't look clickable later.
+      acts.classList.add('decided');
+      acts.textContent = ok ? '✓ ' + t('approve') : '✕ ' + t('reject');
       resolve({ ok, remember: ok && remember.checked });
     };
     yes.addEventListener('click', () => finish(true));
@@ -3633,8 +3727,8 @@ function renderModelMenu() {
     if (!list) note = t('modelLoading');
     else if (!list.ok) note = t('modelFailed').replace('{e}', list.error || '?');
     else if (list.stale) note = t('modelStale').replace('{d}', new Date(list.fetchedAt * 1000).toLocaleDateString());
-    else note = t('modelCount').replace('{n}', list.models.length);
-    box.appendChild(groupHead(PROVIDER_NAMES[p] || p, note));
+    const head = groupHead(PROVIDER_NAMES[p] || p, note);
+    box.appendChild(head);
     const items = list ? list.models.filter(it => match(p, it)) : [];
     // The current model stays pickable even when the service did not list it.
     if (p === CHAT_MODEL.provider && CHAT_MODEL.model && !items.some(x => x.id === CHAT_MODEL.model) &&
@@ -3643,6 +3737,10 @@ function renderModelMenu() {
     // A model the service does not list can still be typed in the search box.
     if (q && list && !items.some(x => x.id.toLowerCase() === q) && !/\s/.test(q))
       items.push({ id: $('#modelSearch').value.trim() });
+    // The count is what the user sees under the header, the current model included.
+    if (list && list.ok && !list.stale) {
+      head.replaceWith(groupHead(PROVIDER_NAMES[p] || p, t('modelCount').replace('{n}', items.length)));
+    }
     for (const it of items.slice(0, 300)) box.appendChild(modelRow(p, it));
   }
   $('#modelNote').textContent = modelsLoading ? t('modelLoading') : '';
@@ -3793,7 +3891,7 @@ async function send() {
   const text = $('#input').value.trim();
   const files = PENDING.slice();
   if (!text && !files.length) return;
-  if (text) addMsg(t('you'), text, true);
+  if (text) addMsg(t('you'), text, true).querySelector('.whoText').dataset.i18n = 'you';
   $('#input').value = '';
 
   if (!await waitBridge()) { toolLine('bridge unavailable', true); return; }
@@ -3829,7 +3927,7 @@ async function send() {
 
   // History lives in the workspace: create a dialog on demand.
   if (!CUR.wsId && WS.length) { CUR.wsId = WS[0].id; }
-  const titleSource = text || (files[0] && files[0].name) || 'Dialog';
+  const titleSource = text || (files[0] && files[0].name) || t('dialogName');
   if (CUR.wsId && !CUR.dlgId) await createDialog(titleSource.slice(0, 40));
   await persist({ role: 'user', content, files: attached });
   await maybeRetitle(titleSource);
@@ -3844,7 +3942,8 @@ async function send() {
   // so every mode gets the same generous 50. The user can always press Stop.
   const maxIter = 50;
 
-  const stopNotice = () => toolLine('⏹ ' + t('stop'), true);
+  // A rejected confirmation already printed its own line; a second "Stop" line reads like an error.
+  const stopNotice = () => { if (!turn.rejected) toolLine('⏹ ' + t('stop'), true); };
 
   try {
     for (let i = 0; i < maxIter; i++) {
@@ -4049,7 +4148,8 @@ async function send() {
                   if (!verdict.ok || turn.aborted) {
                     journalSkip = true;
                     out = JSON.stringify({ nordlabError: 'rejected by user' });
-                    toolLine(t('rejected'), true);
+                    if (!turn.aborted) toolLine(t('rejected'), true);
+                    turn.rejected = !turn.aborted;
                     turn.aborted = true;
                   } else {
                     out = await tapirRun(args.command, args.params, turn);

@@ -1146,6 +1146,9 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
   $('#ogCloud').label = T('groupCloud');
   $('#ogLocal').label = T('groupLocal');
+  // Texts drawn by code (connection states, the last status line) follow the switch too.
+  try { if (LAST_STATUS) status(LAST_STATUS.text, LAST_STATUS.kind); } catch (e) {}
+  try { if (typeof renderConnections === 'function' && $('#connList')) renderConnections(); } catch (e) {}
 }
 // "auto" = the language of the running Archicad; the browser locale only when an
 // older add-on cannot say.
@@ -1159,9 +1162,11 @@ async function resolveLang(choice) {
 }
 applyI18n();
 
+let LAST_STATUS = null;   // { text: fn, kind } when the text can be translated again
 const status = (text, kind) => {
   const el = $('#status');
-  el.textContent = text;
+  LAST_STATUS = typeof text === 'function' ? { text, kind } : null;
+  el.textContent = typeof text === 'function' ? text() : text;
   el.className = kind === 'ok' ? 'ok' : (kind === 'err' ? 'err' : '');
 };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -1252,7 +1257,8 @@ async function saveSettings() {
   const res = await NordLab.settingsSave(JSON.stringify(next));
   const keys = settings.keys;
   settings = Object.assign({}, DEFAULTS, next, { keys });
-  status(res === 'ok' ? T('saved') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : T('error') + res,
+  const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  status(res === 'ok' ? () => T('saved') + ' ' + savedAt : T('error') + res,
          res === 'ok' ? 'ok' : 'err');
   renderSummary();
   return res === 'ok';
@@ -1298,6 +1304,12 @@ document.querySelectorAll('input[name=aiMode]').forEach(r => r.addEventListener(
 // --- connections ---------------------------------------------------------------
 // state per connection: { text, kind } from the last check or the model-list cache.
 const connState = {};
+// The state text is built when it is drawn, so a language switch translates it too.
+const cs = (key, vars, kind) => ({ kind, get text() {
+  const v = {};
+  for (const k in vars || {}) v[k] = typeof vars[k] === 'function' ? vars[k]() : vars[k];
+  return T(key, v);
+} });
 
 function baseState(p) {
   if (isLocal(p)) return { text: T('connLocalReady'), kind: '' };
@@ -1344,7 +1356,7 @@ function renderConnections() {
 async function checkConnection(p, refresh) {
   if (!window.NordLab || !NordLab.modelsStart) return null;
   if (!isLocal(p) && !hasKey('provider:' + p)) { connState[p] = baseState(p); renderConnections(); return null; }
-  connState[p] = { text: T('connChecking'), kind: '' };
+  connState[p] = cs('connChecking', null, '');
   renderConnections();
   const id = 'models:' + p + ':' + Date.now() + ':' + Math.floor(Math.random() * 1e6);
   let raw = '';
@@ -1361,11 +1373,11 @@ async function checkConnection(p, refresh) {
   try { const d = JSON.parse(r.body || '{}'); count = (Array.isArray(d) ? d : (d.data || d.models || [])).length; } catch (e) {}
   const err = r.error || (r.status ? 'HTTP ' + r.status : '?');
   if (r.ok && r.stale)
-    connState[p] = { text: T('connOkStale', { e: err, d: new Date(r.fetchedAt * 1000).toLocaleDateString() }), kind: 'err' };
+    connState[p] = cs('connOkStale', { e: err, d: new Date(r.fetchedAt * 1000).toLocaleDateString() }, 'err');
   else if (r.ok)
-    connState[p] = { text: T('connOk', { n: count }), kind: 'ok' };
+    connState[p] = cs('connOk', { n: count }, 'ok');
   else
-    connState[p] = { text: T('connFail', { e: r.status === 401 || r.status === 403 ? T('connBadKey') : err }), kind: 'err' };
+    connState[p] = cs('connFail', { e: r.status === 401 || r.status === 403 ? () => T('connBadKey') : err }, 'err');
   renderConnections();
   return r;
 }

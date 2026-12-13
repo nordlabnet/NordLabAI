@@ -646,10 +646,28 @@ std::string	PickDocument (const std::string& payloadJson)
 	const std::wstring	title = ToWide (GetJsonString (payloadJson, "title", "Attach a document"));
 
 	wchar_t	file[32768] = { 0 };
+
+	// Start in the working folder's data\in, where the user keeps project inputs.
+	// A path in lpstrFile wins over Windows' "last used folder" memory, which
+	// lpstrInitialDir alone does not.
+	std::wstring	startDir;
+	{
+		std::error_code	ec;
+		const fs::path	inDir = CanonicalRoot () / "data" / "in";
+		fs::create_directories (inDir, ec);
+		if (fs::is_directory (inDir, ec)) {
+			startDir = inDir.wstring ();
+			const std::wstring	seed = startDir + L"\\";
+			if (seed.size () < _countof (file))
+				std::copy (seed.begin (), seed.end (), file);
+		}
+	}
+
 	OPENFILENAMEW ofn;
 	::ZeroMemory (&ofn, sizeof (ofn));
 	ofn.lStructSize = sizeof (ofn);
 	ofn.hwndOwner = ::GetActiveWindow ();
+	ofn.lpstrInitialDir = startDir.empty () ? nullptr : startDir.c_str ();
 	ofn.lpstrFilter = kAttachmentFilter;
 	ofn.lpstrFile = file;
 	ofn.nMaxFile = _countof (file);
