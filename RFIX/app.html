@@ -115,6 +115,28 @@
         color:var(--txt);cursor:pointer;font:inherit;font-size:11px}
   .mode:hover{background:#e8e6e3}
   .mode.active{background:#fff;font-weight:600;border-color:var(--accent);color:var(--accent-d)}
+  .model-pick{position:relative;margin-left:auto;min-width:0}
+  .modelbtn{max-width:260px;padding:2px 8px;border-radius:2px;border:1px solid var(--line2);background:#fff;color:var(--txt);
+            cursor:pointer;font:inherit;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modelbtn:hover{border-color:var(--accent)} .modelbtn:disabled{opacity:.6;cursor:default}
+  .modelbtn .prov{color:var(--dim)}
+  .model-menu{position:absolute;right:0;bottom:calc(100% + 4px);width:380px;max-height:420px;display:flex;flex-direction:column;
+              background:#fff;border:1px solid var(--line2);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:50}
+  .model-menu[hidden]{display:none}
+  .model-menu input{margin:8px;padding:5px 8px;border:1px solid var(--line2);border-radius:2px;font:inherit;font-size:12px}
+  .model-menu input:focus{outline:none;border-color:var(--accent)}
+  .model-list{overflow:auto;flex:1;padding:0 4px 4px}
+  .model-group{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:8px 6px 3px;display:flex;gap:6px}
+  .model-group .note{text-transform:none;letter-spacing:0;margin-left:auto}
+  .model-item{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:3px;cursor:pointer;font-size:12px}
+  .model-item:hover{background:#eef7fb} .model-item.on{background:#e3f3f9;font-weight:600}
+  .model-item .id{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .model-item .price{color:var(--dim);font-size:10px;white-space:nowrap}
+  .model-item .notools{color:var(--dim);font-size:10px}
+  .model-item .star{border:0;background:none;cursor:pointer;color:#bbb;font-size:13px;padding:0 2px}
+  .model-item .star.on{color:#e0a800}
+  .model-foot{display:flex;gap:6px;padding:6px 8px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);align-items:center}
+  .model-foot button{font:inherit;font-size:11px;padding:2px 8px;border:1px solid var(--line2);border-radius:2px;background:#f2f0ed;cursor:pointer}
   .row{display:flex;gap:6px}
   textarea{flex:1;resize:none;height:52px;background:#fff;color:var(--txt);border:1px solid var(--line2);
            border-radius:2px;padding:6px 8px;font:inherit}
@@ -408,6 +430,16 @@
           <button class="mode" data-mode="Plan" data-i18n="modePlan">Plan</button>
           <button class="mode" data-mode="Create" data-i18n="modeCreate">Create</button>
           <button class="mode" data-mode="Agent" data-i18n="modeAgent">Agent</button>
+          <div class="model-pick">
+            <button class="modelbtn" id="modelBtn" type="button"></button>
+            <div class="model-menu" id="modelMenu" hidden>
+              <input id="modelSearch" type="search" data-i18n-ph="modelSearch">
+              <div class="model-list" id="modelItems"></div>
+              <div class="model-foot"><span id="modelNote"></span><span style="flex:1"></span>
+                <button type="button" id="modelRefresh" data-i18n="modelRefresh"></button>
+                <button type="button" id="modelConnect" data-i18n="modelConnect"></button></div>
+            </div>
+          </div>
         </div>
         <div class="attach-files" id="composerFiles" hidden></div>
         <div class="inputrow">
@@ -477,9 +509,10 @@ const I18N = {
         wsInstrSaved:'instructions saved',
         dupTitle:'Already done', dupText:'«{c}» already ran with the same parameters {m} min ago. Run it again?',
         dupRepeat:'Run again', dupSkipped:'skipped as a duplicate',
-        wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', claudeMode:'AI runs in another program — Claude Desktop, Cursor, LM Studio… (Settings → Where the AI works). Write your request there, in a new chat; Archicad stays open. To chat here instead, choose “Own API key” in Settings.',
-        noKey:'API key is not set. Open Settings, paste the key and press Save.',
+        wouldDelete:'element(s) would be deleted', willAffect:'element(s) affected', claudeMode:'AI runs in another program — Claude Desktop, Cursor, LM Studio… (Settings → Connection). Write your request there, in a new chat; Archicad stays open. To chat here instead, connect an AI service in Settings → Connection → “In the NordLab chat”.',
+        noKey:'The selected AI service is not connected. Pick another model above the message box or connect the service in Settings → Connection.',
         modeAsk:'Ask', modePlan:'Plan', modeCreate:'Create', modeAgent:'Agent',
+        modelChoose:'Choose a model', modelSearch:'Search models…', modelLoading:'Loading model lists…', modelFavs:'Favorites', modelNone:'No AI service is connected yet. Connect one in Settings, then pick a model here.', modelStale:'saved list from {d}', modelFailed:'list not loaded: {e}', modelRefresh:'Refresh', modelConnect:'Connect a service…', modelNoTools:'no tools', modelPrice:'$ per 1M tokens in / out', modelCount:'{n} models',
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
@@ -508,10 +541,11 @@ const I18N = {
         dupRepeat:'Выполнить ещё раз', dupSkipped:'пропущено как повтор',
         wouldDelete:'элемент(ов) будет удалено', willAffect:'элемент(ов) затронуто',
         modeAsk:'Спросить', modePlan:'План', modeCreate:'Создать', modeAgent:'Агент',
+        modelChoose:'Выберите модель', modelSearch:'Поиск модели…', modelLoading:'Загружаю списки моделей…', modelFavs:'Избранное', modelNone:'Пока не подключён ни один сервис ИИ. Подключите его в «Настройках», потом выберите модель здесь.', modelStale:'сохранённый список от {d}', modelFailed:'список не загрузился: {e}', modelRefresh:'Обновить', modelConnect:'Подключить сервис…', modelNoTools:'без инструментов', modelPrice:'$ за 1 млн токенов: вход / выход', modelCount:'моделей: {n}',
         scenario:'Сценарий', openPalette:'Открыть палитру', saveScenario:'Сохранить сценарий', fromDialog:'Из диалога',
         contextEmpty:'План и сценарий появятся здесь.',
-        claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… (Настройки → «Где работает ИИ»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, выберите в Настройках «Свой ключ API».',
-        noKey:'Не задан API-ключ. Откройте «Настройки», вставьте ключ и нажмите «Сохранить».',
+        claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
+        noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
   es: { projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
@@ -538,10 +572,11 @@ const I18N = {
         dupRepeat:'Repetir', dupSkipped:'omitido por duplicado',
         wouldDelete:'elemento(s) se eliminarían', willAffect:'elemento(s) afectados',
         modeAsk:'Preguntar', modePlan:'Plan', modeCreate:'Crear', modeAgent:'Agente',
+        modelChoose:'Elija un modelo', modelSearch:'Buscar modelo…', modelLoading:'Cargando listas de modelos…', modelFavs:'Favoritos', modelNone:'Aún no hay ningún servicio de IA conectado. Conéctelo en Ajustes y elija aquí el modelo.', modelStale:'lista guardada del {d}', modelFailed:'no se cargó la lista: {e}', modelRefresh:'Actualizar', modelConnect:'Conectar un servicio…', modelNoTools:'sin herramientas', modelPrice:'$ por 1 M de tokens: entrada / salida', modelCount:'{n} modelos',
         scenario:'Escenario', openPalette:'Abrir paleta', saveScenario:'Guardar escenario', fromDialog:'Desde el diálogo',
         contextEmpty:'El plan y el escenario aparecerán aquí.',
-        claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Dónde trabaja la IA). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, elija «Clave API propia» en Ajustes.',
-        noKey:'No hay clave API. Abra Ajustes, pegue la clave y pulse Guardar.',
+        claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
+        noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
   de: { projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
@@ -568,10 +603,11 @@ const I18N = {
         dupRepeat:'Erneut ausführen', dupSkipped:'als Duplikat übersprungen',
         wouldDelete:'Element(e) würden gelöscht', willAffect:'Element(e) betroffen',
         modeAsk:'Fragen', modePlan:'Plan', modeCreate:'Erstellen', modeAgent:'Agent',
+        modelChoose:'Modell wählen', modelSearch:'Modell suchen…', modelLoading:'Modelllisten werden geladen…', modelFavs:'Favoriten', modelNone:'Noch ist kein KI-Dienst verbunden. Verbinden Sie einen in den Einstellungen und wählen Sie hier das Modell.', modelStale:'gespeicherte Liste vom {d}', modelFailed:'Liste nicht geladen: {e}', modelRefresh:'Aktualisieren', modelConnect:'Dienst verbinden…', modelNoTools:'ohne Tools', modelPrice:'$ pro 1 Mio. Tokens: Eingabe / Ausgabe', modelCount:'{n} Modelle',
         scenario:'Szenario', openPalette:'Palette öffnen', saveScenario:'Szenario speichern', fromDialog:'Aus Dialog',
         contextEmpty:'Plan und Szenario erscheinen hier.',
-        claudeMode:'Die KI arbeitet in einem anderen Programm — Claude Desktop, Cursor, LM Studio… (Einstellungen → Wo die KI arbeitet). Schreiben Sie dort in einem neuen Chat; Archicad bleibt offen. Um hier zu schreiben, wählen Sie in den Einstellungen „Eigener API-Schlüssel“.',
-        noKey:'Kein API-Schlüssel. Einstellungen öffnen, Schlüssel einfügen, Speichern.',
+        claudeMode:'Die KI arbeitet in einem anderen Programm — Claude Desktop, Cursor, LM Studio… (Einstellungen → Verbindung). Schreiben Sie dort in einem neuen Chat; Archicad bleibt offen. Um hier zu schreiben, verbinden Sie unter Einstellungen → Verbindung → „Im NordLab-Chat“ einen KI-Dienst.',
+        noKey:'Der gewählte KI-Dienst ist nicht verbunden. Wählen Sie über dem Eingabefeld ein anderes Modell oder verbinden Sie den Dienst unter Einstellungen → Verbindung.',
         welcome:'Hallo, hier ist NordLab, Ihr Archicad-Assistent. Fragen Sie zum geöffneten Projekt oder sagen Sie, was zu tun ist, zum Beispiel: „alle Wände in diesem Geschoss auswählen“ oder „Türen mit Maßen auflisten“.' },
 };
 let LANG = 'en';
@@ -595,6 +631,7 @@ function setLang(lang, persist) {
   if (sendBtn) sendBtn.title = t('send');
   const stopBtn = document.getElementById('stop');
   if (stopBtn) stopBtn.title = t('stop');
+  if (typeof renderModelButton === 'function') renderModelButton();
   if (persist && window.NordLab) {
     settings.lang = LANG;
     try { NordLab.settingsSave(JSON.stringify(settings)).catch(() => {}); } catch (e) {}
@@ -659,6 +696,8 @@ function setBusy(busy) {
   const sendBtn = $('#send');
   const stopBtn = $('#stop');
   if (sendBtn) sendBtn.disabled = busy;
+  const modelBtn = $('#modelBtn');
+  if (modelBtn) { modelBtn.disabled = busy; if (busy) closeModelMenu(); }
   if (stopBtn) stopBtn.hidden = !busy;
 }
 
@@ -1005,7 +1044,9 @@ const DOC_WRITE_TOOLS = [
       parameters: { type: 'object', properties: {
         path: { type: 'string', description: 'e.g. data/out/invoice-2026-11.csv' },
         rows: { type: 'array', description: 'Rows of cells, first row is the header',
-                items: { type: 'array', items: { type: 'string', description: 'Cell text' } } } },
+                items: { type: 'array', items: { type: 'string', description: 'Cell text' } } },
+        delimiter: { type: 'string', description: 'Only when the user asked for one: ";", "," or "tab". ' +
+                     'Default: the list separator of this Windows, which is what Excel expects here.' } },
         required: ['path', 'rows'] } } },
   { type: 'function', function: {
       name: 'data_mkdir',
@@ -1129,6 +1170,7 @@ async function createDialog(title) {
   const dlg = JSON.parse(res);
   CUR.dlgId = dlg.id;
   CUR.dlgTitle = dlg.title || 'Dialog';
+  setChatModel(defaultChatModel());
   history.length = 0;
   chat.innerHTML = '';
   renderTree();
@@ -1151,8 +1193,9 @@ async function openDialog(wsId, dlgId) {
   renderTree();
   renderPlan();
   renderScenario();
-  if (!data) return;
+  if (!data) { setChatModel(defaultChatModel()); return; }
   CUR.dlgTitle = data.title || null;
+  setChatModel(data.model ? { provider: data.provider || settings.provider, model: data.model } : defaultChatModel());
 
   for (const m of (data.messages || [])) {
     if (m.role === 'user') {
@@ -2373,11 +2416,25 @@ function csvCell(value, delimiter) {
   return s;
 }
 
+// CSV opens in Excel with the list separator of the Windows region (";" in most of
+// Europe, "," in the US), so that is the default; a request or scenario may name another.
+let systemListSeparator = '';
+async function csvDelimiter(wanted) {
+  const w = String(wanted || '').trim().toLowerCase();
+  if (w === 'tab' || w === '\\t' || w === '\t') return '\t';
+  if (w === ';' || w === ',' || w === '|') return w;
+  if (!systemListSeparator) {
+    try { if (window.NordLab && NordLab.listSeparator) systemListSeparator = String(await NordLab.listSeparator()); } catch (e) {}
+    if (!systemListSeparator) systemListSeparator = ';';
+  }
+  return systemListSeparator;
+}
+
 async function csvWrite(args) {
   const rows = Array.isArray(args && args.rows) ? args.rows : [];
   if (!rows.length) return JSON.stringify({ nordlabError: 'rows are empty' });
 
-  const delimiter = settings.csvDelimiter || ';';
+  const delimiter = await csvDelimiter(args && args.delimiter);
   const csv = rows.map(row =>
     (Array.isArray(row) ? row : [row]).map(cell => csvCell(cell, delimiter)).join(delimiter)
   ).join('\r\n');
@@ -2807,7 +2864,7 @@ async function aiExtractRows(fileId, prompt, turn) {
     stream: false
   };
 
-  const r = await chatRaw(body, turn);
+  const r = await chatRaw(body, turn, 'deepseek');
   if (!r || r.aborted) throw new Error('AI request aborted');
   if (!r.ok) throw new Error(r.error || ('HTTP ' + r.status));
 
@@ -2816,8 +2873,8 @@ async function aiExtractRows(fileId, prompt, turn) {
   return parseRowsJson(text);
 }
 
-async function writeCsvRows(path, rows) {
-  const delimiter = settings.csvDelimiter || ';';
+async function writeCsvRows(path, rows, wanted) {
+  const delimiter = await csvDelimiter(wanted);
   const csv = rows.map(row =>
     (Array.isArray(row) ? row : [row]).map(cell => csvCell(cell, delimiter)).join(delimiter)
   ).join('\r\n');
@@ -2953,7 +3010,7 @@ async function executeScenario(scenario, values, ctx, dry, turn, emit, isCancell
         return { ok: false, text: 'rows must be an array' };
       }
 
-      const result = await writeCsvRows(path, rows);
+      const result = await writeCsvRows(path, rows, step.delimiter);
       if (!result.ok) {
         await say('csv.write failed: ' + (result.error || 'unknown error'), 'error');
         return { ok: false, text: result.error || 'csv write failed' };
@@ -3255,8 +3312,8 @@ async function tapirRun(command, params, turn) {
   return ev.ok ? ev.body : JSON.stringify({ nordlabError: ev.error || ('HTTP ' + ev.status) });
 }
 
-async function chatRaw(body, turn) {
-  const ev = await callAsync('chatStart', { body: JSON.stringify(body) }, turn);
+async function chatRaw(body, turn, provider) {
+  const ev = await callAsync('chatStart', { body: JSON.stringify(body), provider: provider || '' }, turn);
   if (ev.aborted) return ev;
   if (!ev.ok) return ev;
   try { ev.data = JSON.parse(ev.body); }
@@ -3320,6 +3377,286 @@ async function archicadLang() {
   try { if (window.NordLab && NordLab.archicadLanguage) code = String(await NordLab.archicadLanguage()); } catch (e) {}
   if (!I18N[code]) code = (navigator.language || 'en').slice(0, 2);
   return code;
+}
+
+// --- model of the dialog --------------------------------------------------
+// Every dialog keeps its own connection + model pair (a "model" record in the dialog
+// file). It is read once per turn and never changes in the middle of an agent chain;
+// a new dialog starts with the pair picked last. Settings list the connections.
+const PROVIDER_NAMES = {
+  deepseek: 'DeepSeek', openai: 'OpenAI', gemini: 'Google Gemini', xai: 'xAI Grok', mistral: 'Mistral AI',
+  groq: 'Groq', together: 'Together AI', openrouter: 'OpenRouter', qwen: 'Alibaba Qwen',
+  anthropic: 'Claude (OpenRouter)', ollama: 'Ollama', lmstudio: 'LM Studio', custom: 'Custom'
+};
+const LOCAL_PROVIDERS = ['ollama', 'lmstudio'];
+const CHAT_MODEL = { provider: '', model: '' };
+const MODEL_LISTS = {};          // provider -> { ok, stale, fetchedAt, error, models: [...] }
+let modelsLoading = null;
+
+function cleanProvider(p) { return p === 'openai-compatible' ? 'custom' : (p || 'deepseek'); }
+
+function connectionUrl(s, provider) {
+  if (s.urls && s.urls[provider]) return s.urls[provider];
+  return cleanProvider(s.provider) === provider ? (s.url || '') : '';
+}
+
+function isLocalConnection(s, provider) {
+  return LOCAL_PROVIDERS.includes(provider) ||
+         /:\/\/(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(connectionUrl(s, provider));
+}
+
+// Connections the user set up in Settings; older settings had a single provider.
+function chatConnections(s) {
+  const list = Array.isArray(s.connections) && s.connections.length
+    ? s.connections.map(cleanProvider) : [cleanProvider(s.provider)];
+  return list.filter((p, i) => list.indexOf(p) === i);
+}
+
+function connectionReady(s, provider) {
+  if (!provider) return false;
+  if (isLocalConnection(s, provider)) return true;
+  return !!(s.keys && s.keys['provider:' + provider]);
+}
+
+// Keys live in the Windows Credential Manager; the add-on only says which exist.
+function hasModelKey(s) { return connectionReady(s, CHAT_MODEL.provider || cleanProvider(s.provider)); }
+
+function defaultChatModel() {
+  const last = settings.chatModel;
+  if (last && last.provider && last.model) return { provider: cleanProvider(last.provider), model: last.model };
+  return { provider: cleanProvider(settings.provider), model: settings.model || '' };
+}
+
+function setChatModel(pick) {
+  CHAT_MODEL.provider = pick && pick.provider ? cleanProvider(pick.provider) : '';
+  CHAT_MODEL.model = pick && pick.model ? String(pick.model) : '';
+  renderModelButton();
+}
+
+function renderModelButton() {
+  const btn = $('#modelBtn');
+  if (!btn) return;
+  btn.textContent = '';
+  if (!CHAT_MODEL.model) { btn.textContent = t('modelChoose') + ' ▾'; btn.title = ''; return; }
+  const prov = document.createElement('span');
+  prov.className = 'prov';
+  prov.textContent = (PROVIDER_NAMES[CHAT_MODEL.provider] || CHAT_MODEL.provider) + ' · ';
+  btn.appendChild(prov);
+  btn.appendChild(document.createTextNode(CHAT_MODEL.model + ' ▾'));
+  btn.title = btn.textContent;
+}
+
+// Settings change outside this page: re-read them, then write one field.
+async function patchSettings(change) {
+  try {
+    const fresh = JSON.parse(await NordLab.settingsLoad());
+    delete fresh.keys;
+    change(fresh);
+    await NordLab.settingsSave(JSON.stringify(fresh));
+    change(settings);
+  } catch (e) {}
+}
+
+async function pickChatModel(provider, model) {
+  setChatModel({ provider, model });
+  closeModelMenu();
+  await patchSettings((s) => { s.chatModel = { provider, model }; });
+  if (CUR.wsId && CUR.dlgId) {
+    const record = { type: 'model', provider, model, ts: nowHHMM() };
+    try {
+      await NordLab.dlgAppend(JSON.stringify({ ws: CUR.wsId, id: CUR.dlgId, msgB64: toBase64(JSON.stringify(record)) }));
+    } catch (e) {}
+  }
+}
+
+// Models that cannot chat (embeddings, speech, images...) are left out of the list.
+const NOT_CHAT = /(embed|tts|whisper|dall-e|gpt-image|imagen|audio|moderation|realtime|transcribe|rerank|veo|sora)/i;
+
+function parseModelList(provider, body) {
+  let d;
+  try { d = JSON.parse(body); } catch (e) { return []; }
+  const rows = Array.isArray(d) ? d : (d.data || d.models || []);
+  const out = [];
+  for (const row of rows) {
+    let id = String(row.id || row.name || row.model || '');
+    if (!id) continue;
+    if (provider === 'gemini') id = id.replace(/^models\//, '');
+    if (NOT_CHAT.test(id)) continue;
+    const item = { id: id, name: row.name && row.name !== id ? String(row.name) : '' };
+    const pr = row.pricing;
+    if (pr && pr.prompt !== undefined) {
+      const inp = Number(pr.prompt) * 1e6, outp = Number(pr.completion) * 1e6;
+      if (isFinite(inp) && isFinite(outp) && inp >= 0 && outp >= 0)
+        item.price = inp === 0 && outp === 0 ? '0' : fmtPrice(inp) + ' / ' + fmtPrice(outp);
+    }
+    if (Array.isArray(row.supported_parameters)) item.noTools = !row.supported_parameters.includes('tools');
+    out.push(item);
+  }
+  out.sort((a, b) => a.id.localeCompare(b.id));
+  return out;
+}
+
+function fmtPrice(n) { return n >= 10 ? n.toFixed(0) : (n >= 1 ? n.toFixed(2) : n.toFixed(3)); }
+
+async function fetchModelList(provider, refresh) {
+  const id = 'models:' + provider + ':' + Date.now() + ':' + Math.floor(Math.random() * 1e6);
+  let raw = '';
+  try {
+    await NordLab.modelsStart(JSON.stringify({ id, provider, refresh: !!refresh }));
+    for (let i = 0; i < 400 && !raw; i++) {
+      raw = await NordLab.providerTestPoll(JSON.stringify({ id }));
+      if (!raw) await new Promise(r => setTimeout(r, 100));
+    }
+  } catch (e) { raw = JSON.stringify({ ok: false, error: String(e) }); }
+  let r;
+  try { r = JSON.parse(raw || '{"ok":false,"error":"timeout"}'); } catch (e) { r = { ok: false, error: 'bad answer' }; }
+  MODEL_LISTS[provider] = { ok: !!r.ok, stale: !!r.stale, fetchedAt: r.fetchedAt || 0,
+                            error: r.error || (r.status ? 'HTTP ' + r.status : ''),
+                            models: r.ok ? parseModelList(provider, r.body || '') : [] };
+}
+
+async function loadModelLists(refresh) {
+  if (!window.NordLab || !NordLab.modelsStart) return;
+  if (modelsLoading) return modelsLoading;
+  const want = chatConnections(settings).filter(p => connectionReady(settings, p));
+  modelsLoading = Promise.all(want.map(p => fetchModelList(p, refresh)))
+    .finally(() => { modelsLoading = null; });
+  return modelsLoading;
+}
+
+function favKey(provider, model) { return provider + '|' + model; }
+function isFav(provider, model) { return (settings.favorites || []).includes(favKey(provider, model)); }
+
+async function toggleFav(provider, model) {
+  const key = favKey(provider, model);
+  await patchSettings((s) => {
+    const list = Array.isArray(s.favorites) ? s.favorites.slice() : [];
+    const at = list.indexOf(key);
+    if (at >= 0) list.splice(at, 1); else list.push(key);
+    s.favorites = list;
+  });
+  renderModelMenu();
+}
+
+function modelRow(provider, item) {
+  const row = document.createElement('div');
+  row.className = 'model-item' + (provider === CHAT_MODEL.provider && item.id === CHAT_MODEL.model ? ' on' : '');
+  const star = document.createElement('button');
+  star.type = 'button';
+  star.className = 'star' + (isFav(provider, item.id) ? ' on' : '');
+  star.textContent = '★';
+  star.addEventListener('click', (e) => { e.stopPropagation(); toggleFav(provider, item.id); });
+  const id = document.createElement('span');
+  id.className = 'id';
+  id.textContent = item.id;
+  id.title = item.name ? item.name + '\n' + item.id : item.id;
+  row.append(star, id);
+  if (item.noTools) {
+    const nt = document.createElement('span');
+    nt.className = 'notools';
+    nt.textContent = t('modelNoTools');
+    row.appendChild(nt);
+  }
+  if (item.price) {
+    const pr = document.createElement('span');
+    pr.className = 'price';
+    pr.textContent = item.price === '0' ? '$0' : '$' + item.price;
+    pr.title = t('modelPrice');
+    row.appendChild(pr);
+  }
+  row.addEventListener('click', () => pickChatModel(provider, item.id));
+  return row;
+}
+
+function groupHead(text, note) {
+  const g = document.createElement('div');
+  g.className = 'model-group';
+  g.textContent = text;
+  if (note) {
+    const n = document.createElement('span');
+    n.className = 'note';
+    n.textContent = note;
+    g.appendChild(n);
+  }
+  return g;
+}
+
+function renderModelMenu() {
+  const box = $('#modelItems');
+  if (!box) return;
+  box.innerHTML = '';
+  const q = ($('#modelSearch').value || '').trim().toLowerCase();
+  const match = (provider, item) => !q || item.id.toLowerCase().includes(q) ||
+    (item.name || '').toLowerCase().includes(q) || (PROVIDER_NAMES[provider] || provider).toLowerCase().includes(q);
+  const ready = chatConnections(settings).filter(p => connectionReady(settings, p));
+
+  if (!ready.length) { box.appendChild(groupHead(t('modelNone'))); $('#modelNote').textContent = ''; return; }
+
+  // Favorites first; a favorite stays visible even before its list has loaded.
+  const favs = (settings.favorites || []).map(k => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; })
+    .filter(([p, m]) => ready.includes(p) && match(p, { id: m }));
+  if (favs.length) {
+    box.appendChild(groupHead(t('modelFavs')));
+    for (const [p, m] of favs) {
+      const known = (MODEL_LISTS[p] && MODEL_LISTS[p].models.find(x => x.id === m)) || { id: m };
+      const row = modelRow(p, known);
+      row.querySelector('.id').textContent = m + '  ·  ' + (PROVIDER_NAMES[p] || p);
+      box.appendChild(row);
+    }
+  }
+
+  for (const p of ready) {
+    const list = MODEL_LISTS[p];
+    let note = '';
+    if (!list) note = t('modelLoading');
+    else if (!list.ok) note = t('modelFailed').replace('{e}', list.error || '?');
+    else if (list.stale) note = t('modelStale').replace('{d}', new Date(list.fetchedAt * 1000).toLocaleDateString());
+    else note = t('modelCount').replace('{n}', list.models.length);
+    box.appendChild(groupHead(PROVIDER_NAMES[p] || p, note));
+    const items = list ? list.models.filter(it => match(p, it)) : [];
+    // The current model stays pickable even when the service did not list it.
+    if (p === CHAT_MODEL.provider && CHAT_MODEL.model && !items.some(x => x.id === CHAT_MODEL.model) &&
+        match(p, { id: CHAT_MODEL.model }))
+      items.unshift({ id: CHAT_MODEL.model });
+    // A model the service does not list can still be typed in the search box.
+    if (q && list && !items.some(x => x.id.toLowerCase() === q) && !/\s/.test(q))
+      items.push({ id: $('#modelSearch').value.trim() });
+    for (const it of items.slice(0, 300)) box.appendChild(modelRow(p, it));
+  }
+  $('#modelNote').textContent = modelsLoading ? t('modelLoading') : '';
+}
+
+function closeModelMenu() { const m = $('#modelMenu'); if (m) m.hidden = true; }
+
+async function openModelMenu(refresh) {
+  const menu = $('#modelMenu');
+  menu.hidden = false;
+  $('#modelSearch').value = '';
+  renderModelMenu();
+  $('#modelSearch').focus();
+  const pending = loadModelLists(refresh);
+  renderModelMenu();
+  await pending;
+  if (!menu.hidden) renderModelMenu();
+}
+
+function initModelPicker() {
+  const btn = $('#modelBtn');
+  if (!btn) return;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if ($('#modelMenu').hidden) openModelMenu(false); else closeModelMenu();
+  });
+  $('#modelMenu').addEventListener('click', (e) => e.stopPropagation());
+  $('#modelSearch').addEventListener('input', renderModelMenu);
+  $('#modelSearch').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModelMenu(); });
+  $('#modelRefresh').addEventListener('click', () => openModelMenu(true));
+  $('#modelConnect').addEventListener('click', () => {
+    closeModelMenu();
+    if (window.NordLab && NordLab.showPalette) NordLab.showPalette('settings');
+  });
+  document.addEventListener('click', closeModelMenu);
+  renderModelButton();
 }
 
 async function loadSettings() {
@@ -3438,8 +3775,14 @@ async function send() {
 
   if (!await waitBridge()) { toolLine('bridge unavailable', true); return; }
   await loadSettings();                       // pick up a key saved in Settings after start
-  if (settings.aiMode === 'claude' || settings.aiMode === 'other') { addMsg('NordLabAI', t('claudeMode'), false); return; }
-  if (!settings.apiKey) { addMsg('NordLabAI', t('noKey'), false); return; }
+  if (!CHAT_MODEL.model) setChatModel(defaultChatModel());
+  if (!hasModelKey(settings) || !CHAT_MODEL.model) {
+    const external = ['external', 'claude', 'other'].includes(settings.aiMode);
+    addMsg('NordLabAI', t(external ? 'claudeMode' : 'noKey'), false);
+    return;
+  }
+  // The pair is fixed for the whole turn, tool rounds included.
+  const turnPick = { provider: CHAT_MODEL.provider, model: CHAT_MODEL.model };
 
   const turn = { aborted: false, ids: [], attachDocs: [] };
   currentTurn = turn;
@@ -3494,8 +3837,9 @@ async function send() {
       chat.appendChild(wait); chat.scrollTop = chat.scrollHeight;
 
       const documentsInContext = hasFileParts(history);
-      const turnModel = documentsInContext ? (settings.docModel || 'deepseek-flash')
-                                           : (settings.model || 'deepseek-chat');
+      // Attached documents live in DeepSeek's file store, so DeepSeek reads them.
+      const turnModel = documentsInContext ? (settings.docModel || 'deepseek-flash') : turnPick.model;
+      const turnProvider = documentsInContext ? 'deepseek' : turnPick.provider;
       const body = { model: turnModel,
                      messages: [{ role: 'system', content: systemPrompt(mode) }, ...sanitizeHistory(history)],
                      stream: false };
@@ -3510,7 +3854,7 @@ async function send() {
         toolLine('document model for this request: ' + turnModel);
 
       let r;
-      try { r = await chatRaw(body, turn); }
+      try { r = await chatRaw(body, turn, turnProvider); }
       catch (e) { wait.remove(); if (!turn.aborted) addMsg('NordLabAI', 'Error: ' + e, false); return; }
       wait.remove();
 
@@ -3753,6 +4097,8 @@ window.addEventListener('load', async () => {
   // loadSettings() reads window.NordLab and silently no-ops without it.
   const bridged = await waitBridge();
   await loadSettings();
+  setChatModel(defaultChatModel());
+  initModelPicker();
   try { PLAN = Object.assign({ steps: [] }, JSON.parse(await NordLab.planLoad())); } catch (e) { PLAN = { steps: [] }; }
   renderPlan();
   renderScenario();

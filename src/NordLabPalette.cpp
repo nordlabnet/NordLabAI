@@ -4,6 +4,7 @@
 
 #include	"NordLabPalette.hpp"
 #include	"NordLabSettings.hpp"
+#include	"NordLabSecrets.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabCatalog.hpp"
 #include "NordLabAsync.hpp"
@@ -513,8 +514,47 @@ void	NordLabPalette::RegisterBridge ()
 	}));
 
 	// --- settings -----------------------------------------------------------
+	// List separator of the Windows region: the CSV delimiter Excel expects here.
+	js->AddItem (new JS::Function ("listSeparator", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+#ifdef _WIN32
+		wchar_t		separator[8] = { 0 };
+		const int	length = ::GetLocaleInfoEx (LOCALE_NAME_USER_DEFAULT, LOCALE_SLIST, separator, 8);
+		if (length > 1)
+			return new JS::Value (GS::UniString (nordlab::FromWide (separator, length - 1).c_str (), CC_UTF8));
+#endif
+		return new JS::Value (GS::UniString (";"));
+	}));
+
+	// Settings without key values; "keys" lists which ones are stored.
 	js->AddItem (new JS::Function ("settingsLoad", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
-		return new JS::Value (GS::UniString (nordlab::LoadSettings ().c_str ()));
+		return new JS::Value (GS::UniString (nordlab::SettingsForUi ().c_str (), CC_UTF8));
+	}));
+
+	// Stores one key typed in Settings: {"name":"provider:openai","value":"sk-..."}.
+	// Keys only travel from the page to the store, never back.
+	js->AddItem (new JS::Function ("secretSet", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		const std::string name = nordlab::GetJsonString (payload, "name", "");
+		std::string		  secret = nordlab::GetJsonString (payload, "value", "");
+		while (!secret.empty () && (secret.back () == ' ' || secret.back () == '\t'))
+			secret.pop_back ();
+		while (!secret.empty () && (secret.front () == ' ' || secret.front () == '\t'))
+			secret.erase (0, 1);
+		const bool valid = !secret.empty () && (name.rfind ("provider:", 0) == 0 || name.rfind ("search:", 0) == 0);
+		return new JS::Value (GS::UniString ((valid && nordlab::WriteSecret (name, secret)) ? "ok" : "error"));
+	}));
+
+	// Removes one stored key ("provider:openai", "search:brave"...).
+	js->AddItem (new JS::Function ("secretDelete", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string name;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			name = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		const bool valid = name.rfind ("provider:", 0) == 0 || name.rfind ("search:", 0) == 0;
+		return new JS::Value (GS::UniString ((valid && nordlab::WriteSecret (name, std::string ())) ? "ok" : "error"));
 	}));
 
 	js->AddItem (new JS::Function ("settingsSave", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
@@ -544,6 +584,23 @@ void	NordLabPalette::RegisterBridge ()
 		return new JS::Value (GS::UniString ("started"));
 	}));
 
+	// Model list of one connection: {"id":"...","provider":"openrouter","refresh":true}.
+	// Polled with providerTestPoll.
+	js->AddItem (new JS::Function ("modelsStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		GS::UniString payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = value->GetString ();
+
+		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
+		const std::string	id = nordlab::GetJsonString (raw, "id", "");
+		if (id.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty id\"}"));
+		nordlab::StartModelList (id, nordlab::GetJsonString (raw, "provider", ""),
+								 nordlab::GetJsonBool (raw, "refresh", false));
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
 	js->AddItem (new JS::Function ("providerTestPoll", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
 		GS::UniString payload;
 		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
@@ -554,7 +611,7 @@ void	NordLabPalette::RegisterBridge ()
 		const std::string id = nordlab::GetJsonString (raw, "id", "");
 		if (id.empty ())
 			return new JS::Value (GS::UniString (""));
-		return new JS::Value (GS::UniString (nordlab::PollProviderTest (id).c_str ()));
+		return new JS::Value (GS::UniString (nordlab::PollProviderTest (id).c_str (), CC_UTF8));
 	}));
 
 	// --- Tapir bridge: the model's hands ------------------------------------
@@ -643,7 +700,8 @@ void	NordLabPalette::RegisterBridge ()
 		const std::string	raw = NordLabUtf8 (payload.ToCStr ().Get ());
 		const std::string	id = nordlab::GetJsonString (raw, "id", "");
 		const std::string	body = nordlab::Base64Decode (nordlab::GetJsonString (raw, "bodyB64", ""));
-		nordlab::StartChat (id.empty () ? std::string ("chat") : id, body);
+		const std::string	provider = nordlab::Base64Decode (nordlab::GetJsonString (raw, "providerB64", ""));
+		nordlab::StartChat (id.empty () ? std::string ("chat") : id, body, provider);
 		return new JS::Value (GS::UniString ("started"));
 	}));
 

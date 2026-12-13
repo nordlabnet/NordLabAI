@@ -6,6 +6,7 @@
 #include "NordLabFiles.hpp"
 #include "NordLabDocs.hpp"	// CheckDocument: the attachment allowlist and size limits
 #include "NordLabSettings.hpp"
+#include "NordLabSecrets.hpp"
 #include "NordLabHttp.hpp"	// ToWide / FromWide
 
 #include <shellapi.h>
@@ -583,8 +584,12 @@ std::string	ImportSettings ()
 					   fs::copy_options::overwrite_existing, ec);
 	}
 
-	if (!WriteFileText (settingsFile, text))
-		return "cannot write settings";
+	// Through SaveSettings, so keys in a file exported by an older version go to the
+	// Windows Credential Manager instead of settings.json.
+	const std::string saved = SaveSettings (text);
+	if (saved != "ok")
+		return saved;
+	MigrateStoredSecrets ();
 
 	Audit ("settingsImport", "settings.json", "external");
 	return "ok";

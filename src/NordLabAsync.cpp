@@ -7,15 +7,23 @@
 #include "NordLabDocs.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabSettings.hpp"
+#include "NordLabSecrets.hpp"
 
 #include <document.h>		// RapidJSON, shipped with the DevKit (search results)
 
 #include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <cctype>
 #include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
+
+namespace fs = std::filesystem;
 
 namespace nordlab {
 
@@ -95,20 +103,25 @@ std::string	ResultJson (const std::string& id, const HttpResult& r)
 
 } // namespace
 
-void	StartChat (const std::string& requestId, const std::string& body)
+void	StartChat (const std::string& requestId, const std::string& body, const std::string& requested)
 {
-	std::thread ([requestId, body] () {
+	std::thread ([requestId, body, requested] () {
 		const std::string	settings = LoadSettings ();
-		std::string			baseUrl = GetJsonString (settings, "url", "https://api.deepseek.com");
-		const std::string	apiKey = GetJsonString (settings, "apiKey", "");
-
-		while (!baseUrl.empty () && (baseUrl.back () == '/' || baseUrl.back () == ' '))
-			baseUrl.pop_back ();
+		const std::string	clean = CleanProviderId (requested);
+		const std::string	provider = clean.empty () ? ProviderId (settings) : clean;
+		std::string			baseUrl = ConnectionUrl (settings, provider);
+		if (baseUrl.empty () && provider == "deepseek")
+			baseUrl = "https://api.deepseek.com";
+		// Each provider gets only its own key: never the key of another connection.
+		const std::string	apiKey = ReadSecret ("provider:" + provider);
 
 		HttpResult	result;
-		if (apiKey.empty ()) {
+		if (baseUrl.empty ()) {
 			result.ok = false;
-			result.error = "API key is not set";
+			result.error = "no API address for " + provider + ": open Settings and connect it";
+		} else if (apiKey.empty () && ConnectionNeedsKey (provider, baseUrl)) {
+			result.ok = false;
+			result.error = "API key is not set for " + provider;
 		} else if (body.empty ()) {
 			result.ok = false;
 			result.error = "empty request body";
@@ -235,13 +248,13 @@ void	StartProviderTest (const std::string& requestId, const std::string& body)
 			out = "{\"ok\":false,\"error\":\"empty request body\"}";
 		} else {
 			const std::string	settings = LoadSettings ();
-			std::string			baseUrl = GetJsonString (settings, "url", "https://api.deepseek.com");
-			const std::string	apiKey = GetJsonString (settings, "apiKey", "");
-			while (!baseUrl.empty () && (baseUrl.back () == '/' || baseUrl.back () == ' '))
-				baseUrl.pop_back ();
+			std::string			baseUrl = ConnectionUrl (settings, ProviderId (settings));
+			if (baseUrl.empty ())
+				baseUrl = "https://api.deepseek.com";
+			const std::string	apiKey = ProviderKey (settings);
 
-			if (apiKey.empty ()) {
-				out = "{\"ok\":false,\"error\":\"API key is not set in Settings\"}";
+			if (apiKey.empty () && ProviderNeedsKey (settings)) {
+				out = "{\"ok\":false,\"error\":\"no key\",\"noKey\":true}";
 			} else {
 				const HttpResult result = PostJson (baseUrl + "/chat/completions", apiKey, body, 180000);
 				out = std::string ("{\"ok\":") + (result.ok ? "true" : "false");
@@ -265,18 +278,107 @@ std::string	PollProviderTest (const std::string& requestId)
 
 namespace {
 
+fs::path	ModelCachePath (const std::string& provider)
+{
+	return fs::path (DataDir ()) / "models" / (provider + ".json");
+}
+
+// Cache layout: first line the unix time of the answer, then the provider's raw JSON.
+bool	ReadModelCache (const std::string& provider, long long* fetchedAt, std::string* body)
+{
+	std::ifstream in (ModelCachePath (provider), std::ios::binary);
+	if (!in)
+		return false;
+	std::string first;
+	std::getline (in, first);
+	std::ostringstream rest;
+	rest << in.rdbuf ();
+	*fetchedAt = std::atoll (first.c_str ());
+	*body = rest.str ();
+	return *fetchedAt > 0 && !body->empty ();
+}
+
+void	WriteModelCache (const std::string& provider, long long fetchedAt, const std::string& body)
+{
+	std::error_code ec;
+	fs::create_directories (ModelCachePath (provider).parent_path (), ec);
+	std::ofstream out (ModelCachePath (provider), std::ios::binary | std::ios::trunc);
+	if (out)
+		out << fetchedAt << "\n" << body;
+}
+
+std::string	ModelListJson (const std::string& provider, bool ok, int status, const std::string& error,
+						   bool stale, long long fetchedAt, const std::string& body)
+{
+	return std::string ("{\"ok\":") + (ok ? "true" : "false") +
+		   ",\"provider\":\"" + JsonEscape (provider) + "\"" +
+		   ",\"status\":" + std::to_string (status) +
+		   ",\"error\":\"" + JsonEscape (error) + "\"" +
+		   ",\"stale\":" + (stale ? "true" : "false") +
+		   ",\"fetchedAt\":" + std::to_string (fetchedAt) +
+		   ",\"body\":\"" + JsonEscape (body) + "\"}";
+}
+
+} // namespace
+
+void	StartModelList (const std::string& requestId, const std::string& requested, bool refresh)
+{
+	std::thread ([requestId, requested, refresh] () {
+		const std::string	settings = LoadSettings ();
+		const std::string	clean = CleanProviderId (requested);
+		const std::string	provider = clean.empty () ? ProviderId (settings) : clean;
+		const long long		now = (long long) std::time (nullptr);
+
+		long long	cachedAt = 0;
+		std::string	cached;
+		const bool	haveCache = ReadModelCache (provider, &cachedAt, &cached);
+
+		std::string out;
+		if (haveCache && !refresh && now - cachedAt < 24 * 3600) {
+			out = ModelListJson (provider, true, 200, "", false, cachedAt, cached);
+		} else {
+			std::string baseUrl = ConnectionUrl (settings, provider);
+			if (baseUrl.empty () && provider == "deepseek")
+				baseUrl = "https://api.deepseek.com";
+			const std::string apiKey = ReadSecret ("provider:" + provider);
+
+			HttpResult result;
+			if (baseUrl.empty ()) {
+				result.ok = false;
+				result.error = "no API address";
+			} else if (apiKey.empty () && ConnectionNeedsKey (provider, baseUrl)) {
+				result.ok = false;
+				result.error = "no key";
+			} else {
+				result = HttpGet (baseUrl + "/models", apiKey, 30000);
+			}
+
+			if (result.ok) {
+				WriteModelCache (provider, now, result.body);
+				out = ModelListJson (provider, true, result.status, "", false, now, result.body);
+			} else if (haveCache && result.error != "no key" && result.error != "no API address") {
+				out = ModelListJson (provider, true, result.status, result.error, true, cachedAt, cached);
+			} else {
+				out = ModelListJson (provider, false, result.status, result.error, false, 0, std::string ());
+			}
+		}
+		std::lock_guard<std::mutex> lock (callMutex);
+		callResults[requestId] = out;
+	}).detach ();
+}
+
+namespace {
+
 struct SearchHit {
 	std::string	title;
 	std::string	url;
 	std::string	snippet;
 };
 
-std::string	KeyForProvider (const std::string& settings, const std::string& provider)
+std::string	KeyForProvider (const std::string& /*settings*/, const std::string& provider)
 {
-	if (provider == "brave")	return GetJsonString (settings, "braveKey", "");
-	if (provider == "tavily")	return GetJsonString (settings, "tavilyKey", "");
-	if (provider == "serpapi")	return GetJsonString (settings, "serpapiKey", "");
-	if (provider == "yandex")	return GetJsonString (settings, "yandexKey", "");
+	if (provider == "brave" || provider == "tavily" || provider == "serpapi" || provider == "yandex")
+		return ReadSecret ("search:" + provider);
 	return std::string ();
 }
 

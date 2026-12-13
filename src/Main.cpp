@@ -10,6 +10,7 @@
 #include	"NordLabPalette.hpp"
 #include	"NordLabScenarioPalette.hpp"
 #include	"NordLabLocalization.hpp"
+#include	"NordLabSecrets.hpp"
 
 // Registers the embedded Tapir command engine (vendor/tapir) with Archicad's JSON API.
 GSErrCode	NordLabRegisterTapirCommands ();
@@ -97,6 +98,10 @@ GSErrCode	__ACENV_CALL	Initialize (void)
 		return err;
 
 	nordlab::ApplyMenuTexts ();
+
+	// Keys that older versions wrote into settings.json move to the Windows
+	// Credential Manager before anything reads them.
+	nordlab::MigrateStoredSecrets ();
 
 	err = ACAPI_ProjectOperation_CatchProjectEvent (APINotify_Quit, NotificationHandler);
 	nordlab::Log ("catchQuit err=" + std::to_string (err));

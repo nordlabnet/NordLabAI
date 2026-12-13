@@ -21,7 +21,7 @@ std::string	LoadSettings ();
 std::string	SaveSettings (const std::string& json);
 
 // Minimal reader for our own flat settings document:
-// {"provider":"deepseek","url":"...","apiKey":"...","model":"..."}
+// {"provider":"deepseek","url":"...","model":"..."} (keys live in NordLabSecrets)
 std::string	GetJsonString (const std::string& json, const std::string& key,
 						   const std::string& fallback = std::string ());
 

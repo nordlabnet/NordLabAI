@@ -15,7 +15,9 @@
 namespace nordlab {
 
 // Starts a chat completion request. Returns immediately ("started").
-void	StartChat (const std::string& requestId, const std::string& body);
+// provider names the connection (its URL and key); empty = the default one.
+void	StartChat (const std::string& requestId, const std::string& body,
+				   const std::string& provider = std::string ());
 
 // Starts a Tapir command envelope. Returns immediately ("started").
 void	StartTapir (const std::string& requestId, const std::string& envelope);
@@ -32,8 +34,16 @@ std::string	PollTapirCall (const std::string& requestId);
 void		StartProviderTest (const std::string& requestId, const std::string& body);
 std::string	PollProviderTest (const std::string& requestId);
 
+// Model list of one connection (GET <url>/models), for the chat's model picker and the
+// "Check" button in Settings. The last good answer is cached in the service folder
+// (models\<provider>.json) and returned with "stale": true when the service cannot be
+// reached. Without refresh a cache younger than a day is used as is. Polled with
+// PollProviderTest; the result is
+// {"ok":..,"provider":..,"status":..,"error":..,"stale":..,"fetchedAt":<unix>,"body":"<raw JSON>"}.
+void		StartModelList (const std::string& requestId, const std::string& provider, bool refresh);
+
 // Brave Search: builds the URL from an already percent-encoded query and the
-// token stored in settings ("braveKey").
+// key stored in the Windows Credential Manager ("search:brave").
 void	StartWebSearch (const std::string& requestId, const std::string& encodedQuery);
 
 // Upload/OCR requests (Files API / OCR API) on a worker thread: the payload is

@@ -7,6 +7,7 @@
 #include "NordLabFiles.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabSettings.hpp"
+#include "NordLabSecrets.hpp"
 
 #include <bcrypt.h>
 #include <document.h>		// RapidJSON, shipped in the DevKit
@@ -30,12 +31,17 @@ namespace {
 
 // --- Settings ----------------------------------------------------------------
 
+// Documents are read with the DeepSeek Files/OCR APIs whatever provider the chat
+// uses: the DeepSeek key has its own entry, so both can be set at the same time.
 std::string	BaseUrl (const std::string& settings)
 {
-	std::string base = GetJsonString (settings, "url", "https://api.deepseek.com");
-	while (!base.empty () && (base.back () == '/' || base.back () == ' '))
-		base.pop_back ();
+	const std::string base = ConnectionUrl (settings, "deepseek");
 	return base.empty () ? std::string ("https://api.deepseek.com") : base;
+}
+
+std::string	DocsKey ()
+{
+	return ReadSecret ("provider:deepseek");
 }
 
 std::string	DocModel (const std::string& settings)
@@ -57,17 +63,12 @@ int	CacheTtlDays (const std::string& settings)
 // Empty string = allowed; otherwise the reason the feature is unavailable.
 std::string	Gate (const std::string& settings)
 {
-	// "openai-compatible" with the DeepSeek URL is a normal setup: the Files API
-	// lives on api.deepseek.com, so the URL decides, not the provider label.
-	const std::string provider = GetJsonString (settings, "provider", "deepseek");
-	const std::string base = BaseUrl (settings);
-	const bool deepseekEndpoint = (provider == "deepseek") || base.find ("deepseek.com") != std::string::npos;
-	if (!deepseekEndpoint)
-		return "document reading needs a DeepSeek endpoint: choose DeepSeek in Settings -> Provider or set the "
-			   "URL to https://api.deepseek.com";
 	if (!GetJsonBool (settings, "cloudDocs", false))
 		return "cloud documents are disabled. Enable Settings -> Documents -> "
 			   "Allow sending documents to the cloud";
+	if (DocsKey ().empty ())
+		return "document reading needs a DeepSeek key: choose DeepSeek in Settings -> Provider, paste its key "
+			   "and save (the chat can keep using another provider)";
 	return std::string ();
 }
 
@@ -465,7 +466,7 @@ std::string	ReadDocument (const std::string& payloadJson)
 	parts.push_back ({ "expires_after[seconds]", "", "", "", std::to_string ((long long) ttlDays * 86400) });
 	parts.push_back ({ "file", filename, "application/octet-stream", absolute, "" });
 
-	const HttpResult result = PostMultipart (base + "/files", GetJsonString (settings, "apiKey", ""), parts);
+	const HttpResult result = PostMultipart (base + "/files", DocsKey (), parts);
 	if (!result.ok)
 		return ErrorJson (ApiMessage (result, "document upload failed"));
 
@@ -513,7 +514,7 @@ std::string	OcrDocument (const std::string& payloadJson)
 	parts.push_back ({ "purpose", "", "", "", "text_recognition" });
 	parts.push_back ({ "file", filename, "application/octet-stream", absolute, "" });
 
-	const HttpResult result = PostMultipart (base + "/v1/tools/ocr", GetJsonString (settings, "apiKey", ""),
+	const HttpResult result = PostMultipart (base + "/v1/tools/ocr", DocsKey (),
 											  parts, 300000);
 	if (!result.ok)
 		return ErrorJson (ApiMessage (result, "OCR request failed"));
@@ -602,7 +603,7 @@ std::string	DocInfo (const std::string& payloadJson)
 		return ErrorJson ("invalid fileId");
 
 	const HttpResult result = HttpGet (BaseUrl (settings) + "/files/" + fileId,
-									   GetJsonString (settings, "apiKey", ""));
+									   DocsKey ());
 	if (!result.ok)
 		return ErrorJson (ApiMessage (result, "file info failed"));
 
@@ -621,7 +622,7 @@ std::string	DocCleanup (const std::string& payloadJson)
 		return ErrorJson ("invalid fileId");
 
 	const HttpResult result = HttpDelete (BaseUrl (settings) + "/files/" + fileId,
-										  GetJsonString (settings, "apiKey", ""));
+										  DocsKey ());
 	if (!result.ok)
 		return ErrorJson (ApiMessage (result, "file deletion failed"));
 

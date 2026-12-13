@@ -4,6 +4,7 @@
 
 #include "NordLabSettings.hpp"
 #include "NordLabHttp.hpp"		// FromWide / ToWide
+#include "NordLabSecrets.hpp"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -82,8 +83,13 @@ std::string	LoadSettings ()
 	return text;
 }
 
-std::string	SaveSettings (const std::string& json)
+std::string	SaveSettings (const std::string& input)
 {
+	// Keys typed in Settings arrive here with the rest of the form; they go to the
+	// Windows Credential Manager and never reach the file.
+	int					moved = 0;
+	const std::string	json = StripSecrets (input, true, &moved);
+
 	std::ofstream out (SettingsPath (), std::ios::binary | std::ios::trunc);
 	if (!out)
 		return "cannot write " + SettingsPath ();

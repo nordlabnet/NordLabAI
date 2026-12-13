@@ -473,12 +473,20 @@ std::string	LoadDialog (const std::string& workspaceId, const std::string& dialo
 
 	const std::vector<std::string> lines = ReadLines (dir / (dialogId + ".jsonl"));
 	std::string title = dialogId;
+	std::string model;
+	std::string provider;
 	std::string messages = "[";
 	bool		first = true;
 
 	for (const std::string& line : lines) {
 		if (line.find ("\"type\":\"meta\"") != std::string::npos) {
 			title = GetJsonString (line, "title", title);
+			continue;
+		}
+		// The model picked in the chat for this dialog; the last record wins.
+		if (line.find ("\"type\":\"model\"") != std::string::npos) {
+			model = GetJsonString (line, "model", "");
+			provider = GetJsonString (line, "provider", "");
 			continue;
 		}
 		if (line.find ("\"type\":\"msg\"") == std::string::npos)
@@ -491,6 +499,7 @@ std::string	LoadDialog (const std::string& workspaceId, const std::string& dialo
 	messages += "]";
 
 	return "{\"id\":\"" + JsonEscape (dialogId) + "\",\"title\":\"" + JsonEscape (title) +
+		   "\",\"model\":\"" + JsonEscape (model) + "\",\"provider\":\"" + JsonEscape (provider) +
 		   "\",\"messages\":" + messages + "}";
 }
 

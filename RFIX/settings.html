@@ -5,75 +5,145 @@
 <title>NordLabAI - Settings</title>
 <style>
   :root{--bg:#efefef;--panel:#e6e3de;--panel2:#f7f6f4;--line:#c9c5bf;--line2:#ada9a4;
-        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e}
+        --txt:#2f2f2f;--dim:#777;--accent:#00a0d1;--accent-d:#007aa3;--ok:#2e9e5b;--warn:#c07c1e;--err:#c0392b}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;
-       padding:14px 16px}
-  h2{margin:0 0 4px;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  body{margin:0;background:var(--bg);color:var(--txt);font:12px/1.35 "Segoe UI",Arial,sans-serif;padding:12px 16px}
+  h2{margin:0;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
   h3{margin:0 0 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
-  .sub{color:var(--dim);font-size:12px;margin-bottom:16px}
+  .top{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+  #status{font-size:11px;color:var(--dim);margin-left:auto;text-align:right}
+  #status.ok{color:var(--ok)} #status.err{color:var(--err)}
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin-bottom:12px}
+  .tab{border:1px solid transparent;border-bottom:0;background:none;padding:6px 14px;font:inherit;cursor:pointer;color:var(--dim);border-radius:3px 3px 0 0;margin-bottom:-1px}
+  .tab:hover{color:var(--txt)}
+  .tab.on{background:#fff;border-color:var(--line2);color:var(--txt);font-weight:600}
   .field{margin-bottom:12px}
   label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:4px}
-  input,select{width:100%;background:#fff;color:var(--txt);border:1px solid var(--line2);
-               border-radius:2px;padding:6px 8px;font:inherit}
+  input,select{width:100%;background:#fff;color:var(--txt);border:1px solid var(--line2);border-radius:2px;padding:6px 8px;font:inherit}
   input:focus,select:focus{outline:none;border-color:var(--accent)}
   .hint{font-size:11px;color:var(--dim);margin-top:4px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .actions{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
-  button{border-radius:2px;padding:6px 12px;font:inherit;cursor:pointer;background:#e0ddd8;
-         color:var(--txt);border:1px solid var(--line2)}
+  button{border-radius:2px;padding:5px 12px;font:inherit;cursor:pointer;background:#e0ddd8;color:var(--txt);border:1px solid var(--line2)}
   button:hover{background:#e8e6e3}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:hover{background:var(--accent-d);border-color:var(--accent-d)}
-  #status{font-size:11px;color:var(--dim)}
-  #status.ok{color:var(--ok)}
-  #status.err{color:#c0392b}
+  button.link{background:none;border:0;padding:0;color:var(--accent-d);text-decoration:underline;font-size:11px}
   .sect{background:#fff;border:1px solid var(--line2);border-radius:2px;padding:12px;margin-bottom:12px}
   .toggle{display:flex;align-items:flex-start;gap:8px}
   .toggle input{width:auto;margin-top:2px}
   .toggle label{text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px;margin:0}
-  .toggle .hint{margin-top:2px}
   .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:2px;margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .choice{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:2px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--txt);font-size:12px;margin:0}
   .choice input{width:auto;margin-top:2px}
   .choice b{display:block;font-weight:600}
   .choice.on{border-color:var(--accent);background:#f2fafd}
-  .aiPane{margin-top:10px}
-  .ok-line{color:var(--ok)} .err-line{color:#c0392b}
+  .ok-line{color:var(--ok)} .err-line{color:var(--err)}
   #rootStatus{font-size:11px;color:var(--dim);margin-top:8px;white-space:pre-wrap}
+  .keyRow{display:flex;gap:6px;align-items:center} .keyRow input{flex:1}
+  .keyRow button{white-space:nowrap}
+  .notice{border:1px solid #e0b252;background:#fff8e6;border-radius:6px;padding:10px 12px;margin:0 0 12px;font-size:12px}
+  .notice button{margin-top:8px}
+  .conn{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .conn:last-child{border-bottom:0}
+  .conn .name{font-weight:600;min-width:120px}
+  .badge{font-size:10px;padding:1px 6px;border-radius:8px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+  .badge.local{border-color:var(--ok);color:var(--ok)}
+  .conn .state{flex:1;font-size:11px;color:var(--dim);min-width:0}
+  .conn .state.ok{color:var(--ok)} .conn .state.err{color:var(--err)}
+  .conn button{padding:3px 9px;font-size:11px}
+  .addRow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .addRow select{width:auto;min-width:240px}
+  .edit{border:1px solid var(--accent);background:#f7fcfe;border-radius:3px;padding:10px 12px;margin-top:10px}
+  .edit .head{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:13px}
+  details summary{cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:4px}
+  .summary{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:10px 12px;margin-bottom:12px;line-height:1.6}
+  textarea{width:100%;font:11px Consolas,monospace;margin-top:6px;border:1px solid var(--line2);padding:6px}
 </style>
 </head>
 <body>
-<h2>NordLab AI - Settings</h2>
-<div class="sub" data-i18n="sub"></div>
+<div class="top">
+  <h2>NordLab AI - Settings</h2>
+  <span id="status"></span>
+</div>
+<div class="notice" id="keysMovedNote" hidden><div data-i18n="keysMoved"></div><button id="keysMovedOk" data-i18n="gotIt"></button></div>
 
-<div class="sect" id="aiSect">
-  <h3 data-i18n="aiTitle"></h3>
-  <label class="choice" data-ai="claude"><input type="radio" name="aiMode" value="claude">
-    <span><b data-i18n="aiClaude"></b><span class="hint" data-i18n="aiClaudeHint"></span></span></label>
-  <label class="choice" data-ai="api"><input type="radio" name="aiMode" value="api">
-    <span><b data-i18n="aiApi"></b><span class="hint" data-i18n="aiApiHint"></span></span></label>
-  <label class="choice" data-ai="other"><input type="radio" name="aiMode" value="other">
-    <span><b data-i18n="aiOther"></b><span class="hint" data-i18n="aiOtherHint"></span></span></label>
-  <label class="choice" data-ai="unsure"><input type="radio" name="aiMode" value="unsure">
-    <span><b data-i18n="aiUnsure"></b><span class="hint" data-i18n="aiUnsureHint"></span></span></label>
+<div class="tabs">
+  <button class="tab on" data-tab="conn" data-i18n="tabConn"></button>
+  <button class="tab" data-tab="privacy" data-i18n="tabPrivacy"></button>
+  <button class="tab" data-tab="folders" data-i18n="tabFolders"></button>
+  <button class="tab" data-tab="more" data-i18n="tabMore"></button>
+</div>
 
-  <div class="aiPane" id="paneClaude" hidden>
-    <div class="hint" data-i18n="claudeStep1"></div>
-    <div class="hint" data-i18n="claudeStep2"></div>
-    <div class="hint" data-i18n-html="claudeStep3"></div>
-    <div class="btnrow">
-      <button class="primary" id="connectClaude" data-i18n="connectClaude"></button>
-      <button id="getClaude" data-i18n="getClaude"></button>
+<!-- ============================== Connection ============================== -->
+<section id="tab-conn">
+  <div class="sect">
+    <h3 data-i18n="aiTitle"></h3>
+    <div class="choices">
+      <label class="choice" data-ai="nordlab"><input type="radio" name="aiMode" value="nordlab">
+        <span><b data-i18n="aiNordlab"></b><span class="hint" data-i18n="aiNordlabHint"></span></span></label>
+      <label class="choice" data-ai="external"><input type="radio" name="aiMode" value="external">
+        <span><b data-i18n="aiExternal"></b><span class="hint" data-i18n="aiExternalHint"></span></span></label>
     </div>
-    <div class="hint" id="claudeStatus"></div>
+    <div class="btnrow"><button class="link" id="diffToggle" data-i18n="aiDiff"></button></div>
+    <div id="diffPane" hidden>
+      <div class="hint" data-i18n-html="diffNordlab"></div>
+      <div class="hint" data-i18n-html="diffExternal"></div>
+      <div class="hint" data-i18n-html="diffSub"></div>
+      <div class="hint" data-i18n="unsureChange"></div>
+    </div>
   </div>
-  <div class="aiPane" id="paneOther" hidden>
-    <div class="hint" id="mcpAiHint" style="margin-bottom:10px" data-i18n-html="mcpAiHint"></div>
+
+  <div class="sect" id="paneNordlab" hidden>
+    <h3 data-i18n="connTitle"></h3>
+    <div class="hint" data-i18n="connHint" style="margin:-4px 0 8px"></div>
+    <div id="connList"></div>
+    <div class="addRow">
+      <select id="addProvider">
+        <option value="" data-i18n="addPick"></option>
+        <optgroup id="ogCloud">
+          <option value="deepseek">DeepSeek</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="xai">xAI Grok</option>
+          <option value="mistral">Mistral AI</option>
+          <option value="groq">Groq</option>
+          <option value="together">Together AI</option>
+          <option value="qwen">Alibaba Qwen (DashScope)</option>
+          <option value="custom" data-i18n="providerCustom"></option>
+        </optgroup>
+        <optgroup id="ogLocal">
+          <option value="ollama">Ollama</option>
+          <option value="lmstudio">LM Studio</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="edit" id="connEdit" hidden>
+      <div class="head"><b id="editName"></b><span class="badge" id="editKind"></span></div>
+      <div class="field" id="editKeyField">
+        <label data-i18n="apiKeyLabel"></label>
+        <div class="keyRow"><input id="key" type="password" autocomplete="off"><button type="button" id="keyDelete" data-i18n="keyDelete" hidden></button></div>
+        <div class="hint ok-line" id="keyState"></div>
+        <div class="hint" id="providerHint"></div>
+      </div>
+      <details id="urlBox"><summary data-i18n="baseUrlLabel"></summary><input id="base"></details>
+      <div class="btnrow">
+        <button class="primary" id="editSave" data-i18n="connSave"></button>
+        <button id="editCancel" data-i18n="cancel"></button>
+      </div>
+      <div class="hint" id="editStatus"></div>
+    </div>
+  </div>
+
+  <div class="sect" id="paneExternal" hidden>
     <div class="field">
       <label data-i18n="mcpAppLabel"></label>
       <select id="mcpApp">
+        <option value="claude" data-i18n="mcpClaude"></option>
         <option value="claudecode">Claude Code</option>
+        <option value="codex" data-i18n="mcpCodex"></option>
         <option value="cursor">Cursor</option>
         <option value="vscode">VS Code (Copilot)</option>
         <option value="windsurf">Windsurf</option>
@@ -81,181 +151,141 @@
         <option value="generic" data-i18n="mcpGeneric"></option>
       </select>
     </div>
-    <div class="hint" id="mcpWhere"></div>
-    <textarea id="mcpText" readonly rows="9" style="width:100%;font:11px Consolas,monospace;margin-top:6px;border:1px solid var(--line2);padding:6px"></textarea>
-    <div class="btnrow"><button class="primary" id="mcpCopy" data-i18n="mcpCopy"></button></div>
-    <div class="hint" id="mcpStatus"></div>
-    <div class="hint" data-i18n-html="mcpNote"></div>
-  </div>
-  <div class="aiPane" id="paneUnsure" hidden>
-    <div class="hint" data-i18n-html="unsureClaude"></div>
-    <div class="hint" data-i18n-html="unsureApi"></div>
-    <div class="hint" data-i18n-html="unsureOther"></div>
-    <div class="hint" data-i18n="unsureChange"></div>
-  </div>
-</div>
-
-<div class="sect">
-  <div class="field">
-    <label data-i18n="langLabel"></label>
-    <select id="lang">
-      <option value="auto" data-i18n="langAuto"></option>
-      <option value="en">English</option>
-      <option value="es">Español</option>
-      <option value="de">Deutsch</option>
-      <option value="ru">Русский</option>
-    </select>
-    <div class="hint" data-i18n="langHint"></div>
-  </div>
-
-  <div class="apiOnly">
-  <div class="field">
-    <label data-i18n="providerLabel"></label>
-    <select id="provider">
-      <option value="deepseek" selected data-i18n="providerDeepseek"></option>
-      <option value="openai">OpenAI</option>
-      <option value="gemini">Google Gemini</option>
-      <option value="xai">xAI Grok</option>
-      <option value="mistral">Mistral AI</option>
-      <option value="groq">Groq</option>
-      <option value="together">Together AI</option>
-      <option value="openrouter">OpenRouter</option>
-      <option value="qwen">Alibaba Qwen (DashScope)</option>
-      <option value="anthropic" data-i18n="providerAnthropic"></option>
-      <option value="ollama" data-i18n="providerOllama"></option>
-      <option value="custom" data-i18n="providerCustom"></option>
-    </select>
-    <div class="hint" data-i18n-html="providerHint"></div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="apiKeyLabel"></label>
-    <input id="key" type="password" placeholder="sk-...">
-    <div class="hint" id="providerHint"></div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="baseUrlLabel"></label>
-    <input id="base" value="https://api.deepseek.com">
-  </div>
-  </div>
-</div>
-
-<div class="sect apiOnly">
-  <h3 data-i18n="searchTitle"></h3>
-  <div class="field">
-    <label data-i18n="searchService"></label>
-    <select id="searchProvider">
-      <option value="auto" data-i18n="searchAuto"></option>
-      <option value="brave">Brave</option>
-      <option value="tavily">Tavily</option>
-      <option value="serpapi">SerpAPI</option>
-      <option value="yandex" data-i18n="searchYandex"></option>
-      <option value="off" data-i18n="searchOff"></option>
-    </select>
-    <div class="hint" data-i18n="searchHint"></div>
-  </div>
-  <div class="field" id="searchKeyField">
-    <label id="searchKeyLabel"></label>
-    <input id="searchKey" type="password" data-i18n-ph="searchKeyPh">
-    <div class="hint" id="searchKeyHint"></div>
-  </div>
-  <div class="field" id="searchUserField" hidden>
-    <label data-i18n="yandexLogin"></label>
-    <input id="searchUser" data-i18n-ph="yandexLoginPh">
-  </div>
-</div>
-
-<div class="sect apiOnly">
-  <div class="grid">
-    <div class="field">
-      <label data-i18n="modelLabel"></label>
-      <input id="model" list="modelList" data-i18n-ph="modelPh">
-      <datalist id="modelList"></datalist>
-      <div class="hint" data-i18n="modelHint"></div>
+    <div id="paneClaude" hidden>
+      <div class="hint" data-i18n="claudeStep1"></div>
+      <div class="hint" data-i18n="claudeStep2"></div>
+      <div class="hint" data-i18n-html="claudeStep3"></div>
+      <div class="btnrow">
+        <button class="primary" id="connectClaude" data-i18n="connectClaude"></button>
+        <button id="getClaude" data-i18n="getClaude"></button>
+      </div>
+      <div class="hint" id="claudeStatus"></div>
     </div>
+    <div id="paneMcp" hidden>
+      <div class="hint" style="margin-bottom:10px" data-i18n-html="mcpAiHint"></div>
+      <div class="hint" id="mcpWhere"></div>
+      <textarea id="mcpText" readonly rows="8"></textarea>
+      <div class="btnrow"><button class="primary" id="mcpCopy" data-i18n="mcpCopy"></button></div>
+      <div class="hint" id="mcpStatus"></div>
+      <div class="hint" data-i18n-html="mcpNote"></div>
+    </div>
+    <div class="hint" data-i18n="subNotKey" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ============================== Privacy ============================== -->
+<section id="tab-privacy" hidden>
+  <div class="summary" id="privacySummary"></div>
+
+  <div class="sect">
+    <h3 data-i18n="searchTitle"></h3>
     <div class="field">
-      <label data-i18n="modeLabel"></label>
-      <select id="mode">
-        <option value="Ask" data-i18n="modeAsk"></option><option value="Plan" data-i18n="modePlan"></option><option value="Agent" selected data-i18n="modeAgent"></option>
+      <label data-i18n="searchService"></label>
+      <select id="searchProvider">
+        <option value="auto" data-i18n="searchAuto"></option>
+        <option value="brave">Brave</option>
+        <option value="tavily">Tavily</option>
+        <option value="serpapi">SerpAPI</option>
+        <option value="yandex" data-i18n="searchYandex"></option>
+        <option value="off" data-i18n="searchOff"></option>
       </select>
+      <div class="hint" data-i18n="searchHint"></div>
     </div>
-    <div class="field"><label data-i18n="tempLabel"></label><input id="temp" value="0.2"></div>
-    <div class="field"><label data-i18n="maxtokLabel"></label><input id="maxtok" value="8192"></div>
+    <div class="field" id="searchKeyField">
+      <label id="searchKeyLabel"></label>
+      <div class="keyRow"><input id="searchKey" type="password" autocomplete="off"><button type="button" id="searchKeyDelete" data-i18n="keyDelete" hidden></button></div>
+      <div class="hint ok-line" id="searchKeyState"></div>
+      <div class="hint" id="searchKeyHint"></div>
+    </div>
+    <div class="field" id="searchUserField" hidden>
+      <label data-i18n="yandexLogin"></label>
+      <input id="searchUser" data-i18n-ph="yandexLoginPh">
+    </div>
   </div>
-</div>
 
-<div class="sect">
-  <h3 data-i18n="foldersTitle"></h3>
-  <div class="field">
-    <label data-i18n="rootLabel"></label>
-    <input id="root" data-i18n-ph="rootPh">
-    <div class="hint" data-i18n="rootHint"></div>
+  <div class="sect">
+    <h3 data-i18n="docsTitle"></h3>
+    <div class="toggle field">
+      <input type="checkbox" id="cloud">
+      <div>
+        <label for="cloud" data-i18n="cloudLabel"></label>
+        <div class="hint" data-i18n="cloudHint"></div>
+      </div>
+    </div>
+    <div class="hint err-line" id="docsNeedDeepseek" hidden data-i18n="docsNeedDeepseek"></div>
+    <div id="docStatus" class="hint">…</div>
   </div>
-  <div class="btnrow">
-    <button id="checkRoot" data-i18n="checkRoot"></button>
-    <button id="selfTest" data-i18n="selfTest"></button>
-    <button id="openRoot" data-i18n="openRoot"></button>
-    <button id="openIn" data-i18n="openIn"></button>
-    <button id="openOut" data-i18n="openOut"></button>
-    <button id="openScenarios" data-i18n="openScenarios"></button>
-  </div>
-  <div id="rootStatus">…</div>
-</div>
+</section>
 
-<div class="sect">
-  <h3 data-i18n="docsTitle"></h3>
-  <div class="toggle field">
-    <input type="checkbox" id="cloud">
-    <div>
-      <label for="cloud" data-i18n="cloudLabel"></label>
-      <div class="hint" data-i18n="cloudHint"></div>
+<!-- ============================== Folders ============================== -->
+<section id="tab-folders" hidden>
+  <div class="sect">
+    <div class="field">
+      <label data-i18n="rootLabel"></label>
+      <input id="root" data-i18n-ph="rootPh">
+      <div class="hint" data-i18n="rootHint"></div>
     </div>
+    <div class="btnrow">
+      <button id="checkRoot" data-i18n="checkRoot"></button>
+      <button id="openRoot" data-i18n="openRoot"></button>
+      <button id="openIn" data-i18n="openIn"></button>
+      <button id="openOut" data-i18n="openOut"></button>
+      <button id="openScenarios" data-i18n="openScenarios"></button>
+    </div>
+    <div id="rootStatus">…</div>
   </div>
-  <div class="grid">
+</section>
+
+<!-- ============================== More ============================== -->
+<section id="tab-more" hidden>
+  <div class="sect">
     <div class="field">
-      <label data-i18n="docModelLabel"></label>
-      <input id="docmodel" value="deepseek-flash">
-      <div class="hint" data-i18n="docModelHint"></div>
-    </div>
-    <div class="field">
-      <label data-i18n="delimLabel"></label>
-      <select id="delim">
-        <option value=";" data-i18n="delimSemi"></option>
-        <option value="," data-i18n="delimComma"></option>
-        <option value="&#9;" data-i18n="delimTab"></option>
+      <label data-i18n="langLabel"></label>
+      <select id="lang">
+        <option value="auto" data-i18n="langAuto"></option>
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+        <option value="ru">Русский</option>
       </select>
-    </div>
-    <div class="field">
-      <label data-i18n="bomLabel"></label>
-      <select id="bom">
-        <option value="true" selected data-i18n="on"></option>
-        <option value="false" data-i18n="off"></option>
-      </select>
-    </div>
-    <div class="field">
-      <label data-i18n="cacheLabel"></label>
-      <input id="cache" value="7">
+      <div class="hint" data-i18n="langHint"></div>
     </div>
   </div>
-  <div id="docStatus" class="hint">…</div>
-</div>
 
-<div class="sect">
-  <div class="field">
-    <label data-i18n="serviceLabel"></label>
-    <input id="data" readonly>
-    <div class="hint" data-i18n="serviceHint"></div>
+  <div class="sect">
+    <h3 data-i18n="docsTitle"></h3>
+    <div class="grid">
+      <div class="field">
+        <label data-i18n="docModelLabel"></label>
+        <input id="docmodel" value="deepseek-flash">
+        <div class="hint" data-i18n="docModelHint"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="cacheLabel"></label>
+        <input id="cache" value="7">
+      </div>
+    </div>
   </div>
-</div>
 
-<div class="actions">
-  <button class="primary" id="save" data-i18n="save"></button>
-  <button id="test" class="apiOnly" data-i18n="test"></button>
-  <button id="export" data-i18n="export"></button>
-  <button id="import" data-i18n="import"></button>
-  <span id="status"></span>
-</div>
+  <div class="sect">
+    <h3 data-i18n="transferTitle"></h3>
+    <div class="btnrow" style="margin-top:0">
+      <button id="export" data-i18n="export"></button>
+      <button id="import" data-i18n="import"></button>
+    </div>
+    <div class="hint" data-i18n="transferHint"></div>
+  </div>
+
+  <div class="sect">
+    <div class="field">
+      <label data-i18n="serviceLabel"></label>
+      <input id="data" readonly>
+      <div class="hint" data-i18n="serviceHint"></div>
+    </div>
+    <div class="btnrow"><button id="selfTest" data-i18n="selfTest"></button></div>
+    <div class="hint" id="selfStatus" style="white-space:pre-wrap"></div>
+  </div>
+</section>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -264,424 +294,648 @@ const $ = (s) => document.querySelector(s);
 // chosen in "Interface language"; "auto" is the language of the running Archicad.
 const TEXT = {
   en: {
-    sub: 'Where the AI runs, the provider and key, the NordLabAI folder and document reading. Settings are stored in %APPDATA%\\NordLabAI\\settings.json.',
-    aiTitle: 'Where the AI runs',
-    aiClaude: 'Claude subscription',
-    aiClaudeHint: 'You chat in the Claude Desktop app and it works with the open project. No API key needed: your Claude plan covers it.',
-    aiApi: 'Your own API key',
-    aiApiHint: 'Chat right in the NordLabAI palette. Needs a provider key (DeepSeek, OpenAI, Gemini and others), pay per use.',
-    aiOther: 'Another AI app',
-    aiOtherHint: 'Cursor, VS Code, Windsurf, LM Studio (local models) and other apps that support MCP. Ready-made settings to copy and paste.',
-    aiUnsure: 'Not sure yet',
-    aiUnsureHint: 'See how the options differ.',
-    claudeStep1: '1. Install Claude Desktop and sign in (Pro or Max plan).',
-    claudeStep2: '2. Click “Connect to Claude”. Claude Desktop offers to install the NordLab extension: click “Install”.',
-    claudeStep3: '3. In Claude Desktop open a <b>new</b> regular chat and write, for example: “Check the Archicad status with NordLab”.',
-    connectClaude: 'Connect to Claude',
-    getClaude: 'Download Claude Desktop',
-    mcpAiHint: '<b>Easiest:</b> ask your AI (in an app that can run commands): “Read <span id="mcpDoc">docs\\ai-setup.md</span> and connect NordLab”. It installs and configures everything itself. Or by hand:',
-    mcpAppLabel: 'App',
-    mcpLmstudio: 'LM Studio (local models)',
-    mcpGeneric: 'Other (mcpServers format)',
-    mcpCopy: 'Copy',
-    mcpNote: 'Archicad must be open with a project. In the app start a <b>new</b> chat and write: “Check the Archicad status with NordLab”. Use a strong model: small local models handle 800 commands poorly.',
-    unsureClaude: '<b>Claude subscription</b>: if you already have a Claude plan or are ready to get one. A fixed monthly price; you chat in the Claude app with Archicad open next to it.',
-    unsureApi: '<b>Your own API key</b>: if you want the chat inside Archicad or another provider (DeepSeek, for example, is cheap). You pay per request; the key comes from the provider website.',
-    unsureOther: '<b>Another AI app</b>: if you already work in Cursor, VS Code or LM Studio. NordLab connects to them the same way as to Claude.',
-    unsureChange: 'You can change this here at any time.',
-    langLabel: 'Interface language',
-    langAuto: 'Auto (Archicad language)',
-    langHint: 'The command catalog is searchable in all four languages regardless of this choice.',
-    providerLabel: 'Provider',
-    providerDeepseek: 'DeepSeek (default)',
-    providerAnthropic: 'Anthropic Claude (via OpenRouter)',
-    providerOllama: 'Ollama (local)',
-    providerCustom: 'Other OpenAI-compatible',
-    providerHint: 'All providers are called through the OpenAI-compatible <code>/chat/completions</code>. The Anthropic API is different, so Claude goes through OpenRouter.',
-    apiKeyLabel: 'API key',
-    baseUrlLabel: 'Base URL',
-    keyPrefix: 'Key: ',
-    hintAnthropic: 'OpenRouter key (Claude goes through it)',
-    hintOllama: 'local server, no key needed',
-    hintCustom: 'enter the URL and the model by hand',
-    searchTitle: 'Web search',
-    searchService: 'Service',
-    searchAuto: 'Auto: the first one with a key',
-    searchYandex: 'Yandex (XML API)',
-    searchOff: 'Off',
-    searchHint: 'Without a key there is no search: the model answers from its own knowledge and says that it did not check.',
-    searchKeyPh: 'key',
-    yandexLogin: 'Yandex: login',
-    yandexLoginPh: 'login from xml.yandex.ru',
-    searchKeyLabel: 'Service key',
-    searchAutoHint: 'Uses the key of the service that has one',
-    yandexKeyLabel: 'Yandex: key',
-    yandexKeyHint: 'xml.yandex.ru → access key',
-    searchOffHint: 'Search is off',
-    modelLabel: 'Model',
-    modelPh: 'model name',
-    modelHint: 'The list suggests popular models of the provider; you can type any name.',
-    modeLabel: 'Default mode',
-    modeAsk: 'Ask', modePlan: 'Plan', modeAgent: 'Agent',
-    tempLabel: 'Temperature',
-    maxtokLabel: 'Max tokens',
-    foldersTitle: 'Folders',
-    rootLabel: 'NordLabAI root folder',
-    rootPh: 'Leave empty for Documents\\NordLabAI',
-    rootHint: 'The only folder the AI can access: scenarios\\, data\\in (read), data\\out (write), data\\tmp (write), trash\\. Leave empty to use the default shown below.',
-    checkRoot: 'Check / create', selfTest: 'Run self-test', openRoot: 'Open root',
-    openIn: 'Open in', openOut: 'Open out', openScenarios: 'Open scenarios',
-    docsTitle: 'Documents (AI reading)',
-    cloudLabel: 'Allow sending documents to the cloud',
-    cloudHint: 'PDF and Excel are read with the DeepSeek Files/OCR APIs. Off by default: nothing is uploaded until you turn this on.',
-    docModelLabel: 'Document model',
-    docModelHint: 'The model that reads uploaded documents (deepseek-flash).',
-    delimLabel: 'CSV delimiter', delimSemi: '; (semicolon)', delimComma: ', (comma)', delimTab: 'Tab',
-    bomLabel: 'CSV BOM for Excel', on: 'On', off: 'Off',
-    cacheLabel: 'Document cache, days',
-    serviceLabel: 'Service folder (internal)',
-    serviceHint: 'Settings, plan and the dialog registry live here. Dialogs themselves are stored in their workspaces.',
-    save: 'Save', test: 'Test connection', export: 'Export settings…', import: 'Import settings…',
-    whereClaudecode: 'Open a command prompt (Win+R → cmd) and paste this command. Then start a new Claude Code session.',
-    whereCursor: 'Cursor: Settings → MCP → Add new global MCP server. In the mcp.json that opens, replace the content with this text (or add the nordlab block to mcpServers) and save.',
-    whereVscode: 'VS Code: Ctrl+Shift+P → “MCP: Open User Configuration”. Paste the text (or the nordlab block into servers), save, then choose Agent mode in the Copilot chat.',
-    whereWindsurf: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Paste the text (or the nordlab block into mcpServers), save and click Refresh.',
-    whereLmstudio: 'LM Studio: Program tab on the right → Install → Edit mcp.json. Paste the text (or the nordlab block into mcpServers) and save. Choose a model that supports tool use.',
-    whereGeneric: 'Most apps understand this format. Paste it into their MCP settings file.',
-    mcpNoServer: 'The NordLab server was not found (the mcp folder next to the add-on). Reinstall NordLabAI.',
-    mcpNeedNode: ' Node.js 22+ LTS is required (nodejs.org).',
-    mcpCopied: 'Copied. Paste it (Ctrl+V) where the text above says.',
-    mcpCopyFailed: 'Not copied: select the text and press Ctrl+C.',
-    claudeNoBuild: 'This NordLabAI build cannot connect Claude.',
-    claudeOpened: 'Opened in Claude Desktop. Click “Install” there, then start a new chat.',
-    claudeNotFound: 'Claude Desktop was not found. Click “Download Claude Desktop”, install it and click “Connect to Claude” again.',
-    claudeMissing: 'NordLabAI.mcpb was not found next to the add-on. Reinstall NordLabAI.',
-    claudeFailed: 'Could not open: ',
-    saved: 'Saved', error: 'Error: ', bridgeNone: 'No connection to the add-on', loadError: 'Load error: ',
-    connected: 'Connected to the add-on', rootChecked: 'Folder checked', selfTesting: 'Self-test…',
-    selfPassed: 'Self-test: all passed', selfFailed: 'Self-test: {n} failed',
-    selfSummary: 'Self-test: passed {p}, failed {f}', failedCase: 'FAILED: ',
-    testing: 'Testing…', timeout: 'Error: no answer in time', exported: 'Settings exported',
-    exportCancelled: 'Export cancelled', exportError: 'Export error: ', imported: 'Settings imported',
-    importCancelled: 'Import cancelled', importError: 'Import error: ',
-    rootRoot: 'Folder', rootWritable: 'Writable', yes: 'yes', no: 'no', present: 'ok', missing: 'missing', rootError: 'Error',
-    docsLine: 'Documents: cloud {cloud} · provider {provider} · model {model} · cache {files} file(s), {days} day(s)',
-    docsError: 'Documents: '
+    aiTitle: "Where you talk to the AI",
+    claudeStep1: "1. Install Claude Desktop and sign in (Pro or Max plan).",
+    claudeStep2: "2. Click “Connect to Claude”. Claude Desktop offers to install the NordLab extension: click “Install”.",
+    claudeStep3: "3. In Claude Desktop open a <b>new</b> regular chat and write, for example: “Check the Archicad status with NordLab”.",
+    connectClaude: "Connect to Claude",
+    getClaude: "Download Claude Desktop",
+    mcpAiHint: "<b>Easiest:</b> ask your AI (in an app that can run commands): “Read <span id=\"mcpDoc\">docs\\ai-setup.md</span> and connect NordLab”. It installs and configures everything itself. Or by hand:",
+    mcpAppLabel: "Program",
+    mcpLmstudio: "LM Studio (local models)",
+    mcpGeneric: "Other (mcpServers format)",
+    mcpCopy: "Copy",
+    mcpNote: "Archicad must be open with a project. In the app start a <b>new</b> chat and write: “Check the Archicad status with NordLab”. Use a strong model: small local models handle 800 commands poorly.",
+    unsureChange: "You can change this here at any time.",
+    langLabel: "Interface language",
+    langAuto: "Auto (Archicad language)",
+    langHint: "The command catalog is searchable in all four languages regardless of this choice.",
+    providerCustom: "Other OpenAI-compatible",
+    apiKeyLabel: "API key",
+    baseUrlLabel: "API address",
+    keyPrefix: "Key: ",
+    hintOllama: "Ollama must be running on this computer; no key needed.",
+    hintCustom: "Enter the service API address (ending in /v1 as a rule) and its key.",
+    searchTitle: "Web search",
+    searchService: "Service",
+    searchAuto: "Auto: the first one with a key",
+    searchYandex: "Yandex (XML API)",
+    searchOff: "Off",
+    searchHint: "Without a key there is no search: the model answers from its own knowledge and says that it did not check.",
+    yandexLogin: "Yandex: login",
+    yandexLoginPh: "login from xml.yandex.ru",
+    searchKeyLabel: "Service key",
+    searchAutoHint: "Uses the key of the service that has one",
+    yandexKeyLabel: "Yandex: key",
+    yandexKeyHint: "xml.yandex.ru → access key",
+    searchOffHint: "Search is off",
+    rootLabel: "NordLabAI root folder",
+    rootPh: "Leave empty for Documents\\NordLabAI",
+    rootHint: "The only folder the AI can access: scenarios\\, data\\in (read), data\\out (write), data\\tmp (write), trash\\. Leave empty to use the default shown below.",
+    checkRoot: "Check / create",
+    selfTest: "Run self-test",
+    openRoot: "Open root",
+    openIn: "Open in",
+    openOut: "Open out",
+    openScenarios: "Open scenarios",
+    docsTitle: "Documents (AI reading)",
+    cloudLabel: "Allow sending documents to the cloud",
+    cloudHint: "PDF and Excel are read with the DeepSeek Files/OCR APIs. Off by default: nothing is uploaded until you turn this on.",
+    docModelLabel: "Document model",
+    docModelHint: "The model that reads uploaded documents (deepseek-flash).",
+    on: "On",
+    off: "Off",
+    cacheLabel: "Document cache, days",
+    serviceLabel: "Service folder (internal)",
+    serviceHint: "Settings, plan and the dialog registry live here. Dialogs themselves are stored in their workspaces.",
+    export: "Export settings…",
+    import: "Import settings…",
+    whereClaudecode: "Open a command prompt (Win+R → cmd) and paste this command. Then start a new Claude Code session.",
+    whereCursor: "Cursor: Settings → MCP → Add new global MCP server. In the mcp.json that opens, replace the content with this text (or add the nordlab block to mcpServers) and save.",
+    whereVscode: "VS Code: Ctrl+Shift+P → “MCP: Open User Configuration”. Paste the text (or the nordlab block into servers), save, then choose Agent mode in the Copilot chat.",
+    whereWindsurf: "Windsurf: Settings → Cascade → MCP Servers → View raw config. Paste the text (or the nordlab block into mcpServers), save and click Refresh.",
+    whereLmstudio: "LM Studio: Program tab on the right → Install → Edit mcp.json. Paste the text (or the nordlab block into mcpServers) and save. Choose a model that supports tool use.",
+    whereGeneric: "Most apps understand this format. Paste it into their MCP settings file.",
+    mcpNoServer: "The NordLab server was not found (the mcp folder next to the add-on). Reinstall NordLabAI.",
+    mcpNeedNode: " Node.js 22+ LTS is required (nodejs.org).",
+    mcpCopied: "Copied. Paste it (Ctrl+V) where the text above says.",
+    mcpCopyFailed: "Not copied: select the text and press Ctrl+C.",
+    claudeNoBuild: "This NordLabAI build cannot connect Claude.",
+    claudeOpened: "Opened in Claude Desktop. Click “Install” there, then start a new chat.",
+    claudeNotFound: "Claude Desktop was not found. Click “Download Claude Desktop”, install it and click “Connect to Claude” again.",
+    claudeMissing: "NordLabAI.mcpb was not found next to the add-on. Reinstall NordLabAI.",
+    claudeFailed: "Could not open: ",
+    saved: "Saved",
+    error: "Error: ",
+    bridgeNone: "No connection to the add-on",
+    loadError: "Load error: ",
+    connected: "Connected to the add-on",
+    rootChecked: "Folder checked",
+    selfTesting: "Self-test…",
+    selfPassed: "Self-test: all passed",
+    selfFailed: "Self-test: {n} failed",
+    selfSummary: "Self-test: passed {p}, failed {f}",
+    failedCase: "FAILED: ",
+    exported: "Settings exported",
+    exportCancelled: "Export cancelled",
+    exportError: "Export error: ",
+    imported: "Settings imported",
+    importCancelled: "Import cancelled",
+    importError: "Import error: ",
+    rootRoot: "Folder",
+    rootWritable: "Writable",
+    yes: "yes",
+    no: "no",
+    present: "ok",
+    missing: "missing",
+    rootError: "Error",
+    docsLine: "Documents: cloud {cloud} · model {model} · cache {files} file(s), {days} day(s)",
+    docsError: "Documents: ",
+    keyDelete: "Delete key",
+    keyStored: "The key is stored in the Windows Credential Manager.",
+    keyStoredPh: "stored; paste a new key to replace it",
+    keyPh: "paste the key",
+    keyDeleted: "Key deleted",
+    keySaveFailed: "Windows did not store the key: ",
+    keysMoved: "Your API keys were moved from settings.json to the Windows Credential Manager and are no longer kept as plain text. Copies made earlier (exported settings, a copied settings.json, backups) still contain them: delete those copies or create new keys at the provider.",
+    gotIt: "OK",
+    tabConn: "Connection",
+    tabPrivacy: "Privacy",
+    tabFolders: "Folders",
+    tabMore: "More",
+    aiNordlab: "In the NordLab chat",
+    aiNordlabHint: "Chat right in the NordLabAI palette. Connect one or more AI services (DeepSeek, OpenRouter, OpenAI…) or a local model; pay per use.",
+    aiExternal: "In another program",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… The program works with the open Archicad project; your subscription there covers it.",
+    aiDiff: "How do they differ?",
+    diffNordlab: "<b>In the NordLab chat</b>: the chat is inside Archicad, the model is picked above the message box. You need a service key (pay per request) or a local model (Ollama, LM Studio) that is free but weaker.",
+    diffExternal: "<b>In another program</b>: if you already pay for Claude or ChatGPT, or work in Cursor or VS Code. You write there; Archicad stays open next to it.",
+    diffSub: "Both can be used side by side. <b>A subscription is not an API key</b>: Claude Pro or ChatGPT Plus works only inside its own app.",
+    connTitle: "AI services",
+    connHint: "Connect one or more. The model is chosen in the chat window above the message box; every dialog remembers its own.",
+    connEmpty: "Nothing is connected yet: pick a service below.",
+    addPick: "+ Connect a service…",
+    groupCloud: "Cloud (data goes to the service)",
+    groupLocal: "On this computer",
+    kindCloud: "cloud",
+    kindLocal: "this computer",
+    connCheck: "Check",
+    connEdit: "Edit",
+    connRemove: "Remove",
+    connSave: "Save and check",
+    cancel: "Cancel",
+    connChecking: "checking…",
+    connOk: "works · {n} models",
+    connOkStale: "not reachable now ({e}); the model list from {d} is used",
+    connFail: "not working: {e}",
+    connBadKey: "the key was rejected",
+    connNoKey: "no key: click Edit and paste it",
+    connKeyStored: "key stored",
+    connLocalReady: "no key needed",
+    connNeedKey: "Paste the key first.",
+    connNeedUrl: "Enter the API address (http://… or https://…).",
+    connAdded: "{p} connected",
+    connRemoved: "{p} removed from the list. Its key stays stored: delete it with Edit → Delete key.",
+    hintLmstudio: "In LM Studio open Developer and start the server; no key needed.",
+    mcpClaude: "Claude Desktop (Claude subscription)",
+    mcpCodex: "Codex (ChatGPT subscription)",
+    whereCodex: "Codex: open %USERPROFILE%\\.codex\\config.toml in Notepad (create it if there is none), paste this text at the end and save. Then start a new Codex session.",
+    subNotKey: "You sign in inside that program; NordLab only gives it the Archicad tools and never sees your subscription.",
+    sumChat: "NordLab chat: {list}",
+    sumChatNone: "NordLab chat: no AI service connected",
+    sumCloud: "cloud",
+    sumLocal: "this computer",
+    sumSearch: "Web search: {s}",
+    sumSearchOff: "off",
+    sumDocs: "Documents to the cloud: {v}",
+    sumExternal: "AI in another program ({app}): what it sends depends on that program.",
+    searchKeySaved: "Search key saved",
+    docsNeedDeepseek: "Documents are read by DeepSeek: connect DeepSeek on the Connection tab (the chat can use another service).",
+    transferTitle: "Move settings to another computer",
+    transferHint: "API keys are never exported: paste them again on the other computer."
   },
   ru: {
-    sub: 'Где работает ИИ, провайдер и ключ, папка NordLabAI и чтение документов. Настройки хранятся в %APPDATA%\\NordLabAI\\settings.json.',
-    aiTitle: 'Где работает ИИ',
-    aiClaude: 'Claude по подписке',
-    aiClaudeHint: 'Вы пишете в приложении Claude Desktop, а он работает с открытым проектом. Ключ API не нужен, оплата — ваша подписка Claude.',
-    aiApi: 'Свой ключ API',
-    aiApiHint: 'Чат прямо в палитре NordLabAI. Нужен ключ провайдера (DeepSeek, OpenAI, Gemini и др.), оплата по расходу.',
-    aiOther: 'Другая программа с ИИ',
-    aiOtherHint: 'Cursor, VS Code, Windsurf, LM Studio (локальные модели) и другие, кто умеет MCP. Даю готовые настройки — скопировать и вставить.',
-    aiUnsure: 'Пока не знаю',
-    aiUnsureHint: 'Покажу, чем они отличаются.',
-    claudeStep1: '1. Установите Claude Desktop и войдите в свой аккаунт (подписка Pro или Max).',
-    claudeStep2: '2. Нажмите «Подключить к Claude» — Claude Desktop предложит установить расширение NordLab, нажмите «Установить».',
-    claudeStep3: '3. В Claude Desktop откройте <b>новый</b> обычный чат и напишите, например: «Проверь статус Archicad через NordLab».',
-    connectClaude: 'Подключить к Claude',
-    getClaude: 'Скачать Claude Desktop',
-    mcpAiHint: '<b>Проще всего:</b> напишите своему ИИ (в программе, которая умеет выполнять команды): «Прочитай файл <span id="mcpDoc">docs\\ai-setup.md</span> и подключи NordLab». Он всё установит и настроит сам. Или вручную:',
-    mcpAppLabel: 'Программа',
-    mcpLmstudio: 'LM Studio (локальные модели)',
-    mcpGeneric: 'Другая (формат mcpServers)',
-    mcpCopy: 'Скопировать',
-    mcpNote: 'Archicad с проектом должен быть открыт. В программе начните <b>новый</b> чат и напишите: «Проверь статус Archicad через NordLab». Модель нужна сильная: с маленькими локальными моделями работа с 800 командами идёт плохо.',
-    unsureClaude: '<b>Claude по подписке</b> — если у вас уже есть подписка Claude или вы готовы её оформить: фиксированная плата в месяц, общение в приложении Claude, Archicad должен быть открыт рядом.',
-    unsureApi: '<b>Свой ключ API</b> — если нужен чат прямо в Archicad или другой провайдер (например, DeepSeek — дёшево): платите за каждый запрос, ключ берётся на сайте провайдера.',
-    unsureOther: '<b>Другая программа с ИИ</b> — если вы уже работаете в Cursor, VS Code или LM Studio: NordLab подключается к ним так же, как к Claude.',
-    unsureChange: 'Выбор можно поменять здесь в любой момент.',
-    langLabel: 'Язык интерфейса',
-    langAuto: 'Авто (язык Archicad)',
-    langHint: 'Каталог команд ищется на всех четырёх языках независимо от этого выбора.',
-    providerLabel: 'Провайдер',
-    providerDeepseek: 'DeepSeek (по умолчанию)',
-    providerAnthropic: 'Anthropic Claude (через OpenRouter)',
-    providerOllama: 'Ollama (локально)',
-    providerCustom: 'Другой OpenAI-совместимый',
-    providerHint: 'Все провайдеры работают через OpenAI-совместимый <code>/chat/completions</code>. Anthropic напрямую использует другой API, поэтому подключается через OpenRouter.',
-    apiKeyLabel: 'Ключ API',
-    baseUrlLabel: 'Адрес API (Base URL)',
-    keyPrefix: 'Ключ: ',
-    hintAnthropic: 'ключ OpenRouter (Claude подключается через него)',
-    hintOllama: 'локальный сервер, ключ не нужен',
-    hintCustom: 'впишите URL и модель вручную',
-    searchTitle: 'Поиск в интернете',
-    searchService: 'Сервис',
-    searchAuto: 'Авто — первый, у которого есть ключ',
-    searchYandex: 'Яндекс (XML API)',
-    searchOff: 'Выключен',
-    searchHint: 'Если ключа нет, поиск не выполняется: модель отвечает из своих знаний и честно говорит, что не проверяла информацию.',
-    searchKeyPh: 'ключ',
-    yandexLogin: 'Яндекс: логин',
-    yandexLoginPh: 'логин из xml.yandex.ru',
-    searchKeyLabel: 'Ключ сервиса',
-    searchAutoHint: 'Берётся ключ того сервиса, для которого он задан',
-    yandexKeyLabel: 'Яндекс: ключ',
-    yandexKeyHint: 'xml.yandex.ru → ключ доступа',
-    searchOffHint: 'Поиск выключен',
-    modelLabel: 'Модель',
-    modelPh: 'имя модели',
-    modelHint: 'Список подсказывает популярные модели провайдера; можно вписать любое имя.',
-    modeLabel: 'Режим по умолчанию',
-    modeAsk: 'Спросить', modePlan: 'План', modeAgent: 'Агент',
-    tempLabel: 'Температура',
-    maxtokLabel: 'Макс. токенов',
-    foldersTitle: 'Папки',
-    rootLabel: 'Корневая папка NordLabAI',
-    rootPh: 'Пусто — Документы\\NordLabAI',
-    rootHint: 'Единственная папка, к которой есть доступ у ИИ: scenarios\\, data\\in (чтение), data\\out (запись), data\\tmp (запись), trash\\. Оставьте пустым, чтобы использовать папку по умолчанию (показана ниже).',
-    checkRoot: 'Проверить / создать', selfTest: 'Самопроверка', openRoot: 'Открыть папку',
-    openIn: 'Открыть in', openOut: 'Открыть out', openScenarios: 'Открыть scenarios',
-    docsTitle: 'Документы (чтение ИИ)',
-    cloudLabel: 'Разрешить отправку документов в облако',
-    cloudHint: 'PDF и Excel читаются через DeepSeek Files/OCR API. По умолчанию выключено: пока вы это не включите, ничего не загружается.',
-    docModelLabel: 'Модель для документов',
-    docModelHint: 'Модель, которая читает загруженные документы (deepseek-flash).',
-    delimLabel: 'Разделитель CSV', delimSemi: '; (точка с запятой)', delimComma: ', (запятая)', delimTab: 'Табуляция',
-    bomLabel: 'BOM в CSV для Excel', on: 'Вкл.', off: 'Выкл.',
-    cacheLabel: 'Кэш документов, дней',
-    serviceLabel: 'Служебная папка',
-    serviceHint: 'Здесь лежат настройки, план и список диалогов. Сами диалоги хранятся в своих рабочих областях.',
-    save: 'Сохранить', test: 'Проверить связь', export: 'Экспорт настроек…', import: 'Импорт настроек…',
-    whereClaudecode: 'Откройте командную строку (Win+R → cmd) и вставьте эту команду. Потом начните новую сессию Claude Code.',
-    whereCursor: 'Cursor: Settings → MCP → Add new global MCP server. Откроется файл mcp.json — замените его содержимое этим текстом (или добавьте блок nordlab в mcpServers) и сохраните.',
-    whereVscode: 'VS Code: Ctrl+Shift+P → «MCP: Open User Configuration». Вставьте текст (или блок nordlab в servers), сохраните, затем в чате Copilot выберите режим Agent.',
-    whereWindsurf: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Вставьте текст (или блок nordlab в mcpServers), сохраните и нажмите Refresh.',
-    whereLmstudio: 'LM Studio: справа вкладка Program → Install → Edit mcp.json. Вставьте текст (или блок nordlab в mcpServers) и сохраните. Модель выбирайте с поддержкой инструментов (tool use).',
-    whereGeneric: 'Большинство программ понимают этот формат. Вставьте его в их файл настроек MCP.',
-    mcpNoServer: 'Не найден сервер NordLab (папка mcp рядом с плагином). Переустановите NordLabAI.',
-    mcpNeedNode: ' Нужен Node.js 22+ LTS (nodejs.org).',
-    mcpCopied: 'Скопировано. Вставьте (Ctrl+V) туда, где сказано выше.',
-    mcpCopyFailed: 'Не скопировалось: выделите текст и нажмите Ctrl+C.',
-    claudeNoBuild: 'Эта сборка NordLabAI не умеет подключать Claude.',
-    claudeOpened: 'Открыто в Claude Desktop. Нажмите там «Установить», затем начните новый чат.',
-    claudeNotFound: 'Claude Desktop не найден. Нажмите «Скачать Claude Desktop», установите его и нажмите «Подключить к Claude» ещё раз.',
-    claudeMissing: 'Файл NordLabAI.mcpb не найден рядом с плагином. Переустановите NordLabAI.',
-    claudeFailed: 'Не удалось открыть: ',
-    saved: 'Сохранено', error: 'Ошибка: ', bridgeNone: 'Нет связи с плагином', loadError: 'Ошибка загрузки: ',
-    connected: 'Связь с плагином есть', rootChecked: 'Папка проверена', selfTesting: 'Самопроверка…',
-    selfPassed: 'Самопроверка: всё в порядке', selfFailed: 'Самопроверка: ошибок {n}',
-    selfSummary: 'Самопроверка: успешно {p}, ошибок {f}', failedCase: 'ОШИБКА: ',
-    testing: 'Проверяю…', timeout: 'Ошибка: нет ответа', exported: 'Настройки экспортированы',
-    exportCancelled: 'Экспорт отменён', exportError: 'Ошибка экспорта: ', imported: 'Настройки импортированы',
-    importCancelled: 'Импорт отменён', importError: 'Ошибка импорта: ',
-    rootRoot: 'Папка', rootWritable: 'Запись', yes: 'да', no: 'нет', present: 'есть', missing: 'нет', rootError: 'Ошибка',
-    docsLine: 'Документы: облако {cloud} · провайдер {provider} · модель {model} · кэш: файлов {files}, дней {days}',
-    docsError: 'Документы: '
-  },
-  de: {
-    sub: 'Wo die KI läuft, Anbieter und Schlüssel, der NordLabAI-Ordner und das Lesen von Dokumenten. Die Einstellungen liegen in %APPDATA%\\NordLabAI\\settings.json.',
-    aiTitle: 'Wo die KI läuft',
-    aiClaude: 'Claude-Abo',
-    aiClaudeHint: 'Sie schreiben in der App Claude Desktop, und sie arbeitet mit dem geöffneten Projekt. Kein API-Schlüssel nötig: Ihr Claude-Abo deckt es ab.',
-    aiApi: 'Eigener API-Schlüssel',
-    aiApiHint: 'Chat direkt in der NordLabAI-Palette. Braucht einen Anbieterschlüssel (DeepSeek, OpenAI, Gemini u. a.), Abrechnung nach Verbrauch.',
-    aiOther: 'Andere KI-App',
-    aiOtherHint: 'Cursor, VS Code, Windsurf, LM Studio (lokale Modelle) und andere Apps mit MCP. Fertige Einstellungen zum Kopieren und Einfügen.',
-    aiUnsure: 'Noch unsicher',
-    aiUnsureHint: 'Zeigt, worin sich die Wege unterscheiden.',
-    claudeStep1: '1. Installieren Sie Claude Desktop und melden Sie sich an (Pro- oder Max-Abo).',
-    claudeStep2: '2. Klicken Sie auf „Mit Claude verbinden“. Claude Desktop bietet an, die NordLab-Erweiterung zu installieren: klicken Sie auf „Installieren“.',
-    claudeStep3: '3. Öffnen Sie in Claude Desktop einen <b>neuen</b> normalen Chat und schreiben Sie zum Beispiel: „Prüfe den Archicad-Status mit NordLab“.',
-    connectClaude: 'Mit Claude verbinden',
-    getClaude: 'Claude Desktop herunterladen',
-    mcpAiHint: '<b>Am einfachsten:</b> Bitten Sie Ihre KI (in einer App, die Befehle ausführen kann): „Lies <span id="mcpDoc">docs\\ai-setup.md</span> und verbinde NordLab“. Sie installiert und richtet alles selbst ein. Oder von Hand:',
-    mcpAppLabel: 'Programm',
-    mcpLmstudio: 'LM Studio (lokale Modelle)',
-    mcpGeneric: 'Andere (Format mcpServers)',
-    mcpCopy: 'Kopieren',
-    mcpNote: 'Archicad muss mit einem Projekt geöffnet sein. Starten Sie im Programm einen <b>neuen</b> Chat und schreiben Sie: „Prüfe den Archicad-Status mit NordLab“. Nehmen Sie ein starkes Modell: kleine lokale Modelle kommen mit 800 Befehlen schlecht zurecht.',
-    unsureClaude: '<b>Claude-Abo</b>: wenn Sie schon ein Claude-Abo haben oder eines abschließen möchten. Fester Monatspreis; Sie chatten in der Claude-App, Archicad ist daneben geöffnet.',
-    unsureApi: '<b>Eigener API-Schlüssel</b>: wenn Sie den Chat direkt in Archicad oder einen anderen Anbieter möchten (DeepSeek ist zum Beispiel günstig). Sie zahlen pro Anfrage; den Schlüssel gibt es auf der Website des Anbieters.',
-    unsureOther: '<b>Andere KI-App</b>: wenn Sie bereits mit Cursor, VS Code oder LM Studio arbeiten. NordLab verbindet sich mit ihnen genauso wie mit Claude.',
-    unsureChange: 'Die Wahl lässt sich hier jederzeit ändern.',
-    langLabel: 'Sprache der Oberfläche',
-    langAuto: 'Automatisch (Archicad-Sprache)',
-    langHint: 'Der Befehlskatalog ist unabhängig von dieser Wahl in allen vier Sprachen durchsuchbar.',
-    providerLabel: 'Anbieter',
-    providerDeepseek: 'DeepSeek (Standard)',
-    providerAnthropic: 'Anthropic Claude (über OpenRouter)',
-    providerOllama: 'Ollama (lokal)',
-    providerCustom: 'Anderer OpenAI-kompatibler',
-    providerHint: 'Alle Anbieter werden über das OpenAI-kompatible <code>/chat/completions</code> angesprochen. Die Anthropic-API ist anders, daher läuft Claude über OpenRouter.',
-    apiKeyLabel: 'API-Schlüssel',
-    baseUrlLabel: 'Basis-URL',
-    keyPrefix: 'Schlüssel: ',
-    hintAnthropic: 'OpenRouter-Schlüssel (Claude läuft darüber)',
-    hintOllama: 'lokaler Server, kein Schlüssel nötig',
-    hintCustom: 'URL und Modell von Hand eintragen',
-    searchTitle: 'Websuche',
-    searchService: 'Dienst',
-    searchAuto: 'Automatisch: der erste mit Schlüssel',
-    searchYandex: 'Yandex (XML API)',
-    searchOff: 'Aus',
-    searchHint: 'Ohne Schlüssel gibt es keine Suche: Das Modell antwortet aus eigenem Wissen und sagt, dass es nicht nachgeprüft hat.',
-    searchKeyPh: 'Schlüssel',
-    yandexLogin: 'Yandex: Login',
-    yandexLoginPh: 'Login von xml.yandex.ru',
-    searchKeyLabel: 'Schlüssel des Dienstes',
-    searchAutoHint: 'Verwendet den Schlüssel des Dienstes, für den einer eingetragen ist',
-    yandexKeyLabel: 'Yandex: Schlüssel',
-    yandexKeyHint: 'xml.yandex.ru → Zugriffsschlüssel',
-    searchOffHint: 'Suche ist aus',
-    modelLabel: 'Modell',
-    modelPh: 'Modellname',
-    modelHint: 'Die Liste schlägt gängige Modelle des Anbieters vor; jeder Name kann eingetragen werden.',
-    modeLabel: 'Standardmodus',
-    modeAsk: 'Fragen', modePlan: 'Plan', modeAgent: 'Agent',
-    tempLabel: 'Temperatur',
-    maxtokLabel: 'Max. Tokens',
-    foldersTitle: 'Ordner',
-    rootLabel: 'NordLabAI-Stammordner',
-    rootPh: 'Leer lassen für Dokumente\\NordLabAI',
-    rootHint: 'Der einzige Ordner, auf den die KI zugreifen kann: scenarios\\, data\\in (lesen), data\\out (schreiben), data\\tmp (schreiben), trash\\. Leer lassen für den unten gezeigten Standard.',
-    checkRoot: 'Prüfen / anlegen', selfTest: 'Selbsttest', openRoot: 'Ordner öffnen',
-    openIn: 'in öffnen', openOut: 'out öffnen', openScenarios: 'scenarios öffnen',
-    docsTitle: 'Dokumente (Lesen durch die KI)',
-    cloudLabel: 'Senden von Dokumenten in die Cloud erlauben',
-    cloudHint: 'PDF und Excel werden mit den DeepSeek-Files/OCR-APIs gelesen. Standardmäßig aus: Bis Sie es einschalten, wird nichts hochgeladen.',
-    docModelLabel: 'Dokumentmodell',
-    docModelHint: 'Das Modell, das hochgeladene Dokumente liest (deepseek-flash).',
-    delimLabel: 'CSV-Trennzeichen', delimSemi: '; (Semikolon)', delimComma: ', (Komma)', delimTab: 'Tabulator',
-    bomLabel: 'CSV-BOM für Excel', on: 'Ein', off: 'Aus',
-    cacheLabel: 'Dokument-Cache, Tage',
-    serviceLabel: 'Dienstordner (intern)',
-    serviceHint: 'Hier liegen Einstellungen, Plan und Dialogverzeichnis. Die Dialoge selbst liegen in ihren Arbeitsbereichen.',
-    save: 'Speichern', test: 'Verbindung testen', export: 'Einstellungen exportieren…', import: 'Einstellungen importieren…',
-    whereClaudecode: 'Öffnen Sie eine Eingabeaufforderung (Win+R → cmd) und fügen Sie diesen Befehl ein. Starten Sie danach eine neue Claude-Code-Sitzung.',
-    whereCursor: 'Cursor: Settings → MCP → Add new global MCP server. Ersetzen Sie in der geöffneten mcp.json den Inhalt durch diesen Text (oder fügen Sie den Block nordlab in mcpServers ein) und speichern Sie.',
-    whereVscode: 'VS Code: Strg+Umschalt+P → „MCP: Open User Configuration“. Text einfügen (oder den Block nordlab in servers), speichern und im Copilot-Chat den Modus Agent wählen.',
-    whereWindsurf: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Text einfügen (oder den Block nordlab in mcpServers), speichern und Refresh klicken.',
-    whereLmstudio: 'LM Studio: rechts Registerkarte Program → Install → Edit mcp.json. Text einfügen (oder den Block nordlab in mcpServers) und speichern. Wählen Sie ein Modell mit Tool-Unterstützung.',
-    whereGeneric: 'Die meisten Programme verstehen dieses Format. Fügen Sie es in deren MCP-Einstellungsdatei ein.',
-    mcpNoServer: 'Der NordLab-Server wurde nicht gefunden (Ordner mcp neben dem Add-On). Installieren Sie NordLabAI neu.',
-    mcpNeedNode: ' Node.js 22+ LTS wird benötigt (nodejs.org).',
-    mcpCopied: 'Kopiert. Fügen Sie es (Strg+V) dort ein, wo es oben steht.',
-    mcpCopyFailed: 'Nicht kopiert: Text markieren und Strg+C drücken.',
-    claudeNoBuild: 'Diese NordLabAI-Version kann Claude nicht verbinden.',
-    claudeOpened: 'In Claude Desktop geöffnet. Klicken Sie dort auf „Installieren“ und starten Sie dann einen neuen Chat.',
-    claudeNotFound: 'Claude Desktop wurde nicht gefunden. Klicken Sie auf „Claude Desktop herunterladen“, installieren Sie es und klicken Sie erneut auf „Mit Claude verbinden“.',
-    claudeMissing: 'NordLabAI.mcpb wurde neben dem Add-On nicht gefunden. Installieren Sie NordLabAI neu.',
-    claudeFailed: 'Konnte nicht geöffnet werden: ',
-    saved: 'Gespeichert', error: 'Fehler: ', bridgeNone: 'Keine Verbindung zum Add-On', loadError: 'Ladefehler: ',
-    connected: 'Mit dem Add-On verbunden', rootChecked: 'Ordner geprüft', selfTesting: 'Selbsttest…',
-    selfPassed: 'Selbsttest: alles bestanden', selfFailed: 'Selbsttest: {n} fehlgeschlagen',
-    selfSummary: 'Selbsttest: bestanden {p}, fehlgeschlagen {f}', failedCase: 'FEHLER: ',
-    testing: 'Teste…', timeout: 'Fehler: keine Antwort', exported: 'Einstellungen exportiert',
-    exportCancelled: 'Export abgebrochen', exportError: 'Exportfehler: ', imported: 'Einstellungen importiert',
-    importCancelled: 'Import abgebrochen', importError: 'Importfehler: ',
-    rootRoot: 'Ordner', rootWritable: 'Schreibbar', yes: 'ja', no: 'nein', present: 'ok', missing: 'fehlt', rootError: 'Fehler',
-    docsLine: 'Dokumente: Cloud {cloud} · Anbieter {provider} · Modell {model} · Cache {files} Datei(en), {days} Tag(e)',
-    docsError: 'Dokumente: '
+    aiTitle: "Где вы общаетесь с ИИ",
+    claudeStep1: "1. Установите Claude Desktop и войдите в свой аккаунт (подписка Pro или Max).",
+    claudeStep2: "2. Нажмите «Подключить к Claude» — Claude Desktop предложит установить расширение NordLab, нажмите «Установить».",
+    claudeStep3: "3. В Claude Desktop откройте <b>новый</b> обычный чат и напишите, например: «Проверь статус Archicad через NordLab».",
+    connectClaude: "Подключить к Claude",
+    getClaude: "Скачать Claude Desktop",
+    mcpAiHint: "<b>Проще всего:</b> напишите своему ИИ (в программе, которая умеет выполнять команды): «Прочитай файл <span id=\"mcpDoc\">docs\\ai-setup.md</span> и подключи NordLab». Он всё установит и настроит сам. Или вручную:",
+    mcpAppLabel: "Программа",
+    mcpLmstudio: "LM Studio (локальные модели)",
+    mcpGeneric: "Другая (формат mcpServers)",
+    mcpCopy: "Скопировать",
+    mcpNote: "Archicad с проектом должен быть открыт. В программе начните <b>новый</b> чат и напишите: «Проверь статус Archicad через NordLab». Модель нужна сильная: с маленькими локальными моделями работа с 800 командами идёт плохо.",
+    unsureChange: "Выбор можно поменять здесь в любой момент.",
+    langLabel: "Язык интерфейса",
+    langAuto: "Авто (язык Archicad)",
+    langHint: "Каталог команд ищется на всех четырёх языках независимо от этого выбора.",
+    providerCustom: "Другой OpenAI-совместимый",
+    apiKeyLabel: "Ключ API",
+    baseUrlLabel: "Адрес API",
+    keyPrefix: "Ключ: ",
+    hintOllama: "Ollama должна быть запущена на этом компьютере; ключ не нужен.",
+    hintCustom: "Укажите адрес API сервиса (обычно заканчивается на /v1) и его ключ.",
+    searchTitle: "Поиск в интернете",
+    searchService: "Сервис",
+    searchAuto: "Авто — первый, у которого есть ключ",
+    searchYandex: "Яндекс (XML API)",
+    searchOff: "Выключен",
+    searchHint: "Если ключа нет, поиск не выполняется: модель отвечает из своих знаний и честно говорит, что не проверяла информацию.",
+    yandexLogin: "Яндекс: логин",
+    yandexLoginPh: "логин из xml.yandex.ru",
+    searchKeyLabel: "Ключ сервиса",
+    searchAutoHint: "Берётся ключ того сервиса, для которого он задан",
+    yandexKeyLabel: "Яндекс: ключ",
+    yandexKeyHint: "xml.yandex.ru → ключ доступа",
+    searchOffHint: "Поиск выключен",
+    rootLabel: "Корневая папка NordLabAI",
+    rootPh: "Пусто — Документы\\NordLabAI",
+    rootHint: "Единственная папка, к которой есть доступ у ИИ: scenarios\\, data\\in (чтение), data\\out (запись), data\\tmp (запись), trash\\. Оставьте пустым, чтобы использовать папку по умолчанию (показана ниже).",
+    checkRoot: "Проверить / создать",
+    selfTest: "Самопроверка",
+    openRoot: "Открыть папку",
+    openIn: "Открыть in",
+    openOut: "Открыть out",
+    openScenarios: "Открыть scenarios",
+    docsTitle: "Документы (чтение ИИ)",
+    cloudLabel: "Разрешить отправку документов в облако",
+    cloudHint: "PDF и Excel читаются через DeepSeek Files/OCR API. По умолчанию выключено: пока вы это не включите, ничего не загружается.",
+    docModelLabel: "Модель для документов",
+    docModelHint: "Модель, которая читает загруженные документы (deepseek-flash).",
+    on: "Вкл.",
+    off: "Выкл.",
+    cacheLabel: "Кэш документов, дней",
+    serviceLabel: "Служебная папка",
+    serviceHint: "Здесь лежат настройки, план и список диалогов. Сами диалоги хранятся в своих рабочих областях.",
+    export: "Экспорт настроек…",
+    import: "Импорт настроек…",
+    whereClaudecode: "Откройте командную строку (Win+R → cmd) и вставьте эту команду. Потом начните новую сессию Claude Code.",
+    whereCursor: "Cursor: Settings → MCP → Add new global MCP server. Откроется файл mcp.json — замените его содержимое этим текстом (или добавьте блок nordlab в mcpServers) и сохраните.",
+    whereVscode: "VS Code: Ctrl+Shift+P → «MCP: Open User Configuration». Вставьте текст (или блок nordlab в servers), сохраните, затем в чате Copilot выберите режим Agent.",
+    whereWindsurf: "Windsurf: Settings → Cascade → MCP Servers → View raw config. Вставьте текст (или блок nordlab в mcpServers), сохраните и нажмите Refresh.",
+    whereLmstudio: "LM Studio: справа вкладка Program → Install → Edit mcp.json. Вставьте текст (или блок nordlab в mcpServers) и сохраните. Модель выбирайте с поддержкой инструментов (tool use).",
+    whereGeneric: "Большинство программ понимают этот формат. Вставьте его в их файл настроек MCP.",
+    mcpNoServer: "Не найден сервер NordLab (папка mcp рядом с плагином). Переустановите NordLabAI.",
+    mcpNeedNode: " Нужен Node.js 22+ LTS (nodejs.org).",
+    mcpCopied: "Скопировано. Вставьте (Ctrl+V) туда, где сказано выше.",
+    mcpCopyFailed: "Не скопировалось: выделите текст и нажмите Ctrl+C.",
+    claudeNoBuild: "Эта сборка NordLabAI не умеет подключать Claude.",
+    claudeOpened: "Открыто в Claude Desktop. Нажмите там «Установить», затем начните новый чат.",
+    claudeNotFound: "Claude Desktop не найден. Нажмите «Скачать Claude Desktop», установите его и нажмите «Подключить к Claude» ещё раз.",
+    claudeMissing: "Файл NordLabAI.mcpb не найден рядом с плагином. Переустановите NordLabAI.",
+    claudeFailed: "Не удалось открыть: ",
+    saved: "Сохранено",
+    error: "Ошибка: ",
+    bridgeNone: "Нет связи с плагином",
+    loadError: "Ошибка загрузки: ",
+    connected: "Связь с плагином есть",
+    rootChecked: "Папка проверена",
+    selfTesting: "Самопроверка…",
+    selfPassed: "Самопроверка: всё в порядке",
+    selfFailed: "Самопроверка: ошибок {n}",
+    selfSummary: "Самопроверка: успешно {p}, ошибок {f}",
+    failedCase: "ОШИБКА: ",
+    exported: "Настройки экспортированы",
+    exportCancelled: "Экспорт отменён",
+    exportError: "Ошибка экспорта: ",
+    imported: "Настройки импортированы",
+    importCancelled: "Импорт отменён",
+    importError: "Ошибка импорта: ",
+    rootRoot: "Папка",
+    rootWritable: "Запись",
+    yes: "да",
+    no: "нет",
+    present: "есть",
+    missing: "нет",
+    rootError: "Ошибка",
+    docsLine: "Документы: облако {cloud} · модель {model} · кэш {files} файл(ов), {days} дн.",
+    docsError: "Документы: ",
+    keyDelete: "Удалить ключ",
+    keyStored: "Ключ хранится в диспетчере учётных данных Windows.",
+    keyStoredPh: "сохранён; вставьте новый, чтобы заменить",
+    keyPh: "вставьте ключ",
+    keyDeleted: "Ключ удалён",
+    keySaveFailed: "Windows не сохранила ключ: ",
+    keysMoved: "Ваши ключи API перенесены из settings.json в защищённое хранилище Windows и больше не лежат открытым текстом. В копиях, сделанных раньше (экспорт настроек, скопированный settings.json, резервные копии), они остались: удалите эти копии или выпустите новые ключи у провайдера.",
+    gotIt: "Понятно",
+    tabConn: "Подключение",
+    tabPrivacy: "Приватность",
+    tabFolders: "Папки",
+    tabMore: "Дополнительно",
+    aiNordlab: "В чате NordLab",
+    aiNordlabHint: "Чат прямо в палитре NordLabAI. Подключите один или несколько сервисов ИИ (DeepSeek, OpenRouter, OpenAI…) или локальную модель; оплата за запросы.",
+    aiExternal: "Во внешней программе",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… Программа работает с открытым проектом Archicad, оплата — вашей подпиской в ней.",
+    aiDiff: "Чем отличаются?",
+    diffNordlab: "<b>В чате NordLab</b>: чат внутри Archicad, модель выбирается над полем ввода. Нужен ключ сервиса (оплата за запросы) или локальная модель (Ollama, LM Studio) — бесплатно, но слабее.",
+    diffExternal: "<b>Во внешней программе</b>: если вы уже платите за Claude или ChatGPT или работаете в Cursor или VS Code. Пишете там, Archicad открыт рядом.",
+    diffSub: "Можно пользоваться обоими. <b>Подписка — это не API-ключ</b>: Claude Pro или ChatGPT Plus работают только в своём приложении.",
+    connTitle: "Сервисы ИИ",
+    connHint: "Подключите один или несколько. Модель выбирается в окне чата над полем ввода, каждый диалог помнит свою.",
+    connEmpty: "Пока ничего не подключено: выберите сервис ниже.",
+    addPick: "+ Подключить сервис…",
+    groupCloud: "Облако (данные уходят в сервис)",
+    groupLocal: "На этом компьютере",
+    kindCloud: "облако",
+    kindLocal: "этот компьютер",
+    connCheck: "Проверить",
+    connEdit: "Изменить",
+    connRemove: "Убрать",
+    connSave: "Сохранить и проверить",
+    cancel: "Отмена",
+    connChecking: "проверяю…",
+    connOk: "работает · моделей: {n}",
+    connOkStale: "сейчас недоступен ({e}); используется список моделей от {d}",
+    connFail: "не работает: {e}",
+    connBadKey: "ключ отклонён",
+    connNoKey: "нет ключа: нажмите «Изменить» и вставьте его",
+    connKeyStored: "ключ сохранён",
+    connLocalReady: "ключ не нужен",
+    connNeedKey: "Сначала вставьте ключ.",
+    connNeedUrl: "Укажите адрес API (http://… или https://…).",
+    connAdded: "{p} подключён",
+    connRemoved: "{p} убран из списка. Ключ остался в хранилище: удалить его можно через «Изменить» → «Удалить ключ».",
+    hintLmstudio: "В LM Studio откройте Developer и запустите сервер; ключ не нужен.",
+    mcpClaude: "Claude Desktop (подписка Claude)",
+    mcpCodex: "Codex (подписка ChatGPT)",
+    whereCodex: "Codex: откройте в Блокноте %USERPROFILE%\\.codex\\config.toml (если файла нет — создайте), вставьте этот текст в конец и сохраните. Затем начните новую сессию Codex.",
+    subNotKey: "Вход выполняется в самой программе; NordLab только даёт ей инструменты Archicad и вашу подписку не видит.",
+    sumChat: "Чат NordLab: {list}",
+    sumChatNone: "Чат NordLab: ни один сервис ИИ не подключён",
+    sumCloud: "облако",
+    sumLocal: "этот компьютер",
+    sumSearch: "Веб-поиск: {s}",
+    sumSearchOff: "выключен",
+    sumDocs: "Документы в облако: {v}",
+    sumExternal: "ИИ во внешней программе ({app}): что она отправляет, зависит от неё.",
+    searchKeySaved: "Ключ поиска сохранён",
+    docsNeedDeepseek: "Документы читает DeepSeek: подключите DeepSeek на вкладке «Подключение» (чат может работать с другим сервисом).",
+    transferTitle: "Перенос настроек на другой компьютер",
+    transferHint: "API-ключи не экспортируются: на другом компьютере вставьте их заново."
   },
   es: {
-    sub: 'Dónde trabaja la IA, el proveedor y la clave, la carpeta NordLabAI y la lectura de documentos. La configuración se guarda en %APPDATA%\\NordLabAI\\settings.json.',
-    aiTitle: 'Dónde trabaja la IA',
-    aiClaude: 'Suscripción a Claude',
-    aiClaudeHint: 'Usted escribe en la app Claude Desktop y esta trabaja con el proyecto abierto. No hace falta clave API: lo cubre su plan de Claude.',
-    aiApi: 'Su propia clave API',
-    aiApiHint: 'Chat directamente en la paleta NordLabAI. Necesita una clave del proveedor (DeepSeek, OpenAI, Gemini y otros), pago por uso.',
-    aiOther: 'Otra app de IA',
-    aiOtherHint: 'Cursor, VS Code, Windsurf, LM Studio (modelos locales) y otras apps compatibles con MCP. Configuración lista para copiar y pegar.',
-    aiUnsure: 'Aún no lo sé',
-    aiUnsureHint: 'Muestra en qué se diferencian.',
-    claudeStep1: '1. Instale Claude Desktop e inicie sesión (plan Pro o Max).',
-    claudeStep2: '2. Pulse «Conectar con Claude». Claude Desktop ofrecerá instalar la extensión NordLab: pulse «Instalar».',
-    claudeStep3: '3. En Claude Desktop abra un chat normal <b>nuevo</b> y escriba, por ejemplo: «Comprueba el estado de Archicad con NordLab».',
-    connectClaude: 'Conectar con Claude',
-    getClaude: 'Descargar Claude Desktop',
-    mcpAiHint: '<b>Lo más fácil:</b> pida a su IA (en una app que pueda ejecutar comandos): «Lee <span id="mcpDoc">docs\\ai-setup.md</span> y conecta NordLab». Lo instala y configura todo sola. O a mano:',
-    mcpAppLabel: 'Programa',
-    mcpLmstudio: 'LM Studio (modelos locales)',
-    mcpGeneric: 'Otro (formato mcpServers)',
-    mcpCopy: 'Copiar',
-    mcpNote: 'Archicad debe estar abierto con un proyecto. En el programa inicie un chat <b>nuevo</b> y escriba: «Comprueba el estado de Archicad con NordLab». Use un modelo potente: los modelos locales pequeños manejan mal 800 comandos.',
-    unsureClaude: '<b>Suscripción a Claude</b>: si ya tiene un plan de Claude o está dispuesto a contratarlo. Precio mensual fijo; chatea en la app de Claude con Archicad abierto al lado.',
-    unsureApi: '<b>Su propia clave API</b>: si quiere el chat dentro de Archicad u otro proveedor (DeepSeek, por ejemplo, es barato). Paga por cada consulta; la clave se obtiene en la web del proveedor.',
-    unsureOther: '<b>Otra app de IA</b>: si ya trabaja en Cursor, VS Code o LM Studio. NordLab se conecta a ellas igual que a Claude.',
-    unsureChange: 'Puede cambiar esta opción aquí en cualquier momento.',
-    langLabel: 'Idioma de la interfaz',
-    langAuto: 'Automático (idioma de Archicad)',
-    langHint: 'El catálogo de comandos se puede buscar en los cuatro idiomas sea cual sea esta opción.',
-    providerLabel: 'Proveedor',
-    providerDeepseek: 'DeepSeek (predeterminado)',
-    providerAnthropic: 'Anthropic Claude (a través de OpenRouter)',
-    providerOllama: 'Ollama (local)',
-    providerCustom: 'Otro compatible con OpenAI',
-    providerHint: 'Todos los proveedores se llaman a través del <code>/chat/completions</code> compatible con OpenAI. La API de Anthropic es distinta, por eso Claude va a través de OpenRouter.',
-    apiKeyLabel: 'Clave API',
-    baseUrlLabel: 'URL base',
-    keyPrefix: 'Clave: ',
-    hintAnthropic: 'clave de OpenRouter (Claude va a través de él)',
-    hintOllama: 'servidor local, no hace falta clave',
-    hintCustom: 'escriba la URL y el modelo a mano',
-    searchTitle: 'Búsqueda web',
-    searchService: 'Servicio',
-    searchAuto: 'Automático: el primero con clave',
-    searchYandex: 'Yandex (XML API)',
-    searchOff: 'Desactivada',
-    searchHint: 'Sin clave no hay búsqueda: el modelo responde con sus propios conocimientos y avisa de que no lo ha comprobado.',
-    searchKeyPh: 'clave',
-    yandexLogin: 'Yandex: usuario',
-    yandexLoginPh: 'usuario de xml.yandex.ru',
-    searchKeyLabel: 'Clave del servicio',
-    searchAutoHint: 'Se usa la clave del servicio que la tenga',
-    yandexKeyLabel: 'Yandex: clave',
-    yandexKeyHint: 'xml.yandex.ru → clave de acceso',
-    searchOffHint: 'La búsqueda está desactivada',
-    modelLabel: 'Modelo',
-    modelPh: 'nombre del modelo',
-    modelHint: 'La lista sugiere modelos populares del proveedor; puede escribir cualquier nombre.',
-    modeLabel: 'Modo predeterminado',
-    modeAsk: 'Preguntar', modePlan: 'Plan', modeAgent: 'Agente',
-    tempLabel: 'Temperatura',
-    maxtokLabel: 'Máx. tokens',
-    foldersTitle: 'Carpetas',
-    rootLabel: 'Carpeta raíz de NordLabAI',
-    rootPh: 'Vacío para Documentos\\NordLabAI',
-    rootHint: 'La única carpeta a la que accede la IA: scenarios\\, data\\in (lectura), data\\out (escritura), data\\tmp (escritura), trash\\. Déjelo vacío para usar la predeterminada que se muestra abajo.',
-    checkRoot: 'Comprobar / crear', selfTest: 'Autoprueba', openRoot: 'Abrir carpeta',
-    openIn: 'Abrir in', openOut: 'Abrir out', openScenarios: 'Abrir scenarios',
-    docsTitle: 'Documentos (lectura por la IA)',
-    cloudLabel: 'Permitir enviar documentos a la nube',
-    cloudHint: 'PDF y Excel se leen con las API Files/OCR de DeepSeek. Desactivado por defecto: no se sube nada hasta que lo active.',
-    docModelLabel: 'Modelo para documentos',
-    docModelHint: 'El modelo que lee los documentos subidos (deepseek-flash).',
-    delimLabel: 'Separador CSV', delimSemi: '; (punto y coma)', delimComma: ', (coma)', delimTab: 'Tabulador',
-    bomLabel: 'BOM en CSV para Excel', on: 'Sí', off: 'No',
-    cacheLabel: 'Caché de documentos, días',
-    serviceLabel: 'Carpeta de servicio (interna)',
-    serviceHint: 'Aquí están la configuración, el plan y el registro de diálogos. Los diálogos se guardan en sus espacios de trabajo.',
-    save: 'Guardar', test: 'Probar conexión', export: 'Exportar configuración…', import: 'Importar configuración…',
-    whereClaudecode: 'Abra un símbolo del sistema (Win+R → cmd) y pegue este comando. Después inicie una nueva sesión de Claude Code.',
-    whereCursor: 'Cursor: Settings → MCP → Add new global MCP server. En el mcp.json que se abre, sustituya el contenido por este texto (o añada el bloque nordlab a mcpServers) y guarde.',
-    whereVscode: 'VS Code: Ctrl+Mayús+P → «MCP: Open User Configuration». Pegue el texto (o el bloque nordlab en servers), guarde y elija el modo Agent en el chat de Copilot.',
-    whereWindsurf: 'Windsurf: Settings → Cascade → MCP Servers → View raw config. Pegue el texto (o el bloque nordlab en mcpServers), guarde y pulse Refresh.',
-    whereLmstudio: 'LM Studio: pestaña Program a la derecha → Install → Edit mcp.json. Pegue el texto (o el bloque nordlab en mcpServers) y guarde. Elija un modelo que admita herramientas (tool use).',
-    whereGeneric: 'La mayoría de los programas entienden este formato. Péguelo en su archivo de configuración MCP.',
-    mcpNoServer: 'No se encontró el servidor NordLab (carpeta mcp junto al complemento). Reinstale NordLabAI.',
-    mcpNeedNode: ' Se necesita Node.js 22+ LTS (nodejs.org).',
-    mcpCopied: 'Copiado. Péguelo (Ctrl+V) donde se indica arriba.',
-    mcpCopyFailed: 'No se copió: seleccione el texto y pulse Ctrl+C.',
-    claudeNoBuild: 'Esta versión de NordLabAI no puede conectar Claude.',
-    claudeOpened: 'Abierto en Claude Desktop. Pulse «Instalar» allí y luego inicie un chat nuevo.',
-    claudeNotFound: 'No se encontró Claude Desktop. Pulse «Descargar Claude Desktop», instálelo y pulse «Conectar con Claude» de nuevo.',
-    claudeMissing: 'No se encontró NordLabAI.mcpb junto al complemento. Reinstale NordLabAI.',
-    claudeFailed: 'No se pudo abrir: ',
-    saved: 'Guardado', error: 'Error: ', bridgeNone: 'Sin conexión con el complemento', loadError: 'Error al cargar: ',
-    connected: 'Conectado con el complemento', rootChecked: 'Carpeta comprobada', selfTesting: 'Autoprueba…',
-    selfPassed: 'Autoprueba: todo correcto', selfFailed: 'Autoprueba: {n} fallos',
-    selfSummary: 'Autoprueba: correctas {p}, fallos {f}', failedCase: 'FALLO: ',
-    testing: 'Probando…', timeout: 'Error: sin respuesta', exported: 'Configuración exportada',
-    exportCancelled: 'Exportación cancelada', exportError: 'Error de exportación: ', imported: 'Configuración importada',
-    importCancelled: 'Importación cancelada', importError: 'Error de importación: ',
-    rootRoot: 'Carpeta', rootWritable: 'Escritura', yes: 'sí', no: 'no', present: 'ok', missing: 'falta', rootError: 'Error',
-    docsLine: 'Documentos: nube {cloud} · proveedor {provider} · modelo {model} · caché {files} archivo(s), {days} día(s)',
-    docsError: 'Documentos: '
+    aiTitle: "Dónde habla con la IA",
+    claudeStep1: "1. Instale Claude Desktop e inicie sesión (plan Pro o Max).",
+    claudeStep2: "2. Pulse «Conectar con Claude». Claude Desktop ofrecerá instalar la extensión NordLab: pulse «Instalar».",
+    claudeStep3: "3. En Claude Desktop abra un chat normal <b>nuevo</b> y escriba, por ejemplo: «Comprueba el estado de Archicad con NordLab».",
+    connectClaude: "Conectar con Claude",
+    getClaude: "Descargar Claude Desktop",
+    mcpAiHint: "<b>Lo más fácil:</b> pida a su IA (en una app que pueda ejecutar comandos): «Lee <span id=\"mcpDoc\">docs\\ai-setup.md</span> y conecta NordLab». Lo instala y configura todo sola. O a mano:",
+    mcpAppLabel: "Programa",
+    mcpLmstudio: "LM Studio (modelos locales)",
+    mcpGeneric: "Otro (formato mcpServers)",
+    mcpCopy: "Copiar",
+    mcpNote: "Archicad debe estar abierto con un proyecto. En el programa inicie un chat <b>nuevo</b> y escriba: «Comprueba el estado de Archicad con NordLab». Use un modelo potente: los modelos locales pequeños manejan mal 800 comandos.",
+    unsureChange: "Puede cambiar esta opción aquí en cualquier momento.",
+    langLabel: "Idioma de la interfaz",
+    langAuto: "Automático (idioma de Archicad)",
+    langHint: "El catálogo de comandos se puede buscar en los cuatro idiomas sea cual sea esta opción.",
+    providerCustom: "Otro compatible con OpenAI",
+    apiKeyLabel: "Clave API",
+    baseUrlLabel: "Dirección de la API",
+    keyPrefix: "Clave: ",
+    hintOllama: "Ollama debe estar en marcha en este equipo; no necesita clave.",
+    hintCustom: "Indique la dirección de la API del servicio (normalmente termina en /v1) y su clave.",
+    searchTitle: "Búsqueda web",
+    searchService: "Servicio",
+    searchAuto: "Automático: el primero con clave",
+    searchYandex: "Yandex (XML API)",
+    searchOff: "Desactivada",
+    searchHint: "Sin clave no hay búsqueda: el modelo responde con sus propios conocimientos y avisa de que no lo ha comprobado.",
+    yandexLogin: "Yandex: usuario",
+    yandexLoginPh: "usuario de xml.yandex.ru",
+    searchKeyLabel: "Clave del servicio",
+    searchAutoHint: "Se usa la clave del servicio que la tenga",
+    yandexKeyLabel: "Yandex: clave",
+    yandexKeyHint: "xml.yandex.ru → clave de acceso",
+    searchOffHint: "La búsqueda está desactivada",
+    rootLabel: "Carpeta raíz de NordLabAI",
+    rootPh: "Vacío para Documentos\\NordLabAI",
+    rootHint: "La única carpeta a la que accede la IA: scenarios\\, data\\in (lectura), data\\out (escritura), data\\tmp (escritura), trash\\. Déjelo vacío para usar la predeterminada que se muestra abajo.",
+    checkRoot: "Comprobar / crear",
+    selfTest: "Autoprueba",
+    openRoot: "Abrir carpeta",
+    openIn: "Abrir in",
+    openOut: "Abrir out",
+    openScenarios: "Abrir scenarios",
+    docsTitle: "Documentos (lectura por la IA)",
+    cloudLabel: "Permitir enviar documentos a la nube",
+    cloudHint: "PDF y Excel se leen con las API Files/OCR de DeepSeek. Desactivado por defecto: no se sube nada hasta que lo active.",
+    docModelLabel: "Modelo para documentos",
+    docModelHint: "El modelo que lee los documentos subidos (deepseek-flash).",
+    on: "Sí",
+    off: "No",
+    cacheLabel: "Caché de documentos, días",
+    serviceLabel: "Carpeta de servicio (interna)",
+    serviceHint: "Aquí están la configuración, el plan y el registro de diálogos. Los diálogos se guardan en sus espacios de trabajo.",
+    export: "Exportar configuración…",
+    import: "Importar configuración…",
+    whereClaudecode: "Abra un símbolo del sistema (Win+R → cmd) y pegue este comando. Después inicie una nueva sesión de Claude Code.",
+    whereCursor: "Cursor: Settings → MCP → Add new global MCP server. En el mcp.json que se abre, sustituya el contenido por este texto (o añada el bloque nordlab a mcpServers) y guarde.",
+    whereVscode: "VS Code: Ctrl+Mayús+P → «MCP: Open User Configuration». Pegue el texto (o el bloque nordlab en servers), guarde y elija el modo Agent en el chat de Copilot.",
+    whereWindsurf: "Windsurf: Settings → Cascade → MCP Servers → View raw config. Pegue el texto (o el bloque nordlab en mcpServers), guarde y pulse Refresh.",
+    whereLmstudio: "LM Studio: pestaña Program a la derecha → Install → Edit mcp.json. Pegue el texto (o el bloque nordlab en mcpServers) y guarde. Elija un modelo que admita herramientas (tool use).",
+    whereGeneric: "La mayoría de los programas entienden este formato. Péguelo en su archivo de configuración MCP.",
+    mcpNoServer: "No se encontró el servidor NordLab (carpeta mcp junto al complemento). Reinstale NordLabAI.",
+    mcpNeedNode: " Se necesita Node.js 22+ LTS (nodejs.org).",
+    mcpCopied: "Copiado. Péguelo (Ctrl+V) donde se indica arriba.",
+    mcpCopyFailed: "No se copió: seleccione el texto y pulse Ctrl+C.",
+    claudeNoBuild: "Esta versión de NordLabAI no puede conectar Claude.",
+    claudeOpened: "Abierto en Claude Desktop. Pulse «Instalar» allí y luego inicie un chat nuevo.",
+    claudeNotFound: "No se encontró Claude Desktop. Pulse «Descargar Claude Desktop», instálelo y pulse «Conectar con Claude» de nuevo.",
+    claudeMissing: "No se encontró NordLabAI.mcpb junto al complemento. Reinstale NordLabAI.",
+    claudeFailed: "No se pudo abrir: ",
+    saved: "Guardado",
+    error: "Error: ",
+    bridgeNone: "Sin conexión con el complemento",
+    loadError: "Error al cargar: ",
+    connected: "Conectado con el complemento",
+    rootChecked: "Carpeta comprobada",
+    selfTesting: "Autoprueba…",
+    selfPassed: "Autoprueba: todo correcto",
+    selfFailed: "Autoprueba: {n} fallos",
+    selfSummary: "Autoprueba: correctas {p}, fallos {f}",
+    failedCase: "FALLO: ",
+    exported: "Configuración exportada",
+    exportCancelled: "Exportación cancelada",
+    exportError: "Error de exportación: ",
+    imported: "Configuración importada",
+    importCancelled: "Importación cancelada",
+    importError: "Error de importación: ",
+    rootRoot: "Carpeta",
+    rootWritable: "Escritura",
+    yes: "sí",
+    no: "no",
+    present: "ok",
+    missing: "falta",
+    rootError: "Error",
+    docsLine: "Documentos: nube {cloud} · modelo {model} · caché {files} archivo(s), {days} día(s)",
+    docsError: "Documentos: ",
+    keyDelete: "Eliminar clave",
+    keyStored: "La clave se guarda en el Administrador de credenciales de Windows.",
+    keyStoredPh: "guardada; pegue una nueva para sustituirla",
+    keyPh: "pegue la clave",
+    keyDeleted: "Clave eliminada",
+    keySaveFailed: "Windows no guardó la clave: ",
+    keysMoved: "Sus claves API se han trasladado de settings.json al Administrador de credenciales de Windows y ya no se guardan como texto sin cifrar. Las copias hechas antes (configuración exportada, settings.json copiado, copias de seguridad) aún las contienen: elimine esas copias o cree claves nuevas en el proveedor.",
+    gotIt: "Entendido",
+    tabConn: "Conexión",
+    tabPrivacy: "Privacidad",
+    tabFolders: "Carpetas",
+    tabMore: "Más",
+    aiNordlab: "En el chat de NordLab",
+    aiNordlabHint: "Chat directamente en la paleta de NordLabAI. Conecte uno o varios servicios de IA (DeepSeek, OpenRouter, OpenAI…) o un modelo local; pago por uso.",
+    aiExternal: "En otro programa",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… El programa trabaja con el proyecto abierto de Archicad; lo cubre su suscripción en él.",
+    aiDiff: "¿En qué se diferencian?",
+    diffNordlab: "<b>En el chat de NordLab</b>: el chat está dentro de Archicad y el modelo se elige encima del cuadro de mensaje. Necesita la clave de un servicio (pago por consulta) o un modelo local (Ollama, LM Studio), gratuito pero más débil.",
+    diffExternal: "<b>En otro programa</b>: si ya paga Claude o ChatGPT, o trabaja en Cursor o VS Code. Escribe allí; Archicad sigue abierto al lado.",
+    diffSub: "Puede usar ambos. <b>Una suscripción no es una clave API</b>: Claude Pro o ChatGPT Plus solo funcionan en su propia aplicación.",
+    connTitle: "Servicios de IA",
+    connHint: "Conecte uno o varios. El modelo se elige en la ventana del chat, encima del cuadro de mensaje; cada diálogo recuerda el suyo.",
+    connEmpty: "Aún no hay nada conectado: elija un servicio abajo.",
+    addPick: "+ Conectar un servicio…",
+    groupCloud: "Nube (los datos van al servicio)",
+    groupLocal: "En este equipo",
+    kindCloud: "nube",
+    kindLocal: "este equipo",
+    connCheck: "Comprobar",
+    connEdit: "Editar",
+    connRemove: "Quitar",
+    connSave: "Guardar y comprobar",
+    cancel: "Cancelar",
+    connChecking: "comprobando…",
+    connOk: "funciona · {n} modelos",
+    connOkStale: "no disponible ahora ({e}); se usa la lista de modelos del {d}",
+    connFail: "no funciona: {e}",
+    connBadKey: "la clave fue rechazada",
+    connNoKey: "sin clave: pulse Editar y péguela",
+    connKeyStored: "clave guardada",
+    connLocalReady: "no necesita clave",
+    connNeedKey: "Pegue primero la clave.",
+    connNeedUrl: "Indique la dirección de la API (http://… o https://…).",
+    connAdded: "{p} conectado",
+    connRemoved: "{p} quitado de la lista. Su clave sigue guardada: bórrela con Editar → Eliminar clave.",
+    hintLmstudio: "En LM Studio abra Developer e inicie el servidor; no necesita clave.",
+    mcpClaude: "Claude Desktop (suscripción a Claude)",
+    mcpCodex: "Codex (suscripción a ChatGPT)",
+    whereCodex: "Codex: abra %USERPROFILE%\\.codex\\config.toml en el Bloc de notas (créelo si no existe), pegue este texto al final y guarde. Luego inicie una nueva sesión de Codex.",
+    subNotKey: "Usted inicia sesión en ese programa; NordLab solo le da las herramientas de Archicad y nunca ve su suscripción.",
+    sumChat: "Chat de NordLab: {list}",
+    sumChatNone: "Chat de NordLab: ningún servicio de IA conectado",
+    sumCloud: "nube",
+    sumLocal: "este equipo",
+    sumSearch: "Búsqueda web: {s}",
+    sumSearchOff: "desactivada",
+    sumDocs: "Documentos a la nube: {v}",
+    sumExternal: "IA en otro programa ({app}): lo que envía depende de ese programa.",
+    searchKeySaved: "Clave de búsqueda guardada",
+    docsNeedDeepseek: "Los documentos los lee DeepSeek: conecte DeepSeek en la pestaña Conexión (el chat puede usar otro servicio).",
+    transferTitle: "Llevar los ajustes a otro equipo",
+    transferHint: "Las claves API nunca se exportan: péguelas de nuevo en el otro equipo."
+  },
+  de: {
+    aiTitle: "Wo Sie mit der KI sprechen",
+    claudeStep1: "1. Installieren Sie Claude Desktop und melden Sie sich an (Pro- oder Max-Abo).",
+    claudeStep2: "2. Klicken Sie auf „Mit Claude verbinden“. Claude Desktop bietet an, die NordLab-Erweiterung zu installieren: klicken Sie auf „Installieren“.",
+    claudeStep3: "3. Öffnen Sie in Claude Desktop einen <b>neuen</b> normalen Chat und schreiben Sie zum Beispiel: „Prüfe den Archicad-Status mit NordLab“.",
+    connectClaude: "Mit Claude verbinden",
+    getClaude: "Claude Desktop herunterladen",
+    mcpAiHint: "<b>Am einfachsten:</b> Bitten Sie Ihre KI (in einer App, die Befehle ausführen kann): „Lies <span id=\"mcpDoc\">docs\\ai-setup.md</span> und verbinde NordLab“. Sie installiert und richtet alles selbst ein. Oder von Hand:",
+    mcpAppLabel: "Programm",
+    mcpLmstudio: "LM Studio (lokale Modelle)",
+    mcpGeneric: "Andere (Format mcpServers)",
+    mcpCopy: "Kopieren",
+    mcpNote: "Archicad muss mit einem Projekt geöffnet sein. Starten Sie im Programm einen <b>neuen</b> Chat und schreiben Sie: „Prüfe den Archicad-Status mit NordLab“. Nehmen Sie ein starkes Modell: kleine lokale Modelle kommen mit 800 Befehlen schlecht zurecht.",
+    unsureChange: "Die Wahl lässt sich hier jederzeit ändern.",
+    langLabel: "Sprache der Oberfläche",
+    langAuto: "Automatisch (Archicad-Sprache)",
+    langHint: "Der Befehlskatalog ist unabhängig von dieser Wahl in allen vier Sprachen durchsuchbar.",
+    providerCustom: "Anderer OpenAI-kompatibler Dienst",
+    apiKeyLabel: "API-Schlüssel",
+    baseUrlLabel: "API-Adresse",
+    keyPrefix: "Schlüssel: ",
+    hintOllama: "Ollama muss auf diesem Computer laufen; kein Schlüssel nötig.",
+    hintCustom: "Geben Sie die API-Adresse des Dienstes (meist mit /v1 am Ende) und seinen Schlüssel ein.",
+    searchTitle: "Websuche",
+    searchService: "Dienst",
+    searchAuto: "Automatisch: der erste mit Schlüssel",
+    searchYandex: "Yandex (XML API)",
+    searchOff: "Aus",
+    searchHint: "Ohne Schlüssel gibt es keine Suche: Das Modell antwortet aus eigenem Wissen und sagt, dass es nicht nachgeprüft hat.",
+    yandexLogin: "Yandex: Login",
+    yandexLoginPh: "Login von xml.yandex.ru",
+    searchKeyLabel: "Schlüssel des Dienstes",
+    searchAutoHint: "Verwendet den Schlüssel des Dienstes, für den einer eingetragen ist",
+    yandexKeyLabel: "Yandex: Schlüssel",
+    yandexKeyHint: "xml.yandex.ru → Zugriffsschlüssel",
+    searchOffHint: "Suche ist aus",
+    rootLabel: "NordLabAI-Stammordner",
+    rootPh: "Leer lassen für Dokumente\\NordLabAI",
+    rootHint: "Der einzige Ordner, auf den die KI zugreifen kann: scenarios\\, data\\in (lesen), data\\out (schreiben), data\\tmp (schreiben), trash\\. Leer lassen für den unten gezeigten Standard.",
+    checkRoot: "Prüfen / anlegen",
+    selfTest: "Selbsttest",
+    openRoot: "Ordner öffnen",
+    openIn: "in öffnen",
+    openOut: "out öffnen",
+    openScenarios: "scenarios öffnen",
+    docsTitle: "Dokumente (Lesen durch die KI)",
+    cloudLabel: "Senden von Dokumenten in die Cloud erlauben",
+    cloudHint: "PDF und Excel werden mit den DeepSeek-Files/OCR-APIs gelesen. Standardmäßig aus: Bis Sie es einschalten, wird nichts hochgeladen.",
+    docModelLabel: "Dokumentmodell",
+    docModelHint: "Das Modell, das hochgeladene Dokumente liest (deepseek-flash).",
+    on: "Ein",
+    off: "Aus",
+    cacheLabel: "Dokument-Cache, Tage",
+    serviceLabel: "Dienstordner (intern)",
+    serviceHint: "Hier liegen Einstellungen, Plan und Dialogverzeichnis. Die Dialoge selbst liegen in ihren Arbeitsbereichen.",
+    export: "Einstellungen exportieren…",
+    import: "Einstellungen importieren…",
+    whereClaudecode: "Öffnen Sie eine Eingabeaufforderung (Win+R → cmd) und fügen Sie diesen Befehl ein. Starten Sie danach eine neue Claude-Code-Sitzung.",
+    whereCursor: "Cursor: Settings → MCP → Add new global MCP server. Ersetzen Sie in der geöffneten mcp.json den Inhalt durch diesen Text (oder fügen Sie den Block nordlab in mcpServers ein) und speichern Sie.",
+    whereVscode: "VS Code: Strg+Umschalt+P → „MCP: Open User Configuration“. Text einfügen (oder den Block nordlab in servers), speichern und im Copilot-Chat den Modus Agent wählen.",
+    whereWindsurf: "Windsurf: Settings → Cascade → MCP Servers → View raw config. Text einfügen (oder den Block nordlab in mcpServers), speichern und Refresh klicken.",
+    whereLmstudio: "LM Studio: rechts Registerkarte Program → Install → Edit mcp.json. Text einfügen (oder den Block nordlab in mcpServers) und speichern. Wählen Sie ein Modell mit Tool-Unterstützung.",
+    whereGeneric: "Die meisten Programme verstehen dieses Format. Fügen Sie es in deren MCP-Einstellungsdatei ein.",
+    mcpNoServer: "Der NordLab-Server wurde nicht gefunden (Ordner mcp neben dem Add-On). Installieren Sie NordLabAI neu.",
+    mcpNeedNode: " Node.js 22+ LTS wird benötigt (nodejs.org).",
+    mcpCopied: "Kopiert. Fügen Sie es (Strg+V) dort ein, wo es oben steht.",
+    mcpCopyFailed: "Nicht kopiert: Text markieren und Strg+C drücken.",
+    claudeNoBuild: "Diese NordLabAI-Version kann Claude nicht verbinden.",
+    claudeOpened: "In Claude Desktop geöffnet. Klicken Sie dort auf „Installieren“ und starten Sie dann einen neuen Chat.",
+    claudeNotFound: "Claude Desktop wurde nicht gefunden. Klicken Sie auf „Claude Desktop herunterladen“, installieren Sie es und klicken Sie erneut auf „Mit Claude verbinden“.",
+    claudeMissing: "NordLabAI.mcpb wurde neben dem Add-On nicht gefunden. Installieren Sie NordLabAI neu.",
+    claudeFailed: "Konnte nicht geöffnet werden: ",
+    saved: "Gespeichert",
+    error: "Fehler: ",
+    bridgeNone: "Keine Verbindung zum Add-On",
+    loadError: "Ladefehler: ",
+    connected: "Mit dem Add-On verbunden",
+    rootChecked: "Ordner geprüft",
+    selfTesting: "Selbsttest…",
+    selfPassed: "Selbsttest: alles bestanden",
+    selfFailed: "Selbsttest: {n} fehlgeschlagen",
+    selfSummary: "Selbsttest: bestanden {p}, fehlgeschlagen {f}",
+    failedCase: "FEHLER: ",
+    exported: "Einstellungen exportiert",
+    exportCancelled: "Export abgebrochen",
+    exportError: "Exportfehler: ",
+    imported: "Einstellungen importiert",
+    importCancelled: "Import abgebrochen",
+    importError: "Importfehler: ",
+    rootRoot: "Ordner",
+    rootWritable: "Schreibbar",
+    yes: "ja",
+    no: "nein",
+    present: "ok",
+    missing: "fehlt",
+    rootError: "Fehler",
+    docsLine: "Dokumente: Cloud {cloud} · Modell {model} · Cache {files} Datei(en), {days} Tag(e)",
+    docsError: "Dokumente: ",
+    keyDelete: "Schlüssel löschen",
+    keyStored: "Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung.",
+    keyStoredPh: "gespeichert; neuen Schlüssel einfügen, um ihn zu ersetzen",
+    keyPh: "Schlüssel einfügen",
+    keyDeleted: "Schlüssel gelöscht",
+    keySaveFailed: "Windows hat den Schlüssel nicht gespeichert: ",
+    keysMoved: "Ihre API-Schlüssel wurden aus settings.json in die Windows-Anmeldeinformationsverwaltung verschoben und liegen nicht mehr als Klartext vor. Früher erstellte Kopien (exportierte Einstellungen, kopierte settings.json, Sicherungen) enthalten sie noch: Löschen Sie diese Kopien oder erstellen Sie beim Anbieter neue Schlüssel.",
+    gotIt: "Verstanden",
+    tabConn: "Verbindung",
+    tabPrivacy: "Datenschutz",
+    tabFolders: "Ordner",
+    tabMore: "Weiteres",
+    aiNordlab: "Im NordLab-Chat",
+    aiNordlabHint: "Chat direkt in der NordLabAI-Palette. Verbinden Sie einen oder mehrere KI-Dienste (DeepSeek, OpenRouter, OpenAI…) oder ein lokales Modell; Bezahlung pro Nutzung.",
+    aiExternal: "In einem anderen Programm",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… Das Programm arbeitet mit dem offenen Archicad-Projekt; Ihr Abo dort deckt es ab.",
+    aiDiff: "Was ist der Unterschied?",
+    diffNordlab: "<b>Im NordLab-Chat</b>: Der Chat ist in Archicad, das Modell wird über dem Eingabefeld gewählt. Sie brauchen den Schlüssel eines Dienstes (Bezahlung pro Anfrage) oder ein lokales Modell (Ollama, LM Studio), kostenlos, aber schwächer.",
+    diffExternal: "<b>In einem anderen Programm</b>: wenn Sie schon für Claude oder ChatGPT zahlen oder in Cursor oder VS Code arbeiten. Sie schreiben dort, Archicad bleibt daneben offen.",
+    diffSub: "Beides lässt sich parallel nutzen. <b>Ein Abo ist kein API-Schlüssel</b>: Claude Pro oder ChatGPT Plus funktioniert nur in der eigenen App.",
+    connTitle: "KI-Dienste",
+    connHint: "Verbinden Sie einen oder mehrere. Das Modell wird im Chatfenster über dem Eingabefeld gewählt; jeder Dialog merkt sich seins.",
+    connEmpty: "Noch nichts verbunden: Wählen Sie unten einen Dienst.",
+    addPick: "+ Dienst verbinden…",
+    groupCloud: "Cloud (Daten gehen an den Dienst)",
+    groupLocal: "Auf diesem Computer",
+    kindCloud: "Cloud",
+    kindLocal: "dieser Computer",
+    connCheck: "Prüfen",
+    connEdit: "Ändern",
+    connRemove: "Entfernen",
+    connSave: "Speichern und prüfen",
+    cancel: "Abbrechen",
+    connChecking: "prüfe…",
+    connOk: "funktioniert · {n} Modelle",
+    connOkStale: "gerade nicht erreichbar ({e}); die Modellliste vom {d} wird verwendet",
+    connFail: "funktioniert nicht: {e}",
+    connBadKey: "der Schlüssel wurde abgelehnt",
+    connNoKey: "kein Schlüssel: auf Ändern klicken und einfügen",
+    connKeyStored: "Schlüssel gespeichert",
+    connLocalReady: "kein Schlüssel nötig",
+    connNeedKey: "Fügen Sie zuerst den Schlüssel ein.",
+    connNeedUrl: "Geben Sie die API-Adresse ein (http://… oder https://…).",
+    connAdded: "{p} verbunden",
+    connRemoved: "{p} aus der Liste entfernt. Der Schlüssel bleibt gespeichert: Löschen über Ändern → Schlüssel löschen.",
+    hintLmstudio: "In LM Studio Developer öffnen und den Server starten; kein Schlüssel nötig.",
+    mcpClaude: "Claude Desktop (Claude-Abo)",
+    mcpCodex: "Codex (ChatGPT-Abo)",
+    whereCodex: "Codex: Öffnen Sie %USERPROFILE%\\.codex\\config.toml im Editor (falls nicht vorhanden, anlegen), fügen Sie diesen Text am Ende ein und speichern Sie. Starten Sie dann eine neue Codex-Sitzung.",
+    subNotKey: "Sie melden sich in diesem Programm an; NordLab gibt ihm nur die Archicad-Werkzeuge und sieht Ihr Abo nie.",
+    sumChat: "NordLab-Chat: {list}",
+    sumChatNone: "NordLab-Chat: kein KI-Dienst verbunden",
+    sumCloud: "Cloud",
+    sumLocal: "dieser Computer",
+    sumSearch: "Websuche: {s}",
+    sumSearchOff: "aus",
+    sumDocs: "Dokumente in die Cloud: {v}",
+    sumExternal: "KI in einem anderen Programm ({app}): was es sendet, hängt von diesem Programm ab.",
+    searchKeySaved: "Suchschlüssel gespeichert",
+    docsNeedDeepseek: "Dokumente liest DeepSeek: Verbinden Sie DeepSeek auf der Registerkarte Verbindung (der Chat kann einen anderen Dienst nutzen).",
+    transferTitle: "Einstellungen auf einen anderen Computer übertragen",
+    transferHint: "API-Schlüssel werden nie exportiert: Fügen Sie sie auf dem anderen Computer erneut ein."
   }
 };
 
@@ -697,6 +951,8 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
+  $('#ogCloud').label = T('groupCloud');
+  $('#ogLocal').label = T('groupLocal');
 }
 // "auto" = the language of the running Archicad; the browser locale only when an
 // older add-on cannot say.
@@ -708,14 +964,8 @@ async function resolveLang(choice) {
   }
   return TEXT[ARCHICAD_LANG] ? ARCHICAD_LANG : 'en';
 }
-async function setPageLang(choice) {
-  LANG = await resolveLang(choice);
-  applyI18n();
-  applySearchProvider();
-  refreshModels($('#model').value);
-  if (!$('#paneOther').hidden) refreshMcpConfig();
-}
 applyI18n();
+
 const status = (text, kind) => {
   const el = $('#status');
   el.textContent = text;
@@ -729,292 +979,307 @@ async function waitBridge(ms = 3000) {
 }
 
 const DEFAULTS = {
-  lang: 'auto', aiMode: '', provider: 'deepseek', url: 'https://api.deepseek.com',
-  apiKey: '', braveKey: '', tavilyKey: '', serpapiKey: '', yandexKey: '',
+  lang: 'auto', aiMode: '', externalApp: 'claude', provider: 'deepseek', url: '',
+  connections: [], urls: {}, keys: {},
   searchProvider: 'auto', yandexUser: '',
-  model: 'deepseek-chat', mode: 'Agent',
-  temperature: '0.2', maxTokens: '8192',
-  rootDir: '', cloudDocs: false, docModel: 'deepseek-flash',
-  csvDelimiter: ';', csvBom: true, cacheTtlDays: '7'
+  rootDir: '', cloudDocs: false, docModel: 'deepseek-flash', cacheTtlDays: '7'
 };
+// Fields of older builds that nothing reads any more.
+const OBSOLETE = ['apiKey', 'mode', 'temperature', 'maxTokens', 'csvDelimiter', 'csvBom',
+                  'braveKey', 'tavilyKey', 'serpapiKey', 'yandexKey'];
 
 let settings = Object.assign({}, DEFAULTS);
 
-// Presets for every provider we can reach: all of them expose an
-// OpenAI-compatible /chat/completions endpoint, which is what the add-on calls.
-// Anthropic's own API is different, so Claude goes through OpenRouter.
+// Every service is called through its OpenAI-compatible API (/chat/completions,
+// /models). Keys are per service; the model is chosen in the chat window.
 const PROVIDERS = {
-  deepseek:   { url: 'https://api.deepseek.com',
-                models: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-flash'], hint: 'platform.deepseek.com' },
-  openai:     { url: 'https://api.openai.com/v1',
-                models: ['gpt-5.2', 'gpt-5.1', 'gpt-5'], hint: 'platform.openai.com' },
-  gemini:     { url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-                models: ['gemini-3-pro-preview', 'gemini-3-flash-preview', 'gemini-2.5-pro'], hint: 'aistudio.google.com' },
-  xai:        { url: 'https://api.x.ai/v1',
-                models: ['grok-4.6', 'grok-4.5', 'grok-4.5-latest'], hint: 'console.x.ai' },
-  mistral:    { url: 'https://api.mistral.ai/v1',
-                models: ['mistral-large-2512', 'mistral-large-latest', 'mistral-large-3'],
-                hint: 'console.mistral.ai' },
-  groq:       { url: 'https://api.groq.com/openai/v1',
-                models: ['moonshotai/kimi-k2-instruct-0905', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile'], hint: 'console.groq.com' },
-  together:   { url: 'https://api.together.xyz/v1',
-                models: ['moonshotai/Kimi-K3', 'deepseek-ai/DeepSeek-V4-Pro-0813', 'meta-llama/Llama-3.3-70B-Instruct-Turbo'],
-                hint: 'api.together.ai' },
-  openrouter: { url: 'https://openrouter.ai/api/v1',
-                models: ['openai/gpt-5.2', 'anthropic/claude-opus-4.5', 'google/gemini-3-pro-preview', 'x-ai/grok-4.5', 'deepseek/deepseek-chat'],
-                hint: 'openrouter.ai/keys' },
-  qwen:       { url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-                models: ['qwen3.8-max', 'qwen3.7-max', 'qwen3-max', 'qwen-max'], hint: 'dashscope.aliyun.com' },
-  anthropic:  { url: 'https://openrouter.ai/api/v1',
-                models: ['anthropic/claude-opus-4.5', 'anthropic/claude-sonnet-4.5', 'anthropic/claude-haiku-4.5'],
-                hint: () => T('hintAnthropic') },
-  ollama:     { url: 'http://127.0.0.1:11434/v1',
-                models: ['llama3.3', 'qwen3:32b', 'mistral-small3.1'],
-                hint: () => T('hintOllama') },
-  custom:     { url: '', models: [], hint: () => T('hintCustom') }
+  deepseek:   { name: 'DeepSeek',      url: 'https://api.deepseek.com', hint: 'platform.deepseek.com → API keys' },
+  openrouter: { name: 'OpenRouter',    url: 'https://openrouter.ai/api/v1', hint: 'openrouter.ai/keys' },
+  openai:     { name: 'OpenAI',        url: 'https://api.openai.com/v1', hint: 'platform.openai.com → API keys' },
+  gemini:     { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', hint: 'aistudio.google.com → Get API key' },
+  xai:        { name: 'xAI Grok',      url: 'https://api.x.ai/v1', hint: 'console.x.ai' },
+  mistral:    { name: 'Mistral AI',    url: 'https://api.mistral.ai/v1', hint: 'console.mistral.ai' },
+  groq:       { name: 'Groq',          url: 'https://api.groq.com/openai/v1', hint: 'console.groq.com' },
+  together:   { name: 'Together AI',   url: 'https://api.together.xyz/v1', hint: 'api.together.ai' },
+  qwen:       { name: 'Alibaba Qwen',  url: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', hint: 'dashscope.aliyun.com' },
+  anthropic:  { name: 'Claude (OpenRouter)', url: 'https://openrouter.ai/api/v1', hint: 'openrouter.ai/keys' },
+  ollama:     { name: 'Ollama',        url: 'http://127.0.0.1:11434/v1', local: true, hint: 'hintOllama' },
+  lmstudio:   { name: 'LM Studio',     url: 'http://localhost:1234/v1', local: true, hint: 'hintLmstudio' },
+  custom:     { name: '',              url: '', hint: 'hintCustom' }
 };
+const cleanProvider = (p) => p === 'openai-compatible' ? 'custom' : (p || 'deepseek');
+const presetOf = (p) => PROVIDERS[p] || PROVIDERS.custom;
+const providerName = (p) => presetOf(p).name || T('providerCustom');
+const urlOf = (p) => (settings.urls && settings.urls[p]) || presetOf(p).url || '';
+const isLocal = (p, url) => !!presetOf(p).local || /:\/\/(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(url || urlOf(p));
+const hasKey = (name) => !!(settings.keys && settings.keys[name]);
+const connections = () => (settings.connections || []).map(cleanProvider);
 
-// Older builds stored 'openai-compatible' for a hand-written endpoint.
-const PROVIDER_ALIASES = { 'openai-compatible': 'custom' };
-
-function providerOf(name) {
-  return PROVIDERS[name] || PROVIDERS.custom;
-}
-
-function refreshModels(selected) {
-  const list = $('#modelList');
-  list.innerHTML = '';
-  for (const model of providerOf($('#provider').value).models) {
-    const option = document.createElement('option');
-    option.value = model;
-    list.appendChild(option);
-  }
-  if (selected) $('#model').value = selected;
-  let hint = providerOf($('#provider').value).hint;
-  if (typeof hint === 'function') hint = hint();
-  $('#providerHint').textContent = hint ? T('keyPrefix') + hint : '';
-}
-
-// Switching the provider fills the base URL and the model suggestions; a model
-// the user typed by hand is kept when it belongs to the new preset.
-function applyProvider(keepModel) {
-  const preset = providerOf($('#provider').value);
-  if (preset.url) $('#base').value = preset.url;
-  const current = $('#model').value;
-  const keep = keepModel && preset.models.includes(current) ? current : '';
-  refreshModels(keep);
-}
-
-// Every search service keeps its own key: switching does not lose the others.
-const SEARCH = {
-  auto:    { key: null,        label: 'searchKeyLabel',  hint: 'searchAutoHint' },
-  brave:   { key: 'braveKey',  label: 'Brave API key',   hint: 'platform.search.brave.com → API keys' },
-  tavily:  { key: 'tavilyKey', label: 'Tavily API key',  hint: 'app.tavily.com → API Keys' },
-  serpapi: { key: 'serpapiKey',label: 'SerpAPI key',     hint: 'serpapi.com/manage-api-key' },
-  yandex:  { key: 'yandexKey', label: 'yandexKeyLabel',  hint: 'yandexKeyHint' },
-  off:     { key: null,        label: 'searchKeyLabel',  hint: 'searchOffHint' }
-};
-
-let searchKeys = { braveKey: '', tavilyKey: '', serpapiKey: '', yandexKey: '' };
-
-function applySearchProvider() {
-  const provider = $('#searchProvider').value;
-  const config = SEARCH[provider] || SEARCH.auto;
-  const hasKey = !!config.key;
-  $('#searchKeyField').hidden = !hasKey;
-  $('#searchUserField').hidden = provider !== 'yandex';
-  $('#searchKeyLabel').textContent = T(config.label);
-  $('#searchKeyHint').textContent = T(config.hint);
-  $('#searchKey').disabled = !hasKey;
-  $('#searchKey').value = hasKey ? (searchKeys[config.key] || '') : '';
-}
-
-function rememberSearchKey() {
-  const config = SEARCH[$('#searchProvider').value];
-  if (config && config.key) searchKeys[config.key] = $('#searchKey').value.trim();
-}
-
-// No choice saved yet: someone with a key keeps the in-palette chat, everyone else is
-// asked (the "not sure" pane explains both).
-function aiModeOf(s) {
-  if (['claude', 'other', 'api', 'unsure'].includes(s.aiMode)) return s.aiMode;
-  return s.apiKey ? 'api' : 'unsure';
-}
-
-function applyAiMode(mode) {
-  document.querySelectorAll('input[name=aiMode]').forEach(r => { r.checked = r.value === mode; });
-  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('on', c.dataset.ai === mode));
-  $('#paneClaude').hidden = mode !== 'claude';
-  $('#paneUnsure').hidden = mode !== 'unsure';
-  $('#paneOther').hidden = mode !== 'other';
-  if (mode === 'other') refreshMcpConfig();
-  document.querySelectorAll('.apiOnly').forEach(el => { el.hidden = mode !== 'api'; });
-}
-
-function fillForm() {
-  applyAiMode(aiModeOf(settings));
-  $('#lang').value = settings.lang || 'auto';
-  const provider = PROVIDER_ALIASES[settings.provider] || settings.provider || 'deepseek';
-  $('#provider').value = provider;
-  $('#base').value = settings.url || providerOf(provider).url || '';
-  $('#key').value = settings.apiKey || '';
-  searchKeys = {
-    braveKey: settings.braveKey || '', tavilyKey: settings.tavilyKey || '',
-    serpapiKey: settings.serpapiKey || '', yandexKey: settings.yandexKey || ''
-  };
-  $('#searchProvider').value = settings.searchProvider || 'auto';
-  $('#searchUser').value = settings.yandexUser || '';
-  applySearchProvider();
-  $('#model').value = settings.model || '';
-  refreshModels(settings.model || providerOf(provider).models[0] || '');
-  $('#mode').value = settings.mode || 'Agent';
-  $('#temp').value = settings.temperature || '0.2';
-  $('#maxtok').value = settings.maxTokens || '8192';
-  $('#root').value = settings.rootDir || '';
-  $('#cloud').checked = settings.cloudDocs === true;
-  $('#docmodel').value = settings.docModel || 'deepseek-flash';
-  $('#delim').value = settings.csvDelimiter || ';';
-  $('#bom').value = (settings.csvBom === false) ? 'false' : 'true';
-  $('#cache').value = settings.cacheTtlDays || '7';
+// --- saving ----------------------------------------------------------------
+// Every change is saved at once; the add-on file is re-read first so that what the
+// chat window stored meanwhile (favorite models, the last model) is kept.
+let saveTimer = null;
+function scheduleSave(after) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => { await saveSettings(); if (after) after(); }, 400);
 }
 
 function readForm() {
-  rememberSearchKey();
   const picked = document.querySelector('input[name=aiMode]:checked');
-  return {
-    lang:        $('#lang').value,
-    aiMode:      picked ? picked.value : '',
-    provider:    $('#provider').value,
-    url:         $('#base').value.trim(),
-    apiKey:      $('#key').value.trim(),
+  const list = connections();
+  const out = {
+    lang:           $('#lang').value,
+    aiMode:         picked ? picked.value : (settings.aiMode || ''),
+    externalApp:    $('#mcpApp').value,
+    connections:    list,
+    urls:           Object.assign({}, settings.urls || {}),
     searchProvider: $('#searchProvider').value,
-    braveKey:    searchKeys.braveKey,
-    tavilyKey:   searchKeys.tavilyKey,
-    serpapiKey:  searchKeys.serpapiKey,
-    yandexKey:   searchKeys.yandexKey,
-    yandexUser:  $('#searchUser').value.trim(),
-    model:       $('#model').value,
-    mode:        $('#mode').value,
-    temperature: $('#temp').value.trim(),
-    maxTokens:   $('#maxtok').value.trim(),
-    rootDir:     $('#root').value.trim(),
-    cloudDocs:   $('#cloud').checked,
-    docModel:    $('#docmodel').value.trim() || 'deepseek-flash',
-    csvDelimiter:$('#delim').value,
-    csvBom:      $('#bom').value === 'true',
-    cacheTtlDays:Number($('#cache').value) || 7
+    yandexUser:     $('#searchUser').value.trim(),
+    rootDir:        $('#root').value.trim(),
+    cloudDocs:      $('#cloud').checked,
+    docModel:       $('#docmodel').value.trim() || 'deepseek-flash',
+    cacheTtlDays:   Number($('#cache').value) || 7
   };
+  // The first connection is the default one; older builds read provider + url.
+  if (list.length) {
+    out.provider = list[0];
+    out.url = urlOf(list[0]);
+  }
+  return out;
 }
 
-async function saveSettings(silent) {
-  settings = readForm();
-  const res = await NordLab.settingsSave(JSON.stringify(settings));
-  if (!silent) status(res === 'ok' ? T('saved') : T('error') + res, res === 'ok' ? 'ok' : 'err');
+async function saveSettings() {
+  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return false; }
+  let stored = {};
+  try { stored = JSON.parse(await NordLab.settingsLoad()); } catch (e) {}
+  const next = Object.assign(stored, readForm());
+  delete next.keys;
+  for (const name of OBSOLETE) delete next[name];
+  const res = await NordLab.settingsSave(JSON.stringify(next));
+  const keys = settings.keys;
+  settings = Object.assign({}, DEFAULTS, next, { keys });
+  status(res === 'ok' ? T('saved') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : T('error') + res,
+         res === 'ok' ? 'ok' : 'err');
+  renderSummary();
   return res === 'ok';
 }
 
-async function refreshRoot() {
-  const raw = await NordLab.dataEnsure();
-  let st;
-  try { st = JSON.parse(raw); } catch (e) { $('#rootStatus').textContent = T('rootRoot') + ': ' + raw; return; }
-  const folders = st.folders || {};
-  const lines = [
-    T('rootRoot') + ': ' + (st.root || '?'),
-    T('rootWritable') + ': ' + (st.writable ? T('yes') : T('no')),
-    'scenarios: ' + (folders.scenarios ? T('present') : T('missing')) +
-    ' · in: ' + (folders.in ? T('present') : T('missing')) +
-    ' · out: ' + (folders.out ? T('present') : T('missing')) +
-    ' · tmp: ' + (folders.tmp ? T('present') : T('missing')) +
-    ' · trash: ' + (folders.trash ? T('present') : T('missing'))
-  ];
-  if (st.error) lines.push(T('rootError') + ': ' + st.error);
-  $('#rootStatus').textContent = lines.join('\n');
+async function reloadKeys() {
+  try { settings.keys = JSON.parse(await NordLab.settingsLoad()).keys || {}; } catch (e) {}
 }
 
-async function refreshDocs() {
-  try {
-    const s = JSON.parse(await NordLab.docStatus());
-    $('#docStatus').textContent = T('docsLine', { cloud: s.cloudDocs ? T('on') : T('off'), provider: s.provider,
-      model: s.docModel, files: s.cacheEntries, days: s.cacheTtlDays });
-  } catch (e) { $('#docStatus').textContent = T('docsError') + e; }
+// --- tabs --------------------------------------------------------------------
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('section[id^=tab-]').forEach(s => { s.hidden = s.id !== 'tab-' + name; });
+  if (name === 'privacy') { renderSummary(); refreshDocs(); }
+  if (name === 'folders') refreshRoot();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+
+// --- where the AI runs -------------------------------------------------------
+function applyAiMode(mode) {
+  document.querySelectorAll('input[name=aiMode]').forEach(r => { r.checked = r.value === mode; });
+  document.querySelectorAll('.choice').forEach(c => c.classList.toggle('on', c.dataset.ai === mode));
+  $('#paneNordlab').hidden = mode !== 'nordlab';
+  $('#paneExternal').hidden = mode !== 'external';
+  if (!mode) $('#diffPane').hidden = false;
+  if (mode === 'external') applyExternalApp();
 }
 
-window.addEventListener('load', async () => {
-  if (!await waitBridge()) { status(T('bridgeNone'), 'err'); return; }
-  try {
-    settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
-    LANG = await resolveLang(settings.lang);
-    applyI18n();
-    fillForm();
-    $('#data').value = await NordLab.dataDir();
-    await refreshRoot();
-    await refreshDocs();
-    status(T('connected'), 'ok');
-  } catch (e) { status(T('loadError') + e, 'err'); }
-});
+// Older builds: api = chat here, claude/other = another program, unsure = not chosen.
+function aiModeOf(s) {
+  if (s.aiMode === 'nordlab' || s.aiMode === 'api') return 'nordlab';
+  if (s.aiMode === 'external' || s.aiMode === 'claude' || s.aiMode === 'other') return 'external';
+  return connections().some(p => hasKey('provider:' + p) || isLocal(p)) ? 'nordlab' : '';
+}
 
-// The page switches language as soon as another one is picked (saved with Save).
-$('#lang').addEventListener('change', async () => {
-  await setPageLang($('#lang').value);
-  await refreshRoot();
-  await refreshDocs();
-});
-
-$('#save').addEventListener('click', async () => {
-  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
-  if (await saveSettings(false)) { await refreshRoot(); await refreshDocs(); }
-});
-
-$('#checkRoot').addEventListener('click', async () => {
-  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
-  await saveSettings(true);
-  await refreshRoot();
-  await refreshDocs();
-  status(T('rootChecked'), 'ok');
-});
-
-$('#selfTest').addEventListener('click', async () => {
-  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
-  status(T('selfTesting'), '');
-  const raw = await NordLab.dataSelfTest();
-  let r;
-  try { r = JSON.parse(raw); } catch (e) { status(T('error') + raw, 'err'); return; }
-  const failed = (r.cases || []).filter(c => !c.ok);
-  const lines = [T('selfSummary', { p: r.passed || 0, f: r.failed || 0 })];
-  failed.forEach(c => lines.push(T('failedCase') + c.name + ' — ' + c.detail));
-  $('#rootStatus').textContent = lines.join('\n');
-  status(failed.length ? T('selfFailed', { n: failed.length }) : T('selfPassed'),
-         failed.length ? 'err' : 'ok');
-});
-
-$('#openRoot').addEventListener('click', () => NordLab.openFolder('root'));
-$('#openIn').addEventListener('click', () => NordLab.openFolder('in'));
-$('#openOut').addEventListener('click', () => NordLab.openFolder('out'));
-$('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenarios'));
-
-$('#provider').addEventListener('change', () => applyProvider(false));
-
-document.querySelectorAll('input[name=aiMode]').forEach(r => r.addEventListener('change', async () => {
+$('#diffToggle').addEventListener('click', () => { $('#diffPane').hidden = !$('#diffPane').hidden; });
+document.querySelectorAll('input[name=aiMode]').forEach(r => r.addEventListener('change', () => {
   applyAiMode(r.value);
-  if (window.NordLab) await saveSettings(true);
+  scheduleSave();
 }));
 
-// --- Settings for other MCP programs -------------------------------------------
+// --- connections ---------------------------------------------------------------
+// state per connection: { text, kind } from the last check or the model-list cache.
+const connState = {};
+
+function baseState(p) {
+  if (isLocal(p)) return { text: T('connLocalReady'), kind: '' };
+  return hasKey('provider:' + p) ? { text: T('connKeyStored'), kind: '' } : { text: T('connNoKey'), kind: 'err' };
+}
+
+function renderConnections() {
+  const box = $('#connList');
+  box.innerHTML = '';
+  const list = connections();
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.className = 'hint';
+    empty.textContent = T('connEmpty');
+    box.appendChild(empty);
+  }
+  for (const p of list) {
+    const row = document.createElement('div');
+    row.className = 'conn';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = providerName(p);
+    const badge = document.createElement('span');
+    badge.className = 'badge' + (isLocal(p) ? ' local' : '');
+    badge.textContent = isLocal(p) ? T('kindLocal') : T('kindCloud');
+    const st = connState[p] || baseState(p);
+    const state = document.createElement('span');
+    state.className = 'state' + (st.kind ? ' ' + st.kind : '');
+    state.textContent = st.text;
+    state.title = urlOf(p);
+    const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = T(label); b.addEventListener('click', fn); return b; };
+    row.append(name, badge, state,
+      mk('connCheck', () => checkConnection(p, true)),
+      mk('connEdit', () => openEdit(p)),
+      mk('connRemove', () => removeConnection(p)));
+    box.appendChild(row);
+  }
+  // Services already connected are not offered again.
+  document.querySelectorAll('#addProvider option').forEach(o => { if (o.value) o.hidden = list.includes(o.value) && o.value !== 'custom'; });
+}
+
+// A check asks the service for its model list: it proves the address and the key and
+// fills the chat's model picker at the same time.
+async function checkConnection(p, refresh) {
+  if (!window.NordLab || !NordLab.modelsStart) return null;
+  if (!isLocal(p) && !hasKey('provider:' + p)) { connState[p] = baseState(p); renderConnections(); return null; }
+  connState[p] = { text: T('connChecking'), kind: '' };
+  renderConnections();
+  const id = 'models:' + p + ':' + Date.now() + ':' + Math.floor(Math.random() * 1e6);
+  let raw = '';
+  try {
+    await NordLab.modelsStart(JSON.stringify({ id, provider: p, refresh: !!refresh }));
+    for (let i = 0; i < 400 && !raw; i++) {
+      raw = await NordLab.providerTestPoll(JSON.stringify({ id }));
+      if (!raw) await sleep(100);
+    }
+  } catch (e) { raw = JSON.stringify({ ok: false, error: String(e) }); }
+  let r;
+  try { r = JSON.parse(raw || '{"ok":false,"error":"timeout"}'); } catch (e) { r = { ok: false, error: 'bad answer' }; }
+  let count = 0;
+  try { const d = JSON.parse(r.body || '{}'); count = (Array.isArray(d) ? d : (d.data || d.models || [])).length; } catch (e) {}
+  const err = r.error || (r.status ? 'HTTP ' + r.status : '?');
+  if (r.ok && r.stale)
+    connState[p] = { text: T('connOkStale', { e: err, d: new Date(r.fetchedAt * 1000).toLocaleDateString() }), kind: 'err' };
+  else if (r.ok)
+    connState[p] = { text: T('connOk', { n: count }), kind: 'ok' };
+  else
+    connState[p] = { text: T('connFail', { e: r.status === 401 || r.status === 403 ? T('connBadKey') : err }), kind: 'err' };
+  renderConnections();
+  return r;
+}
+
+let editing = '';
+let editIsNew = false;
+function openEdit(p, isNew) {
+  editing = p;
+  editIsNew = !!isNew;
+  $('#connEdit').hidden = false;
+  $('#editName').textContent = providerName(p);
+  $('#editKind').textContent = isLocal(p) ? T('kindLocal') : T('kindCloud');
+  $('#editKind').className = 'badge' + (isLocal(p) ? ' local' : '');
+  $('#base').value = urlOf(p);
+  $('#urlBox').open = p === 'custom' || isLocal(p) || !presetOf(p).url;
+  $('#key').value = '';
+  $('#editStatus').textContent = '';
+  showKeyField();
+  $('#connEdit').scrollIntoView({ block: 'nearest' });
+  (isLocal(p) ? $('#base') : $('#key')).focus();
+}
+
+function showKeyField() {
+  const p = editing;
+  const local = isLocal(p, $('#base').value);
+  const stored = hasKey('provider:' + p);
+  $('#editKeyField').hidden = local && !stored;
+  $('#key').placeholder = stored ? T('keyStoredPh') : T('keyPh');
+  $('#keyDelete').hidden = !stored;
+  $('#keyState').textContent = stored ? T('keyStored') : '';
+  let hint = presetOf(p).hint;
+  if (hint && /^hint[A-Z]/.test(hint)) hint = T(hint);
+  $('#providerHint').textContent = hint ? (local ? hint : T('keyPrefix') + hint) : '';
+}
+
+function closeEdit() { editing = ''; $('#connEdit').hidden = true; $('#addProvider').value = ''; }
+
+$('#addProvider').addEventListener('change', () => { const p = $('#addProvider').value; if (p) openEdit(p, true); });
+$('#editCancel').addEventListener('click', closeEdit);
+$('#base').addEventListener('input', showKeyField);
+
+$('#editSave').addEventListener('click', async () => {
+  const p = editing;
+  if (!p || !window.NordLab) return;
+  const url = $('#base').value.trim().replace(/\/+$/, '');
+  const key = $('#key').value.trim();
+  const say = (text, kind) => { $('#editStatus').textContent = text; $('#editStatus').className = 'hint ' + (kind || ''); };
+  if (!/^https?:\/\/\S+$/i.test(url)) { say(T('connNeedUrl'), 'err-line'); $('#urlBox').open = true; return; }
+  if (!key && !hasKey('provider:' + p) && !isLocal(p, url)) { say(T('connNeedKey'), 'err-line'); return; }
+  if (key) {
+    const res = await NordLab.secretSet(JSON.stringify({ name: 'provider:' + p, value: key }));
+    if (res !== 'ok') { say(T('keySaveFailed') + res, 'err-line'); return; }
+  }
+  settings.urls = Object.assign({}, settings.urls || {}, { [p]: url });
+  if (!connections().includes(p)) settings.connections = connections().concat([p]);
+  if (!settings.aiMode) applyAiMode('nordlab');
+  await saveSettings();
+  await reloadKeys();
+  closeEdit();
+  const r = await checkConnection(p, true);
+  status(r && r.ok ? T('connAdded', { p: providerName(p) }) : T('saved'), r && r.ok ? 'ok' : '');
+});
+
+$('#keyDelete').addEventListener('click', async () => {
+  const p = editing;
+  if (!p) return;
+  const res = await NordLab.secretDelete('provider:' + p);
+  await reloadKeys();
+  delete connState[p];
+  showKeyField();
+  renderConnections();
+  status(res === 'ok' ? T('keyDeleted') : T('error') + res, res === 'ok' ? 'ok' : 'err');
+});
+
+// Removing a connection keeps its key in the store (delete it from the edit form).
+async function removeConnection(p) {
+  settings.connections = connections().filter(x => x !== p);
+  delete connState[p];
+  if (editing === p) closeEdit();
+  renderConnections();
+  await saveSettings();
+  status(T('connRemoved', { p: providerName(p) }), 'ok');
+}
+
+// --- other programs (MCP) -----------------------------------------------------
 let mcpPaths = null;
+const mcpJson = (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2);
+// TOML literal strings ('...') keep Windows backslashes as they are.
+const tomlLiteral = (s) => "'" + String(s).replace(/'/g, '') + "'";
 const MCP_APPS = {
   claudecode: { where: 'whereClaudecode',
                 text: (cmd, args) => 'claude mcp add --scope user nordlab -- ' + [cmd].concat(args).map(a => '"' + a + '"').join(' ') },
-  cursor:     { where: 'whereCursor',
-                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
+  codex:      { where: 'whereCodex',
+                text: (cmd, args) => '[mcp_servers.nordlab]\ncommand = ' + tomlLiteral(cmd) +
+                                     '\nargs = [' + args.map(tomlLiteral).join(', ') + ']\nstartup_timeout_sec = 30' },
+  cursor:     { where: 'whereCursor', text: mcpJson },
   vscode:     { where: 'whereVscode',
                 text: (cmd, args) => JSON.stringify({ servers: { nordlab: { type: 'stdio', command: cmd, args: args } } }, null, 2) },
-  windsurf:   { where: 'whereWindsurf',
-                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
-  lmstudio:   { where: 'whereLmstudio',
-                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) },
-  generic:    { where: 'whereGeneric',
-                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { command: cmd, args: args } } }, null, 2) }
+  windsurf:   { where: 'whereWindsurf', text: mcpJson },
+  lmstudio:   { where: 'whereLmstudio', text: mcpJson },
+  generic:    { where: 'whereGeneric', text: mcpJson }
 };
+
+function applyExternalApp() {
+  const app = $('#mcpApp').value;
+  $('#paneClaude').hidden = app !== 'claude';
+  $('#paneMcp').hidden = app === 'claude';
+  if (app !== 'claude') refreshMcpConfig();
+}
 
 async function refreshMcpConfig() {
   if (!mcpPaths) {
@@ -1026,13 +1291,14 @@ async function refreshMcpConfig() {
     $('#mcpText').value = '';
     return;
   }
-  $('#mcpDoc').textContent = mcpPaths.server.replace(/\\mcp\\server\\index\.js$/i, '\\docs\\ai-setup.md');
+  const doc = document.getElementById('mcpDoc');
+  if (doc) doc.textContent = mcpPaths.server.replace(/\\mcp\\server\\index\.js$/i, '\\docs\\ai-setup.md');
   $('#mcpWhere').textContent = T(app.where) + (mcpPaths.node ? '' : T('mcpNeedNode'));
   $('#mcpText').value = app.text(mcpPaths.node || 'node', [mcpPaths.server]);
   $('#mcpStatus').textContent = '';
 }
 
-$('#mcpApp').addEventListener('change', refreshMcpConfig);
+$('#mcpApp').addEventListener('change', () => { applyExternalApp(); scheduleSave(); });
 $('#mcpCopy').addEventListener('click', async () => {
   const ta = $('#mcpText');
   let ok = false;
@@ -1049,68 +1315,154 @@ $('#connectClaude').addEventListener('click', async () => {
   if (!window.NordLab || !NordLab.connectClaude) { el.textContent = T('claudeNoBuild'); el.className = 'hint err-line'; return; }
   let r = {};
   try { r = JSON.parse(await NordLab.connectClaude()); } catch (e) { r = { ok: false, error: String(e) }; }
-  if (r.ok) {
-    el.textContent = T('claudeOpened');
-    el.className = 'hint ok-line';
-  } else if (r.error === 'no-claude') {
-    el.textContent = T('claudeNotFound');
-    el.className = 'hint err-line';
-  } else if (r.error === 'missing') {
-    el.textContent = T('claudeMissing');
-    el.className = 'hint err-line';
-  } else {
-    el.textContent = T('claudeFailed') + (r.error || 'unknown error');
-    el.className = 'hint err-line';
-  }
+  if (r.ok) { el.textContent = T('claudeOpened'); el.className = 'hint ok-line'; }
+  else if (r.error === 'no-claude') { el.textContent = T('claudeNotFound'); el.className = 'hint err-line'; }
+  else if (r.error === 'missing') { el.textContent = T('claudeMissing'); el.className = 'hint err-line'; }
+  else { el.textContent = T('claudeFailed') + (r.error || 'unknown error'); el.className = 'hint err-line'; }
 });
-$('#searchProvider').addEventListener('change', () => { rememberSearchKey(); applySearchProvider(); });
 
-// The "Check" request runs on a worker thread inside the add-on (a blocking bridge
-// call froze Archicad while the model was answering); payloads travel base64-encoded.
-function toBase64(text) {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
+// --- privacy -------------------------------------------------------------------
+// Every search service keeps its own key: switching does not lose the others.
+const SEARCH = {
+  auto:    { key: null,             label: 'searchKeyLabel', hint: 'searchAutoHint' },
+  brave:   { key: 'search:brave',   label: 'Brave API key',  hint: 'platform.search.brave.com → API keys' },
+  tavily:  { key: 'search:tavily',  label: 'Tavily API key', hint: 'app.tavily.com → API Keys' },
+  serpapi: { key: 'search:serpapi', label: 'SerpAPI key',    hint: 'serpapi.com/manage-api-key' },
+  yandex:  { key: 'search:yandex',  label: 'yandexKeyLabel', hint: 'yandexKeyHint' },
+  off:     { key: null,             label: 'searchKeyLabel', hint: 'searchOffHint' }
+};
+const searchSecret = () => (SEARCH[$('#searchProvider').value] || {}).key || null;
+
+function applySearchProvider() {
+  const provider = $('#searchProvider').value;
+  const config = SEARCH[provider] || SEARCH.auto;
+  $('#searchKeyField').hidden = !config.key;
+  $('#searchUserField').hidden = provider !== 'yandex';
+  $('#searchKeyLabel').textContent = T(config.label);
+  $('#searchKeyHint').textContent = T(config.hint);
+  if (!config.key) return;
+  const stored = hasKey(config.key);
+  $('#searchKey').value = '';
+  $('#searchKey').placeholder = stored ? T('keyStoredPh') : T('keyPh');
+  $('#searchKeyDelete').hidden = !stored;
+  $('#searchKeyState').textContent = stored ? T('keyStored') : '';
 }
 
-$('#test').addEventListener('click', async () => {
-  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
-  status(T('testing'), '');
-  await saveSettings(true);
+// The active search service: "auto" is the first one with a key.
+function activeSearch() {
+  const chosen = $('#searchProvider').value;
+  if (chosen === 'off') return '';
+  if (chosen !== 'auto') return hasKey('search:' + chosen) ? chosen : '';
+  return ['brave', 'tavily', 'serpapi', 'yandex'].find(s => hasKey('search:' + s)) || '';
+}
 
-  const body = JSON.stringify({
-    model: settings.model,
-    messages: [{ role: 'user', content: 'ping' }],
-    max_tokens: 8, stream: false
-  });
+function renderSummary() {
+  const lines = [];
+  if ($('#paneExternal').hidden === false) {
+    lines.push(T('sumExternal', { app: $('#mcpApp').selectedOptions[0].textContent }));
+  }
+  const ready = connections().filter(p => isLocal(p) || hasKey('provider:' + p));
+  lines.push(ready.length
+    ? T('sumChat', { list: ready.map(p => providerName(p) + ' (' + (isLocal(p) ? T('sumLocal') : T('sumCloud')) + ')').join(', ') })
+    : T('sumChatNone'));
+  const s = activeSearch();
+  lines.push(T('sumSearch', { s: s ? (s === 'yandex' ? 'Yandex' : $('#searchProvider').querySelector('option[value=' + s + ']').textContent) : T('sumSearchOff') }));
+  lines.push(T('sumDocs', { v: $('#cloud').checked ? T('on') : T('off') }));
+  $('#privacySummary').innerHTML = '';
+  for (const l of lines) { const d = document.createElement('div'); d.textContent = l; $('#privacySummary').appendChild(d); }
+  $('#docsNeedDeepseek').hidden = !($('#cloud').checked && !hasKey('provider:deepseek'));
+}
 
-  const id = 'test:' + Date.now() + ':' + Math.floor(Math.random() * 1000000);
+$('#searchProvider').addEventListener('change', () => { applySearchProvider(); scheduleSave(); });
+$('#searchUser').addEventListener('change', () => scheduleSave());
+// A pasted search key is stored as soon as the field is left.
+$('#searchKey').addEventListener('change', async () => {
+  const name = searchSecret();
+  const value = $('#searchKey').value.trim();
+  if (!name || !value) return;
+  const res = await NordLab.secretSet(JSON.stringify({ name, value }));
+  await reloadKeys();
+  applySearchProvider();
+  renderSummary();
+  status(res === 'ok' ? T('searchKeySaved') : T('keySaveFailed') + res, res === 'ok' ? 'ok' : 'err');
+});
+$('#searchKeyDelete').addEventListener('click', async () => {
+  const name = searchSecret();
+  if (!name) return;
+  const res = await NordLab.secretDelete(name);
+  await reloadKeys();
+  applySearchProvider();
+  renderSummary();
+  status(res === 'ok' ? T('keyDeleted') : T('error') + res, res === 'ok' ? 'ok' : 'err');
+});
+$('#cloud').addEventListener('change', () => scheduleSave(refreshDocs));
+
+async function refreshDocs() {
   try {
-    await NordLab.providerTestStart(JSON.stringify({ id: id, bodyB64: toBase64(body) }));
+    const s = JSON.parse(await NordLab.docStatus());
+    $('#docStatus').textContent = T('docsLine', { cloud: s.cloudDocs ? T('on') : T('off'),
+      model: s.docModel, files: s.cacheEntries, days: s.cacheTtlDays });
+  } catch (e) { $('#docStatus').textContent = T('docsError') + e; }
+}
 
-    let raw = '';
-    for (let i = 0; i < 1800; i++) {
-      raw = await NordLab.providerTestPoll(JSON.stringify({ id: id }));
-      if (raw) break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    if (!raw) { status(T('timeout'), 'err'); return; }
+// --- folders ---------------------------------------------------------------------
+async function refreshRoot() {
+  if (!window.NordLab) return;
+  const raw = await NordLab.dataEnsure();
+  let st;
+  try { st = JSON.parse(raw); } catch (e) { $('#rootStatus').textContent = T('rootRoot') + ': ' + raw; return; }
+  const folders = st.folders || {};
+  const mark = (ok) => ok ? T('present') : T('missing');
+  const lines = [
+    T('rootRoot') + ': ' + (st.root || '?'),
+    T('rootWritable') + ': ' + (st.writable ? T('yes') : T('no')),
+    'scenarios: ' + mark(folders.scenarios) + ' · in: ' + mark(folders.in) + ' · out: ' + mark(folders.out) +
+    ' · tmp: ' + mark(folders.tmp) + ' · trash: ' + mark(folders.trash)
+  ];
+  if (st.error) lines.push(T('rootError') + ': ' + st.error);
+  $('#rootStatus').textContent = lines.join('\n');
+}
 
-    const r = JSON.parse(raw);
-    if (!r.ok) { status(T('error') + (r.error || r.status), 'err'); return; }
-    const d = JSON.parse(r.body);
-    const text = d.choices?.[0]?.message?.content || '(no text)';
-    status('OK · HTTP ' + r.status + ' · ' + String(text).slice(0, 40), 'ok');
-  } catch (e) { status(T('error') + e, 'err'); }
+$('#root').addEventListener('change', () => scheduleSave(refreshRoot));
+$('#checkRoot').addEventListener('click', async () => {
+  await saveSettings();
+  await refreshRoot();
+  status(T('rootChecked'), 'ok');
+});
+$('#openRoot').addEventListener('click', () => NordLab.openFolder('root'));
+$('#openIn').addEventListener('click', () => NordLab.openFolder('in'));
+$('#openOut').addEventListener('click', () => NordLab.openFolder('out'));
+$('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenarios'));
+
+// --- more ------------------------------------------------------------------------
+// The page switches language as soon as another one is picked.
+$('#lang').addEventListener('change', async () => {
+  LANG = await resolveLang($('#lang').value);
+  applyI18n();
+  applySearchProvider();
+  renderConnections();
+  if (!$('#paneMcp').hidden) refreshMcpConfig();
+  scheduleSave(refreshDocs);
+});
+$('#docmodel').addEventListener('change', () => scheduleSave());
+$('#cache').addEventListener('change', () => scheduleSave());
+
+$('#selfTest').addEventListener('click', async () => {
+  if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
+  status(T('selfTesting'), '');
+  const raw = await NordLab.dataSelfTest();
+  let r;
+  try { r = JSON.parse(raw); } catch (e) { status(T('error') + raw, 'err'); return; }
+  const failed = (r.cases || []).filter(c => !c.ok);
+  const lines = [T('selfSummary', { p: r.passed || 0, f: r.failed || 0 })];
+  failed.forEach(c => lines.push(T('failedCase') + c.name + ' — ' + c.detail));
+  $('#selfStatus').textContent = lines.join('\n');
+  status(failed.length ? T('selfFailed', { n: failed.length }) : T('selfPassed'), failed.length ? 'err' : 'ok');
 });
 
 $('#export').addEventListener('click', async () => {
   if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
-  await saveSettings(true);
+  await saveSettings();
   const res = await NordLab.settingsExport();
   status(res === 'ok' ? T('exported') : (res === 'cancelled' ? T('exportCancelled') : T('exportError') + res),
          res === 'ok' ? 'ok' : (res === 'cancelled' ? '' : 'err'));
@@ -1120,15 +1472,72 @@ $('#import').addEventListener('click', async () => {
   if (!window.NordLab) { status(T('bridgeNone'), 'err'); return; }
   const res = await NordLab.settingsImport();
   if (res === 'ok') {
-    settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
-    fillForm();
-    await refreshRoot();
-    await refreshDocs();
+    await loadAll();
     status(T('imported'), 'ok');
   } else {
-    status(res === 'cancelled' ? T('importCancelled') : T('importError') + res,
-           res === 'cancelled' ? '' : 'err');
+    status(res === 'cancelled' ? T('importCancelled') : T('importError') + res, res === 'cancelled' ? '' : 'err');
   }
+});
+
+// The notice goes away without touching anything else.
+$('#keysMovedOk').addEventListener('click', async () => {
+  $('#keysMovedNote').hidden = true;
+  try {
+    const stored = JSON.parse(await NordLab.settingsLoad());
+    delete stored.keysMoved;
+    delete stored.keys;
+    await NordLab.settingsSave(JSON.stringify(stored));
+  } catch (e) {}
+});
+
+// --- start -------------------------------------------------------------------------
+// Older settings had one provider with one url: that becomes the first connection
+// when it can work (a stored key or a local server).
+function migrateConnections() {
+  if (Array.isArray(settings.connections) && settings.connections.length) return false;
+  const p = cleanProvider(settings.provider);
+  settings.urls = Object.assign({}, settings.urls || {});
+  if (settings.url && !settings.urls[p]) settings.urls[p] = String(settings.url).replace(/\/+$/, '');
+  if (hasKey('provider:' + p) || isLocal(p)) { settings.connections = [p]; return true; }
+  settings.connections = [];
+  return false;
+}
+
+function fillForm() {
+  const migrated = migrateConnections();
+  $('#lang').value = settings.lang || 'auto';
+  $('#mcpApp').value = MCP_APPS[settings.externalApp] || settings.externalApp === 'claude' ? settings.externalApp : 'claude';
+  applyAiMode(aiModeOf(settings));
+  $('#searchProvider').value = settings.searchProvider || 'auto';
+  $('#searchUser').value = settings.yandexUser || '';
+  applySearchProvider();
+  $('#root').value = settings.rootDir || '';
+  $('#cloud').checked = settings.cloudDocs === true;
+  $('#docmodel').value = settings.docModel || 'deepseek-flash';
+  $('#cache').value = settings.cacheTtlDays || '7';
+  $('#keysMovedNote').hidden = settings.keysMoved !== true;
+  renderConnections();
+  renderSummary();
+  return migrated;
+}
+
+async function loadAll() {
+  settings = Object.assign({}, DEFAULTS, JSON.parse(await NordLab.settingsLoad()));
+  LANG = await resolveLang(settings.lang);
+  applyI18n();
+  if (fillForm() || (settings.aiMode || '') !== ((document.querySelector('input[name=aiMode]:checked') || {}).value || ''))
+    await saveSettings();
+  // Status of every connection from the model-list cache (a request only when it is old).
+  for (const p of connections()) checkConnection(p, false);
+}
+
+window.addEventListener('load', async () => {
+  if (!await waitBridge()) { status(T('bridgeNone'), 'err'); return; }
+  try {
+    await loadAll();
+    $('#data').value = await NordLab.dataDir();
+    status(T('connected'), 'ok');
+  } catch (e) { status(T('loadError') + e, 'err'); }
 });
 </script>
 </body>
