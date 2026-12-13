@@ -492,7 +492,7 @@
 <script>
 // ---------------------------------------------------------------- i18n ----
 const I18N = {
-  en: { licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+  en: { linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
         start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
         browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
         visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
@@ -522,7 +522,7 @@ const I18N = {
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
-  ru: { licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+  ru: { linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
         start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
         browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
         vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
@@ -553,7 +553,7 @@ const I18N = {
         claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
         noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
-  es: { licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+  es: { linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
         browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
         vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
@@ -584,7 +584,7 @@ const I18N = {
         claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
         noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
-  de: { licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+  de: { linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
         browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
         vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
@@ -785,17 +785,17 @@ function renderRich(el, text) {
 
   html = html.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) =>
     park('<a href="#" class="link" data-url="' + attr(url) + '" title="' + attr(url) +
-         ' — клик: открыть в браузере, Ctrl+клик: скопировать">' + label + '</a>'));
+         ' — ' + t('linkTip') + '">' + label + '</a>'));
 
   html = html.replace(/`([^`\n]+)`/g, (m, code) => park('<code>' + code + '</code>'));
 
   html = html.replace(/\bhttps?:\/\/[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]/g, (url) =>
     park('<a href="#" class="link" data-url="' + attr(url) + '" title="' + attr(url) +
-         ' — клик: открыть в браузере, Ctrl+клик: скопировать">' + url + '</a>'));
+         ' — ' + t('linkTip') + '">' + url + '</a>'));
 
   html = html.replace(/\b(?:[A-Za-z]:\\[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]|\\\\[^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)]|(?:data|scenarios|trash)[\\\/][^\s<>"'\u0000]*[^\s<>"'\u0000.,;:!?)])/g, (path) =>
     park('<span class="path" data-path="' + attr(path) + '" title="' + attr(path) +
-         ' — клик: показать в проводнике, Ctrl+клик: скопировать">' + path + '</span>'));
+         ' — ' + t('pathTip') + '">' + path + '</span>'));
 
   html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\u0000(\d+)\u0000/g, (m, i) => slots[Number(i)]);
@@ -1541,8 +1541,8 @@ const PLAN_WRITE_TOOL = {
   type: 'function',
   function: {
     name: 'plan_write',
-    description: 'Записать (полностью заменить) план работы. Вызывай, когда план готов. ' +
-                 'Шаги: короткий заголовок + необязательная деталь. Максимум 20 шагов.',
+    description: 'Write (fully replace) the work plan. Call it when the plan is ready. ' +
+                 'Steps: a short title + an optional detail. At most 20 steps.',
     parameters: {
       type: 'object',
       properties: {
@@ -1551,8 +1551,8 @@ const PLAN_WRITE_TOOL = {
           items: {
             type: 'object',
             properties: {
-              title:  { type: 'string', description: 'Короткий шаг, на языке пользователя' },
-              detail: { type: 'string', description: 'Уточнение: команды, слои, условия' }
+              title:  { type: 'string', description: 'A short step, in the user\'s language' },
+              detail: { type: 'string', description: 'Detail: commands, layers, conditions' }
             },
             required: ['title']
           }
@@ -3904,10 +3904,10 @@ async function send() {
         try {
           if (fn === 'tapir_list') {
             if (!INDEX) await loadSearchData();
-            toolLine('поиск: «' + (args.query || '') + '» → ' + expandQuery(args.query, LANG).join(' '));
+            toolLine(t('toolSearch') + ': «' + (args.query || '') + '» → ' + expandQuery(args.query, LANG).join(' '));
             out = await toolList(args);
           } else if (fn === 'tapir_schema') {
-            toolLine('схема: ' + args.command);
+            toolLine(t('toolSchema') + ': ' + args.command);
             out = await toolSchema(args);
           } else if (fn === 'history_find') {
             out = await historyFind(args);
