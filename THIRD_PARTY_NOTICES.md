@@ -1,6 +1,6 @@
 # Сторонние компоненты и лицензии
 
-NordLabAI распространяется по лицензии MIT (см. `LICENSE`). Ниже — то, что используется
+NordLabAI 2.x — коммерческая программа (см. `LICENSE` и `legal/EULA.md`); версии 1.x выходили под MIT. Ниже — то, что используется
 внутри и требует сохранения уведомлений.
 
 ## Tapir Additional JSON Commands Add-On (embedded command engine)
