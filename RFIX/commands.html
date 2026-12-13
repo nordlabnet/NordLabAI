@@ -174,15 +174,27 @@ async function waitBridge(ms = 5000) {
   return !!window.NordLab;
 }
 
+// Without labels.json (translations and risk classes) fall back to the command name:
+// "GetElementsByType" -> "Get Elements by Type", and the same risk rules as the chat.
+function humanize(name) {
+  const small = new Set(['of', 'by', 'to', 'in', 'on', 'from', 'and', 'for', 'the']);
+  return String(name || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/\s+/).filter(Boolean).map((w, i) => (i && small.has(w.toLowerCase())) ? w.toLowerCase() : w).join(' ');
+}
+
 function labelOf(name) {
   const entry = state.labels[name];
-  if (!entry) return name;
-  return entry[LANG] || entry.en || name;
+  if (!entry) return humanize(name);
+  return entry[LANG] || entry.en || humanize(name);
 }
 
 function riskOf(name) {
   const entry = state.labels[name];
-  return (entry && entry.risk) || 'read';
+  if (entry && entry.risk) return entry.risk;
+  const n = String(name || '');
+  if (/^(Delete|Remove|Purge|Clear)/.test(n)) return 'delete';
+  if (/^(Get|Find|Search|Resolve|Calculate|Evaluate|Is|Has|Count|Enumerate|Filter|List)/.test(n)) return 'read';
+  return 'write';
 }
 
 // ---------------------------------------------------------------- run ----
@@ -664,18 +676,7 @@ async function loadCatalog() {
   renderGrid();
 }
 
-window.addEventListener('load', async () => {
-  if (!await waitBridge()) { status('bridge: none', false); return; }
-  // "auto" (or nothing saved) follows the running Archicad, not the browser locale.
-  let want = '';
-  try {
-    const settings = JSON.parse(await NordLab.settingsLoad()) || {};
-    want = settings.lang || '';
-  } catch (e) {}
-  if (!want || want === 'auto') {
-    try { if (NordLab.archicadLanguage) want = String(await NordLab.archicadLanguage()); } catch (e) {}
-    if (!want) want = (navigator.language || 'en').slice(0, 2);
-  }
+function applyLanguage(want) {
   LANG = TEXT[want] ? want : 'en';
 
   document.documentElement.lang = LANG;
@@ -693,6 +694,33 @@ window.addEventListener('load', async () => {
   $('#paramsHelp').textContent = T('paramsHelp');
   const loadingEl = document.querySelector('#root .empty');
   if (loadingEl) loadingEl.textContent = T('loading');
+
+}
+
+// The language may be switched in the chat palette or Settings: follow it on focus.
+let LANG_CHOICE = '';
+async function wantedLanguage() {
+  let want = '';
+  try { want = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || ''; } catch (e) {}
+  LANG_CHOICE = want || 'auto';
+  if (!want || want === 'auto') {
+    try { if (NordLab.archicadLanguage) want = String(await NordLab.archicadLanguage()); } catch (e) {}
+    if (!want) want = (navigator.language || 'en').slice(0, 2);
+  }
+  return want;
+}
+window.addEventListener('focus', async () => {
+  if (!window.NordLab) return;
+  const before = LANG;
+  applyLanguage(await wantedLanguage());
+  if (LANG !== before) { renderGroups(); renderGrid(); if (!$('#sheet').hidden && state.selected) openSheet(state.selected); }
+});
+
+window.addEventListener('load', async () => {
+  if (!await waitBridge()) { status('bridge: none', false); return; }
+  // "auto" (or nothing saved) follows the running Archicad, not the browser locale.
+  const want = await wantedLanguage();
+  applyLanguage(want);
 
   try { status('bridge: ' + await NordLab.ping(), true); } catch (e) {}
   await loadCatalog();

@@ -102,15 +102,15 @@ escenarios ya probados y un registro de acciones.</p>
 <table>
 <tr><th>Qué</th><th>Para qué</th><th>Cómo comprobarlo</th></tr>
 <tr><td><b>Archicad 27–30</b></td><td>la versión del complemento debe coincidir con la de Archicad</td><td>menú <b>Ayuda → Acerca de</b></td></tr>
-<tr><td><b>Clave del modelo</b></td><td>DeepSeek API o un servicio compatible</td><td>paleta <b>Configuración → Proveedor y modelo</b> → el botón «Comprobar»</td></tr>
+<tr><td><b>IA</b></td><td>clave de un servicio de IA (DeepSeek, etc.), un modelo local o una suscripción a Claude</td><td><b>Ajustes → Conexión</b> → «funciona · N modelos»</td></tr>
 <tr><td><b>Internet</b></td><td>las peticiones al modelo; los comandos de Archicad funcionan sin ella</td><td>cualquier página en el navegador</td></tr>
 </table>
 
 <h2 id="quick">Primer resultado en 5 minutos</h2>
 <ol class="steps">
-<li>Abra el menú de Archicad → <b>NordLabAI</b> → <b>Configuración</b>. Elija un proveedor (DeepSeek por
-   defecto), pegue la clave y pulse <b>Comprobar</b>. Si todo está bien, aparece «OK · HTTP 200».</li>
-<li>Abra el menú → <b>NordLabAI</b> → <b>Aplicación</b>. Es la paleta de chat y también la principal.</li>
+<li>Abra el menú <b>NordLab → NordLabAI → Ajustes</b>, pestaña <b>Conexión</b>. Pulse <b>+ Conectar un servicio…</b>,
+   elija un servicio (p. ej. DeepSeek), pegue la clave y pulse <b>Guardar y comprobar</b>. Si todo está bien, aparece «funciona · N modelos».</li>
+<li>Abra el menú <b>NordLab → NordLabAI → Aplicación</b>. Es la paleta de chat y también la principal.</li>
 <li>Elija el modo <b>Preguntar</b> (los segmentos que hay sobre el campo de entrada) si solo quiere hacer una pregunta sobre el proyecto.</li>
 <li>Escriba: <code>¿Cuántas ventanas hay en la planta actual?</code> y pulse el botón azul de envío.</li>
 <li>Lea la respuesta. Si hace falta una acción, cambie a <b>Agente</b> y pídala con palabras:
@@ -122,12 +122,12 @@ botón «Corregir»: lleva a Configuración o indica qué falta.
 </div>
 
 <h2 id="map">Mapa: menú y paletas</h2>
-<p>El menú de Archicad tiene ahora una sección <b>NordLabAI</b> con cuatro entradas:</p>
+<p>La barra de menús de Archicad tiene ahora el menú <b>NordLab</b> con el submenú <b>NordLabAI</b> y cuatro entradas:</p>
 <table>
 <tr><th>Entrada del menú</th><th>Qué abre</th><th>Cuándo la necesita</th></tr>
 <tr><td><b>Aplicación</b></td><td>chat con el modelo, historial de diálogos, espacios de trabajo, plan</td><td>el 90 % del trabajo: preguntas, tareas, escenarios</td></tr>
-<tr><td><b>Configuración</b></td><td>proveedor, modelo, clave, idioma, búsqueda, documentos, carpeta raíz</td><td>el primer arranque y el cambio de clave</td></tr>
-<tr><td><b>Comandos</b></td><td>catálogo de 832 comandos, biblioteca de escenarios, ejecución manual</td><td>cuando necesita ejecutar un comando concreto</td></tr>
+<tr><td><b>Ajustes</b></td><td>servicios de IA y claves, privacidad y búsqueda, carpetas, idioma, licencia</td><td>el primer arranque, una clave nueva, la activación</td></tr>
+<tr><td><b>Escenarios</b></td><td>paleta con las pestañas «Comandos» (832 comandos, ejecución manual) y «Escenarios» (biblioteca)</td><td>ejecutar un escenario o un comando concreto</td></tr>
 <tr><td><b>Ayuda</b></td><td>esta página</td><td>cuando ha olvidado qué se pulsa y dónde</td></tr>
 </table>
 <p>A la izquierda de la «Aplicación» están los <b>espacios de trabajo</b> y los <b>diálogos</b>. Un espacio es una carpeta para
@@ -210,7 +210,7 @@ preciso será el resultado.</p>
 y luego se ejecuta con un botón.</p>
 <h3>Cómo ejecutar uno ya hecho</h3>
 <ol class="steps">
-<li>Menú → <b>Comandos</b> → pestaña <b>Escenarios</b>.</li>
+<li>Menú <b>NordLab → NordLabAI → Escenarios</b> → pestaña <b>Escenarios</b>.</li>
 <li>Haga clic en la tarjeta de un escenario: se abre su paleta.</li>
 <li>Rellene los parámetros (planta, rango de alturas, etc.). Cada campo tiene una ayuda.</li>
 <li><b>Leyendo ventanas…</b> (o «Ejecutar»): el escenario pide a la paleta de chat que inicie la ejecución; se
@@ -251,7 +251,7 @@ fiable. Los comandos largos es mejor ejecutarlos como escenario.
 <h2 id="docs">Documentos y tablas</h2>
 <p>En el campo de entrada hay un clip. Se pueden adjuntar PDF, Word, Excel, PowerPoint, imágenes y texto.</p>
 <ol class="steps">
-<li>Primero marque la casilla <b>Configuración → Documentos → Permitir el envío de documentos a la nube</b>.
+<li>Primero marque <b>Ajustes → Privacidad → Permitir enviar documentos a la nube</b>.
     Sin ella, por principio, el complemento no envía archivos.</li>
 <li>Pulse el clip y elija un archivo. Bajo el mensaje aparecerá una tarjeta de documento.</li>
 <li>Pida con palabras lo que necesita: <code>busca en esta factura los números de ventana y las medidas</code>.</li>
@@ -264,15 +264,15 @@ datos personales). La caché de subidas se guarda en local y caduca a los 7 día
 
 <h2 id="settings">Configuración</h2>
 <table>
-<tr><th>Sección</th><th>Qué se configura</th></tr>
-<tr><td><b>Proveedor y modelo</b></td><td>DeepSeek, OpenAI, Gemini, Grok, Mistral, Groq, Together, OpenRouter, Qwen, Claude (a través de OpenRouter), Ollama o un endpoint propio; clave, modelo, temperatura, límite de tokens</td></tr>
-<tr><td><b>Idioma</b></td><td>interfaz y respuestas: RU / EN / ES / DE</td></tr>
-<tr><td><b>Documentos</b></td><td>permiso para la nube, modelo para documentos, separador y BOM del CSV, duración de la caché</td></tr>
-<tr><td><b>Búsqueda en internet</b></td><td>el servicio (Brave, Tavily, SerpAPI, Yandex) y la clave. Sin clave no se hace la búsqueda y responde el modelo</td></tr>
-<tr><td><b>Carpeta raíz</b></td><td>dónde están los escenarios, los documentos y las exportaciones (por defecto <code>Documentos\NordLabAI</code>)</td></tr>
+<tr><th>Pestaña</th><th>Qué se configura</th></tr>
+<tr><td><b>Conexión</b></td><td>dónde habla con la IA (en el chat de NordLab o en otro programa: Claude Desktop, Claude Code, Codex, Cursor…); servicios de IA: DeepSeek, OpenRouter, MiniMax, OpenAI, Gemini, Grok, Mistral, Groq, Together, Qwen, Ollama, LM Studio o una dirección propia. Las claves se guardan en el Administrador de credenciales de Windows</td></tr>
+<tr><td><b>Privacidad</b></td><td>búsqueda web (Brave, Tavily, SerpAPI, Yandex) y permiso para enviar documentos a la nube</td></tr>
+<tr><td><b>Carpetas</b></td><td>la carpeta raíz (por defecto <code>Documentos\NordLabAI</code>), la única a la que accede la IA</td></tr>
+<tr><td><b>Más</b></td><td>idioma de la interfaz («Auto» sigue a Archicad), documentos y CSV, exportar e importar ajustes, autoprueba</td></tr>
+<tr><td><b>Licencia</b></td><td>prueba de 14 días, introducir la clave, «Liberar este ordenador», activación sin internet</td></tr>
 </table>
 <div class="card tip">
-<b>El botón «Comprobar»</b> de la sección del proveedor hace una petición pequeña y real al modelo. Si no
+<b>«Guardar y comprobar»</b> en la pestaña Conexión hace una petición pequeña y real al servicio. Si no
 responde o se queja, el problema es la clave, la URL o el límite, no el complemento.
 </div>
 

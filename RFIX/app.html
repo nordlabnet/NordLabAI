@@ -411,6 +411,7 @@
   <button class="iconbtn" id="cardFiles" title="Files"><svg class="icon"><use href="#i-folder"/></svg></button>
   <button class="iconbtn" id="btnFromDialog" title="Scenario from dialog"><svg class="icon"><use href="#i-sparkles"/></svg></button>
   <select id="langSwitch" class="lang-select" title="Language">
+    <option value="auto" data-i18n="langAuto">Auto</option>
     <option value="en">EN</option>
     <option value="es">ES</option>
     <option value="de">DE</option>
@@ -492,13 +493,13 @@
 <script>
 // ---------------------------------------------------------------- i18n ----
 const I18N = {
-  en: { linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
+  en: { langAuto:'Auto', linkTip:'click: open in the browser, Ctrl+click: copy', pathTip:'click: show in Explorer, Ctrl+click: copy', toolSearch:'search', toolSchema:'schema', licTrialLeft:"NordLabAI trial: {n} day(s) left.", licOver:"The NordLabAI trial has ended. Enter a license key to use the chat and the commands.", licBtn:"License…", projects:'Projects', current:'Current project', newDlg:'New dialog…', msgPh:'Message…', send:'Send',
         start:'Start', files:'Workspace files', filesD:'Browse folder contents', browser:'Browser',
         browserD:'Open a page', extra:'Additional tools', mcpD:'External tools', vision:'AI rendering',
         visionD:'Renders on demand', folder:'Working folder', bridge:'bridge', you:'you', tool:'tool',
         thinking:'thinking…', stop:'Stop', plan:'Plan', build:'Build', addToChat:'to chat', planEmpty:'No plan yet — switch to Plan mode and describe the task.',
         limit:'Step limit reached. Say “continue” and I will go on.',
-        workspaces:'Workspaces', noWorkspaces:'No workspaces yet — press ＋.', newDialogHint:'New dialog. Ask a question or describe the task.', rename:'rename',
+        workspaces:'Workspaces', noWorkspaces:'No workspaces yet — press\u00a0＋.', newDialogHint:'New dialog. Ask a question or describe the task.', rename:'rename',
         approvalTitle:'Confirm action', approve:'Run', reject:'Cancel', rejected:'cancelled by user',
         riskRead:'read-only', riskWrite:'changes the model', riskDelete:'deletes elements',
         riskInteractive:'waits for your answer', sumPoints:'points: {n}', sumElements:'elements: {n}',
@@ -522,13 +523,13 @@ const I18N = {
         scenario:'Scenario', openPalette:'Open palette', saveScenario:'Save scenario', fromDialog:'From dialog',
         contextEmpty:'Plan and scenario appear here.',
         welcome:'Hi, this is NordLab, your Archicad assistant. Ask about the open project or tell me what to do, for example: “select all walls on this story” or “list the doors with their sizes”.' },
-  ru: { linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
+  ru: { langAuto:'Авто', linkTip:'клик: открыть в браузере, Ctrl+клик: скопировать', pathTip:'клик: показать в проводнике, Ctrl+клик: скопировать', toolSearch:'поиск', toolSchema:'схема', licTrialLeft:"Пробный период NordLabAI: осталось дней: {n}.", licOver:"Пробный период NordLabAI закончился. Введите лицензионный ключ, чтобы пользоваться чатом и командами.", licBtn:"Лицензия…", projects:'Проекты', current:'Текущий проект', newDlg:'Новый диалог…', msgPh:'Сообщение…', send:'Отправить',
         start:'Старт', files:'Файлы рабочей области', filesD:'Просмотр файлов папки', browser:'Браузер',
         browserD:'Открыть страницу', extra:'Дополнительные инструменты', mcpD:'Внешние инструменты',
         vision:'ИИ-визуализация', visionD:'Рендеры по запросу', folder:'Рабочая папка',
         bridge:'мост', you:'вы', tool:'инструмент', thinking:'думаю…', stop:'Стоп', plan:'План', build:'Реализовать', addToChat:'в диалог', planEmpty:'Плана пока нет — включите режим «План» и опишите задачу.',
         limit:'Достигнут лимит шагов. Напишите «продолжай» — и я продолжу.',
-        workspaces:'Рабочие области', noWorkspaces:'Пока нет рабочих областей — нажмите ＋.', newDialogHint:'Новый диалог. Задайте вопрос или опишите задачу.', rename:'переименовать',
+        workspaces:'Рабочие области', noWorkspaces:'Пока нет рабочих областей — нажмите\u00a0＋.', newDialogHint:'Новый диалог. Задайте вопрос или опишите задачу.', rename:'переименовать',
         approvalTitle:'Подтверждение действия', approve:'Выполнить', reject:'Отмена', rejected:'отменено пользователем',
         riskRead:'чтение', riskWrite:'изменяет модель', riskDelete:'удаляет элементы',
         riskInteractive:'ждёт вашего ответа', sumPoints:'точек: {n}', sumElements:'элементов: {n}',
@@ -553,13 +554,13 @@ const I18N = {
         claudeMode:'ИИ работает во внешней программе — Claude Desktop, Cursor, LM Studio… («Настройки» → «Подключение»). Напишите запрос там, в новом чате; Archicad оставьте открытым. Чтобы писать здесь, подключите сервис ИИ в «Настройках» → «Подключение» → «В чате NordLab».',
         noKey:'Выбранный сервис ИИ не подключён. Выберите другую модель над полем ввода или подключите сервис в «Настройках» → «Подключение».',
         welcome:'Здравствуйте, это NordLab, помощник в Archicad. Спросите о проекте или скажите, что сделать, например: «выдели все стены на этом этаже» или «список дверей с размерами».' },
-  es: { linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
+  es: { langAuto:'Auto', linkTip:'clic: abrir en el navegador, Ctrl+clic: copiar', pathTip:'clic: mostrar en el Explorador, Ctrl+clic: copiar', toolSearch:'búsqueda', toolSchema:'esquema', licTrialLeft:"Prueba de NordLabAI: quedan {n} día(s).", licOver:"La prueba de NordLabAI ha terminado. Introduzca una clave de licencia para usar el chat y los comandos.", licBtn:"Licencia…", projects:'Proyectos', current:'Proyecto actual', newDlg:'Nuevo diálogo…', msgPh:'Mensaje…', send:'Enviar',
         start:'Inicio', files:'Archivos del espacio', filesD:'Ver contenido de la carpeta', browser:'Navegador',
         browserD:'Abrir una página', extra:'Herramientas adicionales', mcpD:'Herramientas externas',
         vision:'Renderizado IA', visionD:'Renders bajo demanda', folder:'Carpeta de trabajo',
         bridge:'puente', you:'tú', tool:'herramienta', thinking:'pensando…', stop:'Detener', plan:'Plan', build:'Ejecutar', addToChat:'al chat', planEmpty:'Aún no hay plan: active el modo Plan y describa la tarea.',
         limit:'Límite de pasos alcanzado. Escriba «continúa» y seguiré.',
-        workspaces:'Espacios de trabajo', noWorkspaces:'Aún no hay espacios — pulse ＋.', newDialogHint:'Nuevo diálogo. Haga una pregunta o describa la tarea.', rename:'renombrar',
+        workspaces:'Espacios de trabajo', noWorkspaces:'Aún no hay espacios — pulse\u00a0＋.', newDialogHint:'Nuevo diálogo. Haga una pregunta o describa la tarea.', rename:'renombrar',
         approvalTitle:'Confirmar acción', approve:'Ejecutar', reject:'Cancelar', rejected:'cancelado por el usuario',
         riskRead:'solo lectura', riskWrite:'cambia el modelo', riskDelete:'elimina elementos',
         riskInteractive:'espera tu respuesta', sumPoints:'puntos: {n}', sumElements:'elementos: {n}',
@@ -584,13 +585,13 @@ const I18N = {
         claudeMode:'La IA trabaja en otro programa — Claude Desktop, Cursor, LM Studio… (Ajustes → Conexión). Escriba allí, en un chat nuevo; deje Archicad abierto. Para escribir aquí, conecte un servicio de IA en Ajustes → Conexión → «En el chat de NordLab».',
         noKey:'El servicio de IA elegido no está conectado. Elija otro modelo encima del cuadro de mensaje o conecte el servicio en Ajustes → Conexión.',
         welcome:'Hola, soy NordLab, su asistente de Archicad. Pregunte sobre el proyecto abierto o diga qué hacer, por ejemplo: «selecciona todos los muros de esta planta» o «lista de puertas con sus medidas».' },
-  de: { linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
+  de: { langAuto:'Auto', linkTip:'Klick: im Browser öffnen, Strg+Klick: kopieren', pathTip:'Klick: im Explorer zeigen, Strg+Klick: kopieren', toolSearch:'Suche', toolSchema:'Schema', licTrialLeft:"NordLabAI-Testphase: noch {n} Tag(e).", licOver:"Die NordLabAI-Testphase ist abgelaufen. Geben Sie einen Lizenzschlüssel ein, um Chat und Befehle zu nutzen.", licBtn:"Lizenz…", projects:'Projekte', current:'Aktuelles Projekt', newDlg:'Neuer Dialog…', msgPh:'Nachricht…', send:'Senden',
         start:'Start', files:'Arbeitsordner-Dateien', filesD:'Ordnerinhalt anzeigen', browser:'Browser',
         browserD:'Seite öffnen', extra:'Zusätzliche Werkzeuge', mcpD:'Externe Werkzeuge',
         vision:'KI-Rendering', visionD:'Renderings auf Anfrage', folder:'Arbeitsordner',
         bridge:'Brücke', you:'Sie', tool:'Werkzeug', thinking:'denke…', stop:'Stopp', plan:'Plan', build:'Ausführen', addToChat:'in den Chat', planEmpty:'Noch kein Plan — Plan-Modus aktivieren und Aufgabe beschreiben.',
         limit:'Schrittlimit erreicht. Schreiben Sie „weiter“ und ich mache weiter.',
-        workspaces:'Arbeitsbereiche', noWorkspaces:'Noch keine Arbeitsbereiche — ＋ drücken.', newDialogHint:'Neuer Dialog. Frage stellen oder Aufgabe beschreiben.', rename:'umbenennen',
+        workspaces:'Arbeitsbereiche', noWorkspaces:'Noch keine Arbeitsbereiche —\u00a0＋\u00a0drücken.', newDialogHint:'Neuer Dialog. Frage stellen oder Aufgabe beschreiben.', rename:'umbenennen',
         approvalTitle:'Aktion bestätigen', approve:'Ausführen', reject:'Abbrechen', rejected:'vom Benutzer abgebrochen',
         riskRead:'nur lesen', riskWrite:'ändert das Modell', riskDelete:'löscht Elemente',
         riskInteractive:'wartet auf Eingabe', sumPoints:'Punkte: {n}', sumElements:'Elemente: {n}',
@@ -635,7 +636,9 @@ function setLang(lang, persist) {
   document.documentElement.lang = LANG;
   applyI18n();
   const langSel = document.getElementById('langSwitch');
-  if (langSel) langSel.value = LANG;
+  let choice = 'auto';
+  try { choice = settings.lang || 'auto'; } catch (e) {}   // settings is declared further down
+  if (langSel) langSel.value = choice === 'auto' ? 'auto' : LANG;
   const activeMode = document.querySelector('.mode.active')?.dataset.mode || 'Ask';
   const badge = document.getElementById('modeBadge');
   if (badge) badge.textContent = modeName(activeMode);
@@ -4199,7 +4202,28 @@ $('#wsNew').addEventListener('click', () => {
   });
   input.addEventListener('blur', commit);
 });
-$('#langSwitch').addEventListener('change', (e) => setLang(e.target.value, true));
+// "auto" follows the running Archicad; the choice is shared with the Settings window.
+async function chooseLang(choice, persist) {
+  settings.lang = choice || 'auto';
+  setLang(settings.lang === 'auto' ? await archicadLang() : settings.lang, false);
+  if (persist && window.NordLab) {
+    try {
+      // Re-read the file so that what Settings stored meanwhile is not overwritten.
+      const stored = JSON.parse(await NordLab.settingsLoad()) || {};
+      stored.lang = settings.lang;
+      await NordLab.settingsSave(JSON.stringify(stored));
+    } catch (e) {}
+  }
+}
+$('#langSwitch').addEventListener('change', (e) => chooseLang(e.target.value, true));
+// The language may have been changed in Settings: follow it when this palette gets focus.
+window.addEventListener('focus', async () => {
+  if (!window.NordLab) return;
+  try {
+    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'auto';
+    if (stored !== (settings.lang || 'auto')) chooseLang(stored, false);
+  } catch (e) {}
+});
 $('#closePanel').addEventListener('click', () => $('#panel').classList.add('collapsed'));
 $('#btnSettings').addEventListener('click', () => {
   if (window.NordLab && NordLab.showPalette) NordLab.showPalette('settings');

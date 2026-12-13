@@ -102,15 +102,15 @@ geprüfte Szenarien und ein Journal der Aktionen.</p>
 <table>
 <tr><th>Was</th><th>Wofür</th><th>So prüfen Sie es</th></tr>
 <tr><td><b>Archicad 27–30</b></td><td>die Version des Add-ins muss zur Version von Archicad passen</td><td>Menü <b>Hilfe → Über Archicad</b></td></tr>
-<tr><td><b>Modellschlüssel</b></td><td>DeepSeek-API oder ein kompatibler Dienst</td><td>Palette <b>Einstellungen → Anbieter und Modell</b> → Schaltfläche „Prüfen“</td></tr>
+<tr><td><b>KI</b></td><td>Schlüssel eines KI-Dienstes (DeepSeek u. a.), lokales Modell oder Claude-Abo</td><td><b>Einstellungen → Verbindung</b> → „funktioniert · N Modelle“</td></tr>
 <tr><td><b>Internet</b></td><td>Anfragen an das Modell; die Befehle in Archicad funktionieren auch ohne</td><td>irgendeine Seite im Browser</td></tr>
 </table>
 
 <h2 id="quick">Erstes Ergebnis in 5 Minuten</h2>
 <ol class="steps">
-<li>Öffnen Sie das Menü von Archicad → <b>NordLabAI</b> → <b>Einstellungen</b>. Wählen Sie einen Anbieter (standardmäßig DeepSeek),
-   fügen Sie den Schlüssel ein und klicken Sie auf <b>Prüfen</b>. Stimmt alles, erscheint „OK · HTTP 200“.</li>
-<li>Öffnen Sie das Menü → <b>NordLabAI</b> → <b>Anwendung</b>. Das ist die Chat-Palette, und sie ist die Hauptpalette.</li>
+<li>Öffnen Sie das Menü <b>NordLab → NordLabAI → Einstellungen</b>, Registerkarte <b>Verbindung</b>. Klicken Sie auf <b>+ Dienst verbinden…</b>,
+   wählen Sie einen Dienst (z. B. DeepSeek), fügen Sie den Schlüssel ein und klicken Sie auf <b>Speichern und prüfen</b>. Stimmt alles, erscheint „funktioniert · N Modelle“.</li>
+<li>Öffnen Sie das Menü <b>NordLab → NordLabAI → Anwendung</b>. Das ist die Chat-Palette, und sie ist die Hauptpalette.</li>
 <li>Wählen Sie den Modus <b>Fragen</b> (die Segmente über dem Eingabefeld), wenn Sie nur eine Frage zum Projekt haben.</li>
 <li>Schreiben Sie: <code>Wie viele Fenster hat das aktuelle Geschoss?</code> und klicken Sie auf die blaue Schaltfläche zum Senden.</li>
 <li>Lesen Sie die Antwort. Wenn eine Aktion nötig ist, wechseln Sie zu <b>Agent</b> und bitten Sie in Worten:
@@ -122,12 +122,12 @@ der Schaltfläche „Beheben“ — sie führt in die Einstellungen oder sagt Ih
 </div>
 
 <h2 id="map">Übersicht: Menü und Paletten</h2>
-<p>Im Menü von Archicad gibt es jetzt den Bereich <b>NordLabAI</b>. Er enthält vier Einträge:</p>
+<p>In der Menüleiste von Archicad gibt es jetzt das Menü <b>NordLab</b> mit dem Untermenü <b>NordLabAI</b> und vier Einträgen:</p>
 <table>
 <tr><th>Menüeintrag</th><th>Was er öffnet</th><th>Wann Sie ihn brauchen</th></tr>
 <tr><td><b>Anwendung</b></td><td>Chat mit dem Modell, Verlauf der Dialoge, Arbeitsbereiche, Plan</td><td>90 % der Arbeit: Fragen, Aufgaben, Szenarien</td></tr>
-<tr><td><b>Einstellungen</b></td><td>Anbieter, Modell, Schlüssel, Sprache, Suche, Dokumente, Stammordner</td><td>der erste Start und ein Schlüsselwechsel</td></tr>
-<tr><td><b>Befehle</b></td><td>Katalog mit 832 Befehlen, Bibliothek der Szenarien, manueller Start</td><td>wenn Sie einen bestimmten Befehl ausführen wollen</td></tr>
+<tr><td><b>Einstellungen</b></td><td>KI-Dienste und Schlüssel, Datenschutz und Suche, Ordner, Sprache, Lizenz</td><td>der erste Start, ein neuer Schlüssel, die Aktivierung</td></tr>
+<tr><td><b>Szenarien</b></td><td>Palette mit den Registerkarten „Befehle“ (832 Befehle, manueller Start) und „Szenarien“ (Bibliothek)</td><td>ein Szenario oder einen bestimmten Befehl ausführen</td></tr>
 <tr><td><b>Hilfe</b></td><td>diese Seite</td><td>wenn Sie vergessen haben, was Sie wo anklicken</td></tr>
 </table>
 <p>Links in der „Anwendung“ stehen die <b>Arbeitsbereiche</b> und die <b>Dialoge</b>. Ein Arbeitsbereich ist ein Ordner für
@@ -210,7 +210,7 @@ präziser das Ergebnis.</p>
 zusammengestellt — danach starten Sie es mit einer Schaltfläche.</p>
 <h3>So starten Sie ein fertiges Szenario</h3>
 <ol class="steps">
-<li>Menü → <b>Befehle</b> → Registerkarte <b>Szenarien</b>.</li>
+<li>Menü <b>NordLab → NordLabAI → Szenarien</b> → Registerkarte <b>Szenarien</b>.</li>
 <li>Klicken Sie auf die Karte eines Szenarios — seine Palette öffnet sich.</li>
 <li>Füllen Sie die Parameter aus (Geschoss, Höhenbereich und so weiter). Jedes Feld hat einen Hinweis.</li>
 <li><b>Fenster werden gelesen…</b> (oder „Ausführen“) — das Szenario fordert die Chat-Palette zum Lauf auf; sie
@@ -251,7 +251,7 @@ verlässlich ist. Lange Befehle starten Sie besser als Szenario.
 <h2 id="docs">Dokumente und Tabellen</h2>
 <p>Im Eingabefeld gibt es eine Büroklammer. Anhängen lassen sich PDF, Word, Excel, PowerPoint, Bilder und Text.</p>
 <ol class="steps">
-<li>Aktivieren Sie zuerst das Kontrollkästchen <b>Einstellungen → Dokumente → Senden von Dokumenten in die Cloud erlauben</b>.
+<li>Aktivieren Sie zuerst <b>Einstellungen → Datenschutz → Senden von Dokumenten in die Cloud erlauben</b>.
     Ohne es sendet das Add-in grundsätzlich keine Dateien.</li>
 <li>Klicken Sie auf die Büroklammer und wählen Sie eine Datei. Unter der Nachricht erscheint eine Dokumentkarte.</li>
 <li>Fragen Sie in Worten, was Sie brauchen: <code>finden Sie in dieser Rechnung die Nummern der Fenster und die Maße</code>.</li>
@@ -264,15 +264,15 @@ Sperrvermerk, personenbezogene Daten). Der Cache der Uploads liegt lokal und lä
 
 <h2 id="settings">Einstellungen</h2>
 <table>
-<tr><th>Bereich</th><th>Was eingestellt wird</th></tr>
-<tr><td><b>Anbieter und Modell</b></td><td>DeepSeek, OpenAI, Gemini, Grok, Mistral, Groq, Together, OpenRouter, Qwen, Claude (über OpenRouter), Ollama oder ein eigener Endpoint; Schlüssel, Modell, Temperatur, Token-Limit</td></tr>
-<tr><td><b>Sprache</b></td><td>Oberfläche und Antworten: RU / EN / ES / DE</td></tr>
-<tr><td><b>Dokumente</b></td><td>Freigabe für die Cloud, Modell für Dokumente, Trennzeichen und BOM für CSV, Dauer des Caches</td></tr>
-<tr><td><b>Suche im Internet</b></td><td>der Dienst (Brave, Tavily, SerpAPI, Yandex) und der Schlüssel. Ohne Schlüssel findet keine Suche statt, es antwortet dann das Modell</td></tr>
-<tr><td><b>Stammordner</b></td><td>wo Szenarien, Dokumente und Exporte liegen (standardmäßig <code>Dokumente\NordLabAI</code>)</td></tr>
+<tr><th>Registerkarte</th><th>Was eingestellt wird</th></tr>
+<tr><td><b>Verbindung</b></td><td>wo Sie mit der KI sprechen (im NordLab-Chat oder in einem anderen Programm: Claude Desktop, Claude Code, Codex, Cursor…); KI-Dienste: DeepSeek, OpenRouter, MiniMax, OpenAI, Gemini, Grok, Mistral, Groq, Together, Qwen, Ollama, LM Studio oder eine eigene Adresse. Schlüssel liegen in der Windows-Anmeldeinformationsverwaltung</td></tr>
+<tr><td><b>Datenschutz</b></td><td>Websuche (Brave, Tavily, SerpAPI, Yandex) und die Erlaubnis, Dokumente in die Cloud zu senden</td></tr>
+<tr><td><b>Ordner</b></td><td>der Stammordner (standardmäßig <code>Dokumente\NordLabAI</code>), der einzige, auf den die KI zugreift</td></tr>
+<tr><td><b>Weiteres</b></td><td>Sprache der Oberfläche („Auto“ folgt Archicad), Dokumente und CSV, Export und Import der Einstellungen, Selbsttest</td></tr>
+<tr><td><b>Lizenz</b></td><td>14 Tage Testzeitraum, Schlüssel eingeben, „Diesen Computer freigeben“, Aktivierung ohne Internet</td></tr>
 </table>
 <div class="card tip">
-<b>Die Schaltfläche „Prüfen“</b> im Bereich des Anbieters stellt eine echte, kleine Anfrage an das Modell. Bleibt sie
+<b>„Speichern und prüfen“</b> auf der Registerkarte Verbindung stellt eine echte, kleine Anfrage an den Dienst. Bleibt sie
 stumm oder meckert sie, liegt es am Schlüssel, an der URL oder am Limit — nicht am Add-in.
 </div>
 

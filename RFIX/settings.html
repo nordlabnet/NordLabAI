@@ -1603,9 +1603,15 @@ async function refreshDocs() {
 }
 
 // --- folders ---------------------------------------------------------------------
+let LAST_ROOT = null;   // last check result, re-rendered when the language changes
 async function refreshRoot() {
   if (!window.NordLab) return;
-  const raw = await NordLab.dataEnsure();
+  LAST_ROOT = await NordLab.dataEnsure();
+  renderRootStatus();
+}
+function renderRootStatus() {
+  if (LAST_ROOT === null) return;
+  const raw = LAST_ROOT;
   let st;
   try { st = JSON.parse(raw); } catch (e) { $('#rootStatus').textContent = T('rootRoot') + ': ' + raw; return; }
   const folders = st.folders || {};
@@ -1636,6 +1642,7 @@ $('#openScenarios').addEventListener('click', () => NordLab.openFolder('scenario
 $('#lang').addEventListener('change', async () => {
   LANG = await resolveLang($('#lang').value);
   applyI18n();
+  renderRootStatus();
   applySearchProvider();
   renderConnections();
   if (!$('#paneMcp').hidden) refreshMcpConfig();
@@ -1651,6 +1658,7 @@ window.addEventListener('focus', async () => {
     settings.lang = stored;
     LANG = await resolveLang(stored);
     applyI18n();
+    renderRootStatus();
     applySearchProvider();
     renderConnections();
     if (!$('#paneMcp').hidden) refreshMcpConfig();

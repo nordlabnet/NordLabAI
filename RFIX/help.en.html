@@ -102,15 +102,15 @@ commands, proven scenarios and an action journal.</p>
 <table>
 <tr><th>What</th><th>Why</th><th>How to check</th></tr>
 <tr><td><b>Archicad 27–30</b></td><td>the add-in version must match the Archicad version</td><td>menu <b>Help → About</b></td></tr>
-<tr><td><b>Model key</b></td><td>DeepSeek API or a compatible service</td><td>palette <b>Settings → Provider and model</b> → the “Check” button</td></tr>
+<tr><td><b>AI</b></td><td>an AI service key (DeepSeek etc.), a local model or a Claude subscription</td><td><b>Settings → Connection</b> → “works · N models”</td></tr>
 <tr><td><b>Internet</b></td><td>requests to the model; the Archicad commands work without it</td><td>any page in a browser</td></tr>
 </table>
 
 <h2 id="quick">First result in 5 minutes</h2>
 <ol class="steps">
-<li>Open the Archicad menu → <b>NordLabAI</b> → <b>Settings</b>. Choose a provider (DeepSeek by
-   default), paste the key and press <b>Check</b>. If everything is right, “OK · HTTP 200” appears.</li>
-<li>Open the menu → <b>NordLabAI</b> → <b>Application</b>. This is the chat palette, and it is the main one.</li>
+<li>Open the menu <b>NordLab → NordLabAI → Settings</b>, tab <b>Connection</b>. Press <b>+ Connect a service…</b>,
+   choose a service (e.g. DeepSeek), paste the key and press <b>Save and check</b>. If everything is right, “works · N models” appears.</li>
+<li>Open the menu <b>NordLab → NordLabAI → Application</b>. This is the chat palette, and it is the main one.</li>
 <li>Choose the <b>Ask</b> mode (the segments above the input field) if you simply want a question about the project.</li>
 <li>Type: <code>How many windows are on the current floor?</code> and press the blue send button.</li>
 <li>Read the answer. If an action is needed, switch to <b>Agent</b> and ask in words:
@@ -122,12 +122,12 @@ a “Fix” button appears in the chat — it leads to Settings or tells you wha
 </div>
 
 <h2 id="map">Map: menu and palettes</h2>
-<p>The Archicad menu now has a <b>NordLabAI</b> section. It holds four items:</p>
+<p>The Archicad menu bar now has a <b>NordLab</b> menu with a <b>NordLabAI</b> submenu of four items:</p>
 <table>
 <tr><th>Menu item</th><th>What it opens</th><th>When you need it</th></tr>
 <tr><td><b>Application</b></td><td>chat with the model, dialogue history, workspaces, plan</td><td>90% of the work: questions, tasks, scenarios</td></tr>
-<tr><td><b>Settings</b></td><td>provider, model, key, language, search, documents, root folder</td><td>the first launch and changing the key</td></tr>
-<tr><td><b>Commands</b></td><td>a catalog of 832 commands, the scenario library, manual launch</td><td>when you need to run one specific command</td></tr>
+<tr><td><b>Settings</b></td><td>AI services and keys, privacy and search, folders, language, license</td><td>the first launch, a new key, activation</td></tr>
+<tr><td><b>Scenarios</b></td><td>a palette with the tabs “Commands” (832 commands, manual launch) and “Scenarios” (the library)</td><td>to run a scenario or one specific command</td></tr>
 <tr><td><b>Help</b></td><td>this page</td><td>when you have forgotten what to click where</td></tr>
 </table>
 <p>On the left of the “Application” are the <b>workspaces</b> and <b>dialogues</b>. A workspace is a folder for
@@ -210,7 +210,7 @@ more precise the result.</p>
 then run it with a button.</p>
 <h3>How to run a ready-made one</h3>
 <ol class="steps">
-<li>Menu → <b>Commands</b> → the <b>Scenarios</b> tab.</li>
+<li>Menu <b>NordLab → NordLabAI → Scenarios</b> → the <b>Scenarios</b> tab.</li>
 <li>Click a scenario card — its palette opens.</li>
 <li>Fill in the parameters (floor, height range and so on). Every field has a hint.</li>
 <li><b>Reading windows…</b> (or “Run”) — the scenario asks the chat palette to start the run; it
@@ -251,7 +251,7 @@ reliable. Long commands are better run as a scenario.
 <h2 id="docs">Documents and tables</h2>
 <p>There is a paperclip in the input field. You can attach PDF, Word, Excel, PowerPoint, images and text.</p>
 <ol class="steps">
-<li>First tick <b>Settings → Documents → Allow sending documents to the cloud</b>.
+<li>First tick <b>Settings → Privacy → Allow sending documents to the cloud</b>.
     Without it the add-in will not send files at all.</li>
 <li>Click the paperclip and choose a file. A document card appears under the message.</li>
 <li>Ask in words what you need: <code>find the window numbers and sizes in this invoice</code>.</li>
@@ -264,15 +264,15 @@ personal data). The upload cache is kept locally and expires after 7 days.
 
 <h2 id="settings">Settings</h2>
 <table>
-<tr><th>Section</th><th>What is configured</th></tr>
-<tr><td><b>Provider and model</b></td><td>DeepSeek, OpenAI, Gemini, Grok, Mistral, Groq, Together, OpenRouter, Qwen, Claude (via OpenRouter), Ollama or your own endpoint; key, model, temperature, token limit</td></tr>
-<tr><td><b>Language</b></td><td>interface and answers: RU / EN / ES / DE</td></tr>
-<tr><td><b>Documents</b></td><td>cloud permission, the model used for documents, the CSV delimiter and BOM, the cache lifetime</td></tr>
-<tr><td><b>Internet search</b></td><td>the service (Brave, Tavily, SerpAPI, Yandex) and the key. Without a key no search is performed and the model answers</td></tr>
-<tr><td><b>Root folder</b></td><td>where scenarios, documents and exports live (by default <code>Documents\NordLabAI</code>)</td></tr>
+<tr><th>Tab</th><th>What is configured</th></tr>
+<tr><td><b>Connection</b></td><td>where you talk to the AI (in the NordLab chat or in another program: Claude Desktop, Claude Code, Codex, Cursor…); AI services: DeepSeek, OpenRouter, MiniMax, OpenAI, Gemini, Grok, Mistral, Groq, Together, Qwen, Ollama, LM Studio or your own address. Keys are kept in Windows Credential Manager</td></tr>
+<tr><td><b>Privacy</b></td><td>web search (Brave, Tavily, SerpAPI, Yandex) and permission to send documents to the cloud</td></tr>
+<tr><td><b>Folders</b></td><td>the root folder (by default <code>Documents\NordLabAI</code>), the only one the AI can access</td></tr>
+<tr><td><b>More</b></td><td>interface language (“Auto” follows Archicad), documents and CSV, export and import of settings, self-test</td></tr>
+<tr><td><b>License</b></td><td>14-day trial, entering the key, “Free this computer”, activation without internet</td></tr>
 </table>
 <div class="card tip">
-<b>The “Check” button</b> in the provider section makes a real, small request to the model. If it
+<b>“Save and check”</b> on the Connection tab makes a real, small request to the service. If it
 stays silent or complains, the problem is the key, the URL or the limit, not the add-in.
 </div>
 
