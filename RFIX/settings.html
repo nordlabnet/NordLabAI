@@ -104,6 +104,7 @@
         <optgroup id="ogCloud">
           <option value="deepseek">DeepSeek</option>
           <option value="openrouter">OpenRouter</option>
+          <option value="minimax">MiniMax</option>
           <option value="openai">OpenAI</option>
           <option value="gemini">Google Gemini</option>
           <option value="xai">xAI Grok</option>
@@ -144,6 +145,7 @@
         <option value="claude" data-i18n="mcpClaude"></option>
         <option value="claudecode">Claude Code</option>
         <option value="codex" data-i18n="mcpCodex"></option>
+        <option value="minimax">MiniMax Code</option>
         <option value="cursor">Cursor</option>
         <option value="vscode">VS Code (Copilot)</option>
         <option value="windsurf">Windsurf</option>
@@ -404,9 +406,9 @@ const TEXT = {
     tabFolders: "Folders",
     tabMore: "More",
     aiNordlab: "In the NordLab chat",
-    aiNordlabHint: "Chat right in the NordLabAI palette. Connect one or more AI services (DeepSeek, OpenRouter, OpenAI…) or a local model; pay per use.",
+    aiNordlabHint: "Chat right in the NordLabAI palette. Connect one or more AI services (DeepSeek, OpenRouter, MiniMax, OpenAI…) or a local model; pay per use.",
     aiExternal: "In another program",
-    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… The program works with the open Archicad project; your subscription there covers it.",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, MiniMax Code, Cursor, LM Studio… The program works with the open Archicad project; your subscription there covers it.",
     aiDiff: "How do they differ?",
     diffNordlab: "<b>In the NordLab chat</b>: the chat is inside Archicad, the model is picked above the message box. You need a service key (pay per request) or a local model (Ollama, LM Studio) that is free but weaker.",
     diffExternal: "<b>In another program</b>: if you already pay for Claude or ChatGPT, or work in Cursor or VS Code. You write there; Archicad stays open next to it.",
@@ -452,7 +454,8 @@ const TEXT = {
     searchKeySaved: "Search key saved",
     docsNeedDeepseek: "Documents are read by DeepSeek: connect DeepSeek on the Connection tab (the chat can use another service).",
     transferTitle: "Move settings to another computer",
-    transferHint: "API keys are never exported: paste them again on the other computer."
+    transferHint: "API keys are never exported: paste them again on the other computer.",
+    whereMinimax: "MiniMax Code: Settings → MCP → add a server in JSON mode and paste this text (or add the nordlab block to mcpServers in %USERPROFILE%\\.minimax\\mcp.json). Save and start a new chat."
   },
   ru: {
     aiTitle: "Где вы общаетесь с ИИ",
@@ -565,9 +568,9 @@ const TEXT = {
     tabFolders: "Папки",
     tabMore: "Дополнительно",
     aiNordlab: "В чате NordLab",
-    aiNordlabHint: "Чат прямо в палитре NordLabAI. Подключите один или несколько сервисов ИИ (DeepSeek, OpenRouter, OpenAI…) или локальную модель; оплата за запросы.",
+    aiNordlabHint: "Чат прямо в палитре NordLabAI. Подключите один или несколько сервисов ИИ (DeepSeek, OpenRouter, MiniMax, OpenAI…) или локальную модель; оплата за запросы.",
     aiExternal: "Во внешней программе",
-    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… Программа работает с открытым проектом Archicad, оплата — вашей подпиской в ней.",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, MiniMax Code, Cursor, LM Studio… Программа работает с открытым проектом Archicad, оплата — вашей подпиской в ней.",
     aiDiff: "Чем отличаются?",
     diffNordlab: "<b>В чате NordLab</b>: чат внутри Archicad, модель выбирается над полем ввода. Нужен ключ сервиса (оплата за запросы) или локальная модель (Ollama, LM Studio) — бесплатно, но слабее.",
     diffExternal: "<b>Во внешней программе</b>: если вы уже платите за Claude или ChatGPT или работаете в Cursor или VS Code. Пишете там, Archicad открыт рядом.",
@@ -613,7 +616,8 @@ const TEXT = {
     searchKeySaved: "Ключ поиска сохранён",
     docsNeedDeepseek: "Документы читает DeepSeek: подключите DeepSeek на вкладке «Подключение» (чат может работать с другим сервисом).",
     transferTitle: "Перенос настроек на другой компьютер",
-    transferHint: "API-ключи не экспортируются: на другом компьютере вставьте их заново."
+    transferHint: "API-ключи не экспортируются: на другом компьютере вставьте их заново.",
+    whereMinimax: "MiniMax Code: «Настройки» → MCP → добавьте сервер в режиме JSON и вставьте этот текст (или добавьте блок nordlab в mcpServers файла %USERPROFILE%\\.minimax\\mcp.json). Сохраните и начните новый чат."
   },
   es: {
     aiTitle: "Dónde habla con la IA",
@@ -726,9 +730,9 @@ const TEXT = {
     tabFolders: "Carpetas",
     tabMore: "Más",
     aiNordlab: "En el chat de NordLab",
-    aiNordlabHint: "Chat directamente en la paleta de NordLabAI. Conecte uno o varios servicios de IA (DeepSeek, OpenRouter, OpenAI…) o un modelo local; pago por uso.",
+    aiNordlabHint: "Chat directamente en la paleta de NordLabAI. Conecte uno o varios servicios de IA (DeepSeek, OpenRouter, MiniMax, OpenAI…) o un modelo local; pago por uso.",
     aiExternal: "En otro programa",
-    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… El programa trabaja con el proyecto abierto de Archicad; lo cubre su suscripción en él.",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, MiniMax Code, Cursor, LM Studio… El programa trabaja con el proyecto abierto de Archicad; lo cubre su suscripción en él.",
     aiDiff: "¿En qué se diferencian?",
     diffNordlab: "<b>En el chat de NordLab</b>: el chat está dentro de Archicad y el modelo se elige encima del cuadro de mensaje. Necesita la clave de un servicio (pago por consulta) o un modelo local (Ollama, LM Studio), gratuito pero más débil.",
     diffExternal: "<b>En otro programa</b>: si ya paga Claude o ChatGPT, o trabaja en Cursor o VS Code. Escribe allí; Archicad sigue abierto al lado.",
@@ -774,7 +778,8 @@ const TEXT = {
     searchKeySaved: "Clave de búsqueda guardada",
     docsNeedDeepseek: "Los documentos los lee DeepSeek: conecte DeepSeek en la pestaña Conexión (el chat puede usar otro servicio).",
     transferTitle: "Llevar los ajustes a otro equipo",
-    transferHint: "Las claves API nunca se exportan: péguelas de nuevo en el otro equipo."
+    transferHint: "Las claves API nunca se exportan: péguelas de nuevo en el otro equipo.",
+    whereMinimax: "MiniMax Code: Ajustes → MCP → añada un servidor en modo JSON y pegue este texto (o añada el bloque nordlab a mcpServers en %USERPROFILE%\\.minimax\\mcp.json). Guarde e inicie un chat nuevo."
   },
   de: {
     aiTitle: "Wo Sie mit der KI sprechen",
@@ -887,9 +892,9 @@ const TEXT = {
     tabFolders: "Ordner",
     tabMore: "Weiteres",
     aiNordlab: "Im NordLab-Chat",
-    aiNordlabHint: "Chat direkt in der NordLabAI-Palette. Verbinden Sie einen oder mehrere KI-Dienste (DeepSeek, OpenRouter, OpenAI…) oder ein lokales Modell; Bezahlung pro Nutzung.",
+    aiNordlabHint: "Chat direkt in der NordLabAI-Palette. Verbinden Sie einen oder mehrere KI-Dienste (DeepSeek, OpenRouter, MiniMax, OpenAI…) oder ein lokales Modell; Bezahlung pro Nutzung.",
     aiExternal: "In einem anderen Programm",
-    aiExternalHint: "Claude Desktop, Claude Code, Codex, Cursor, LM Studio… Das Programm arbeitet mit dem offenen Archicad-Projekt; Ihr Abo dort deckt es ab.",
+    aiExternalHint: "Claude Desktop, Claude Code, Codex, MiniMax Code, Cursor, LM Studio… Das Programm arbeitet mit dem offenen Archicad-Projekt; Ihr Abo dort deckt es ab.",
     aiDiff: "Was ist der Unterschied?",
     diffNordlab: "<b>Im NordLab-Chat</b>: Der Chat ist in Archicad, das Modell wird über dem Eingabefeld gewählt. Sie brauchen den Schlüssel eines Dienstes (Bezahlung pro Anfrage) oder ein lokales Modell (Ollama, LM Studio), kostenlos, aber schwächer.",
     diffExternal: "<b>In einem anderen Programm</b>: wenn Sie schon für Claude oder ChatGPT zahlen oder in Cursor oder VS Code arbeiten. Sie schreiben dort, Archicad bleibt daneben offen.",
@@ -935,7 +940,8 @@ const TEXT = {
     searchKeySaved: "Suchschlüssel gespeichert",
     docsNeedDeepseek: "Dokumente liest DeepSeek: Verbinden Sie DeepSeek auf der Registerkarte Verbindung (der Chat kann einen anderen Dienst nutzen).",
     transferTitle: "Einstellungen auf einen anderen Computer übertragen",
-    transferHint: "API-Schlüssel werden nie exportiert: Fügen Sie sie auf dem anderen Computer erneut ein."
+    transferHint: "API-Schlüssel werden nie exportiert: Fügen Sie sie auf dem anderen Computer erneut ein.",
+    whereMinimax: "MiniMax Code: Einstellungen → MCP → Server im JSON-Modus hinzufügen und diesen Text einfügen (oder den nordlab-Block in mcpServers von %USERPROFILE%\\.minimax\\mcp.json ergänzen). Speichern und einen neuen Chat starten."
   }
 };
 
@@ -995,6 +1001,7 @@ let settings = Object.assign({}, DEFAULTS);
 const PROVIDERS = {
   deepseek:   { name: 'DeepSeek',      url: 'https://api.deepseek.com', hint: 'platform.deepseek.com → API keys' },
   openrouter: { name: 'OpenRouter',    url: 'https://openrouter.ai/api/v1', hint: 'openrouter.ai/keys' },
+  minimax:    { name: 'MiniMax',       url: 'https://api.minimax.io/v1', hint: 'platform.minimax.io → API Keys' },
   openai:     { name: 'OpenAI',        url: 'https://api.openai.com/v1', hint: 'platform.openai.com → API keys' },
   gemini:     { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', hint: 'aistudio.google.com → Get API key' },
   xai:        { name: 'xAI Grok',      url: 'https://api.x.ai/v1', hint: 'console.x.ai' },
@@ -1266,6 +1273,8 @@ const MCP_APPS = {
   codex:      { where: 'whereCodex',
                 text: (cmd, args) => '[mcp_servers.nordlab]\ncommand = ' + tomlLiteral(cmd) +
                                      '\nargs = [' + args.map(tomlLiteral).join(', ') + ']\nstartup_timeout_sec = 30' },
+  minimax:    { where: 'whereMinimax',
+                text: (cmd, args) => JSON.stringify({ mcpServers: { nordlab: { type: 'stdio', command: cmd, args: args } } }, null, 2) },
   cursor:     { where: 'whereCursor', text: mcpJson },
   vscode:     { where: 'whereVscode',
                 text: (cmd, args) => JSON.stringify({ servers: { nordlab: { type: 'stdio', command: cmd, args: args } } }, null, 2) },
