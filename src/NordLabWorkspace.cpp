@@ -317,9 +317,11 @@ std::string	JournalFind (const std::string& payloadJson)
 	const std::string	status = GetJsonString (payloadJson, "status", "");
 	const std::string	command = GetJsonString (payloadJson, "command", "");
 	const std::string	contains = GetJsonString (payloadJson, "contains", "");
-	int					sinceMinutes = std::atoi (GetJsonString (payloadJson, "sinceMinutes", "0").c_str ());
-	int					sinceDays = std::atoi (GetJsonString (payloadJson, "sinceDays", "30").c_str ());
-	int					limit = std::atoi (GetJsonString (payloadJson, "limit", "20").c_str ());
+	// The page sends numbers, not strings: GetJsonString would read the next key's
+	// quote instead, and the 10-minute repeat window silently became 30 days.
+	int					sinceMinutes = GetJsonInt (payloadJson, "sinceMinutes", 0);
+	int					sinceDays = GetJsonInt (payloadJson, "sinceDays", 30);
+	int					limit = GetJsonInt (payloadJson, "limit", 20);
 
 	if (limit < 1)
 		limit = 20;

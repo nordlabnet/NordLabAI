@@ -4106,7 +4106,9 @@ async function send() {
                 // A write that already succeeded with the same parameters minutes ago
                 // is worth a question: the agent tends to repeat itself after a reload.
                 const risk = commandRisk(args.command);
-                const dup = (risk === 'write' || risk === 'delete')
+                // Selection, highlight and zoom change no model data: repeating them is normal.
+                const harmless = risk === 'write' && /(Select|Highlight|Zoom)/.test(String(args.command || ''));
+                const dup = (risk === 'write' || risk === 'delete') && !harmless
                   ? await findDuplicate(args.command, args.params) : null;
                 const minutes = dup ? Math.max(1, Math.round((Date.now() - new Date(dup.ts).getTime()) / 60000)) : 0;
 
