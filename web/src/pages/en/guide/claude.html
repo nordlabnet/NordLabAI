@@ -1,0 +1,34 @@
+---
+title: With Claude, ChatGPT, Cursor
+---
+<h1>With Claude, ChatGPT, Cursor</h1>
+<p class="intro">If you already pay for Claude or ChatGPT, or work in Cursor and VS Code, these programs can drive Archicad through NordLabAI. You write there, Archicad is open next to it, and your subscription pays.</p>
+<div class="note"><b>A NordLabAI license is needed here too</b>The other program works through NordLabAI commands; they run while the trial or a key is active.</div>
+
+<h2>Claude Desktop (Pro or Max) — the simplest way</h2>
+<ol class="do">
+  <li>Install <b>Claude Desktop</b> and sign in.</li>
+  <li>In Archicad: <span class="ui">NordLabAI → Settings → Connection</span>, choose <span class="ui">In another program</span>, program <span class="ui">Claude Desktop</span>.</li>
+  <li>Press <span class="ui">Connect to Claude</span>. Claude Desktop offers to install the NordLab extension — press <span class="ui">Install</span>.
+    {{shot:claude-connect|Settings: connecting to Claude Desktop}}
+  </li>
+  <li>In Claude Desktop open a <b>new</b> chat and write: <span class="say">Check the Archicad status via NordLab</span>. Then give it any task, as in the NordLab chat.
+    {{shot:claude-desktop|Claude Desktop working on an Archicad project through NordLab}}
+  </li>
+</ol>
+
+<h2>Claude Code, Codex (ChatGPT), Cursor, VS Code, Windsurf, LM Studio</h2>
+<p>These programs need <b>Node.js 22 or newer</b> (nodejs.org, LTS version).</p>
+<ol class="do">
+  <li>In Settings choose <span class="ui">In another program</span> and your program in the list.</li>
+  <li>The add-on shows the ready configuration text and where it goes. Press <span class="ui">Copy</span>.</li>
+  <li>Paste it as described: for Claude Code and Codex it is a command for the command prompt; for Cursor, VS Code, Windsurf and LM Studio it goes into their MCP settings file.</li>
+  <li>Start a <b>new</b> chat in the program: <span class="say">Check the Archicad status via NordLab</span>.</li>
+</ol>
+
+<h2>Good to know</h2>
+<ul>
+  <li>Archicad with the project must be open.</li>
+  <li>Use a strong model: small local models struggle with hundreds of commands.</li>
+  <li>The same protection applies: risky commands need confirmation in the program, and everything is undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd> in Archicad.</li>
+</ul>

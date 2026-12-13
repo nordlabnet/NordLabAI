@@ -1,0 +1,63 @@
+---
+title: Settings and AI services
+---
+<h1>Settings and AI services</h1>
+<p class="intro"><span class="ui">NordLabAI → Settings</span>. Everything is saved at once; there is no Save button.</p>
+
+<h2>Tabs</h2>
+<div class="table-wrap"><table>
+<tr><th>Tab</th><th>What is there</th></tr>
+<tr><td>Connection</td><td>Where you talk to the AI (in the NordLab chat or in another program), connected AI services and their keys</td></tr>
+<tr><td>Privacy</td><td>Web search, permission to send documents to the cloud</td></tr>
+<tr><td>Folders</td><td>The NordLabAI root folder — the only one the AI can access</td></tr>
+<tr><td>More</td><td>Interface language, document and CSV options, export and import of settings, self-test</td></tr>
+<tr><td>License</td><td>Trial, key, moving, offline activation — see <a href="{{L}}/guide/license/">License</a></td></tr>
+</table></div>
+
+<h2>Where you talk to the AI</h2>
+<ul>
+  <li><b>In the NordLab chat</b> — the chat in the Archicad palette. Needs an AI service key (pay per request) or a local model (free but weaker).</li>
+  <li><b>In another program</b> — Claude Desktop, Claude Code, Codex, Cursor, VS Code and others drive Archicad, paid by your subscription there. See <a href="{{L}}/guide/claude/">With Claude, ChatGPT, Cursor</a>.</li>
+</ul>
+<p>You can use both. Note: <b>a subscription is not an API key</b>. Claude Pro or ChatGPT Plus work only in their own apps, so the chat inside Archicad needs a separate key.</p>
+{{shot:settings-connection|Settings → Connection}}
+
+<h2 id="keys">Which service and where to get a key</h2>
+<div class="table-wrap"><table>
+<tr><th>Service</th><th>Why</th><th>Where to get the key</th></tr>
+<tr><td><b>DeepSeek</b></td><td>The best start: cheap and good with Archicad commands</td><td>platform.deepseek.com → API keys</td></tr>
+<tr><td>OpenRouter</td><td>One key for hundreds of models, including Claude, GPT, Gemini</td><td>openrouter.ai/keys</td></tr>
+<tr><td>OpenAI</td><td>GPT models</td><td>platform.openai.com → API keys</td></tr>
+<tr><td>Google Gemini</td><td>Has a free tier</td><td>aistudio.google.com → Get API key</td></tr>
+<tr><td>MiniMax, Mistral, Grok, Groq, Together, Qwen</td><td>Alternatives</td><td>In each service’s console</td></tr>
+<tr><td>Ollama, LM Studio</td><td>Local: data never leaves the computer; needs a strong GPU</td><td>No key needed</td></tr>
+<tr><td>Your own server</td><td>Any OpenAI-compatible address (corporate gateway)</td><td>From your administrator</td></tr>
+</table></div>
+<ol class="do">
+  <li>Press <span class="ui">+ Connect a service…</span> and choose the service.</li>
+  <li>Paste the key. It is stored in <b>Windows Credential Manager</b>, not in a file.</li>
+  <li><span class="ui">Save and check</span> sends a real small request. “works · N models” — done. An error means the key, the balance or the address, not the add-on.</li>
+</ol>
+{{shot:settings-add-service|The service is connected and checked}}
+<div class="tip"><b>What it costs</b>Usually a few cents per task; the price of each model is shown in the model picker in the chat. Topping up 5–10 dollars lasts a long time.</div>
+
+<h2>Web search</h2>
+<p>Tab <span class="ui">Privacy</span>. To let the AI check facts online (codes, product data), connect a search service — Brave, Tavily, SerpAPI or Yandex — with its key. Without a key no search runs: the model answers from its own knowledge and says it did not check.</p>
+
+<h2>Folders</h2>
+<p>The NordLabAI root folder (by default <code>Documents\NordLabAI</code>) is the only place on disk the AI can access:</p>
+<ul>
+  <li><code>scenarios</code> — scenarios;</li>
+  <li><code>data\in</code> — incoming files (read only);</li>
+  <li><code>data\out</code> — CSV exports and other results;</li>
+  <li><code>trash</code> — deleted items, with a date.</li>
+</ul>
+<p><span class="ui">Check / create</span> creates missing folders.</p>
+{{shot:settings-folders|Settings → Folders}}
+
+<h2>More</h2>
+<ul>
+  <li><b>Interface language</b>: “Auto” follows Archicad, or English, German, Spanish, Russian. Commands are searched in all four languages either way.</li>
+  <li><b>Export / import settings</b> — move settings to another computer (keys are not exported — paste them again).</li>
+  <li><b>Self-test</b> — a quick check that the add-on, folders and the link to Archicad are fine. Useful when writing to support.</li>
+</ul>

@@ -1,0 +1,42 @@
+---
+title: When something goes wrong
+---
+<h1>When something goes wrong</h1>
+<p class="intro">The most common situations and what to do. Still stuck? Write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a> with the error text and the result of <span class="ui">Settings → More → Run self-test</span>.</p>
+
+<h2>No NordLabAI menu</h2>
+<ol>
+  <li>Quit Archicad completely and open it again.</li>
+  <li>Archicad just installed? Start it once, close it, and run NordLabAI Setup again — it adds the missing settings.</li>
+  <li>Check <span class="ui">Options → Add-On Manager</span> in Archicad: NordLabAI should be listed and enabled.</li>
+  <li>Archicad is not 27–30? The add-on works only with those.</li>
+</ol>
+
+<h2>Errors in the chat</h2>
+<div class="table-wrap"><table>
+<tr><th>You see</th><th>What to do</th></tr>
+<tr><td>“The selected AI service is not connected”</td><td>Connect the service in Settings → Connection or pick another model above the input</td></tr>
+<tr><td>401 / 403</td><td>Wrong key or no balance. Check it with “Check” in Settings and the balance in the service’s console</td></tr>
+<tr><td>HTTP 400</td><td>The service rejected the request; its explanation is in the error. Another model often helps</td></tr>
+<tr><td>429</td><td>Too many requests — wait a minute</td></tr>
+<tr><td>“Step limit reached”</td><td>Write “continue”</td></tr>
+<tr><td>“The trial has ended”</td><td>Enter a key: Settings → License</td></tr>
+</table></div>
+
+<h2>Archicad commands</h2>
+<div class="table-wrap"><table>
+<tr><th>You see</th><th>What to do</th></tr>
+<tr><td>“No connection to Archicad”</td><td>Restart Archicad; check the add-on is enabled in the Add-On Manager</td></tr>
+<tr><td>Empty table or “0 found”</td><td>Check the story and the range; say where to look: “on all stories”</td></tr>
+<tr><td>MEP commands unavailable in Archicad 28</td><td>Install the Archicad 28 update (the MEP API arrived in 28.3)</td></tr>
+<tr><td>Archicad freezes for a second</td><td>Normal: the command runs right in Archicad. Long operations are better as a scenario</td></tr>
+</table></div>
+
+<h2>Scenarios</h2>
+<ul>
+  <li><b>“No data received”</b> — the scenario did not get its result. Make sure the Application palette is open: it runs scenarios.</li>
+  <li>The reason for any error is in the log at the bottom of the scenario palette.</li>
+</ul>
+
+<h2>Archicad closed</h2>
+<p>Send us the bug report from <code>C:\Users\&lt;name&gt;\Graphisoft\BugReporting-&lt;version&gt;</code> and describe what you were doing. It shows exactly what happened.</p>

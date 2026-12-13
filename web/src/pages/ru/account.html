@@ -1,0 +1,20 @@
+---
+title: Кабинет
+nav: account
+description: Посмотреть, на каких компьютерах активирован ключ NordLabAI, и освободить место.
+---
+<div class="wrap page-head">
+  <h1>Кабинет</h1>
+  <p>Введите ключ из письма о покупке: покажем, на каких компьютерах он активирован, и вы сможете освободить место — например, если старый компьютер сломался или ушёл сотрудник.</p>
+</div>
+<section class="wrap" id="account">
+  <div class="panel">
+    <form>
+      <label for="key">Лицензионный ключ</label>
+      <div class="form-row"><input id="key" name="key" type="text" placeholder="NLAI-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Показать</button></div>
+    </form>
+    <p class="msg"></p>
+    <div class="seats-out"></div>
+  </div>
+  <p class="small" style="margin-top:16px">Ключ — это и есть доступ к кабинету: храните его как пароль. Потеряли ключ? Напишите на <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a> с адреса, на который пришло письмо о покупке.</p>
+</section>

@@ -1,0 +1,20 @@
+---
+title: Account
+nav: account
+description: See which computers use your NordLabAI key and release a seat.
+---
+<div class="wrap page-head">
+  <h1>Account</h1>
+  <p>Enter the key from your purchase e-mail: we show the computers it is activated on, and you can release a seat — for example when an old computer broke or a colleague left.</p>
+</div>
+<section class="wrap" id="account">
+  <div class="panel">
+    <form>
+      <label for="key">License key</label>
+      <div class="form-row"><input id="key" name="key" type="text" placeholder="NLAI-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Show</button></div>
+    </form>
+    <p class="msg"></p>
+    <div class="seats-out"></div>
+  </div>
+  <p class="small" style="margin-top:16px">The key is your access to this page: keep it like a password. Lost it? Write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a> from the address you bought with.</p>
+</section>

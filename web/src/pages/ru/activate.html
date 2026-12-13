@@ -1,0 +1,29 @@
+---
+title: Активация без интернета
+nav: none
+description: Активировать NordLabAI на компьютере без интернета по коду запроса.
+---
+<div class="wrap page-head">
+  <h1>Активация без интернета</h1>
+  <p>Для компьютера, на котором нет интернета. Понадобится любое другое устройство с интернетом — телефон тоже подойдёт.</p>
+</div>
+<section class="wrap" id="offline">
+  <ol class="do">
+    <li>На компьютере без интернета: <span class="ui">NordLabAI → Настройки → Лицензия</span>, введите ключ, раскройте <span class="ui">Активация без интернета</span> и нажмите <span class="ui">Показать код запроса</span>. Перенесите код сюда (флешкой, письмом себе, фото — как удобно).</li>
+    <li>Вставьте код ниже и нажмите <span class="ui">Получить лицензию</span>.</li>
+    <li>Перенесите полученный текст обратно, вставьте в поле <span class="ui">Вставьте сюда текст лицензии</span> и нажмите <span class="ui">Загрузить лицензию</span>.</li>
+  </ol>
+  <div class="panel">
+    <form>
+      <label for="code">Код запроса из NordLabAI</label>
+      <textarea id="code" name="code" spellcheck="false"></textarea>
+      <p style="margin-top:12px"><button class="btn" type="submit">Получить лицензию</button></p>
+    </form>
+    <p class="msg"></p>
+    <div class="offline-result" hidden>
+      <label for="license">Текст лицензии</label>
+      <textarea id="license" name="license" readonly></textarea>
+      <p style="margin-top:12px"><button class="btn btn--ghost" type="button" data-copy>Скопировать</button></p>
+    </div>
+  </div>
+</section>

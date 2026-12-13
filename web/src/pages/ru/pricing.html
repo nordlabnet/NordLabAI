@@ -1,0 +1,64 @@
+---
+title: Цены
+nav: pricing
+description: NordLabAI — разовая покупка без подписки. Solo, Team на 5 компьютеров, Office от 10. Все обновления 2.x включены, 14 дней бесплатно.
+---
+<div class="wrap page-head">
+  <h1>Один раз заплатили — пользуетесь</h1>
+  <p>Без подписки. Все обновления версии 2.x включены. {{cfg:trialDays}} дней бесплатно, без карты. Налоги рассчитываются при оплате по стране покупателя.</p>
+</div>
+<section class="wrap">
+  <div class="plans">
+    <div class="plan">
+      <h3>Solo</h3>
+      <p class="who">Для архитектора на одном компьютере.</p>
+      <p class="price">{{price:solo}}</p>
+      <p class="per">один раз · 1 компьютер</p>
+      <ul><li>Все возможности</li><li>Archicad 27, 28, 29, 30</li><li>Обновления 2.x</li><li>Перенос на новый компьютер</li></ul>
+      <button class="btn" data-buy="solo">Купить Solo</button>
+      <p class="msg"></p>
+    </div>
+    <div class="plan plan--main" data-badge="Для бюро">
+      <h3>Team</h3>
+      <p class="who">Для небольшого бюро: один ключ на пятерых.</p>
+      <p class="price">{{price:team}}</p>
+      <p class="per">один раз · 5 компьютеров</p>
+      <ul><li>Всё из Solo</li><li>Один ключ на команду</li><li>Места переносятся в кабинете</li><li>Установка по сети с ключом</li></ul>
+      <button class="btn" data-buy="team">Купить Team</button>
+      <p class="msg"></p>
+    </div>
+    <div class="plan">
+      <h3>Office</h3>
+      <p class="who">Для офиса от {{cfg:prices.officeMin}} рабочих мест.</p>
+      <p class="price">{{price:officeSeat}} <small>за место</small></p>
+      <p class="per">один раз · от {{cfg:prices.officeMin}} компьютеров</p>
+      <div class="seats"><label for="seats" style="margin:0">Мест</label><input id="seats" type="number" name="seats" min="{{cfg:prices.officeMin}}" max="500" value="{{cfg:prices.officeMin}}" data-each="{{cfg:prices.officeSeat}}" data-currency="{{cfg:prices.currency}}"> <span>= <b data-total></b></span></div>
+      <ul><li>Всё из Team</li><li>Счёт на компанию</li><li>Приоритетная поддержка</li></ul>
+      <button class="btn" data-buy="office">Купить Office</button>
+      <p class="msg"></p>
+    </div>
+  </div>
+  <p class="small" style="margin-top:16px">Оплата через Stripe: карта, Apple Pay, Google Pay, SEPA. Ключ приходит на e-mail сразу после оплаты и показывается на странице. Возврат в течение 14 дней — без вопросов.</p>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>Что входит и что нет</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Входит в цену</th><th>Оплачивается отдельно</th></tr>
+      <tr><td>Плагин и все обновления 2.x</td><td>Запросы к сервису ИИ, если вы пользуетесь чатом внутри Archicad (ваш ключ DeepSeek, OpenAI и т.п.; обычно центы за задачу)</td></tr>
+      <tr><td>Каталог 832 команд, сценарии, документы</td><td>Подписка Claude или ChatGPT — если хотите работать через них</td></tr>
+      <tr><td>Поддержка по e-mail</td><td>Будущая версия 3.0 — со скидкой 50% для владельцев 2.x</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <h2>Вопросы об оплате</h2>
+    <details><summary>Можно ли перенести лицензию на другой компьютер?</summary><p>Да. В NordLabAI нажмите Настройки → Лицензия → «Освободить этот компьютер» и введите ключ на новом. Если старый компьютер недоступен — освободите место в <a href="{{L}}/account/">кабинете</a>.</p></details>
+    <details><summary>Нужен счёт на компанию?</summary><p>При оплате укажите название компании и VAT ID — Stripe выставит счёт-фактуру. Для оплаты переводом напишите на <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p></details>
+    <details><summary>Что, если нужно больше мест?</summary><p>Купите ещё один ключ нужной редакции или напишите нам — увеличим число мест у существующего ключа с доплатой разницы.</p></details>
+    <details><summary>Как вернуть деньги?</summary><p>В течение 14 дней после покупки напишите на {{cfg:supportEmail}}. Ключ отключится, деньги вернутся тем же способом. <a href="{{L}}/legal/refund/">Условия возврата</a>.</p></details>
+  </div>
+</section>

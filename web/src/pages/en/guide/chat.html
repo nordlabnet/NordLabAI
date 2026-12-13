@@ -1,0 +1,62 @@
+---
+title: Chat and the four modes
+---
+<h1>Chat and the four modes</h1>
+<p class="intro">The <span class="ui">NordLabAI → Application</span> palette is where 90% of the work happens.</p>
+
+<h2>What is where</h2>
+{{shot:app-chat|The Application palette: workspaces, chat, modes, model choice}}
+<div class="table-wrap"><table>
+<tr><th>Where</th><th>What it is</th></tr>
+<tr><td>Left</td><td><b>Workspaces</b> — folders per project or topic — and <b>dialogs</b> inside them. History, journal and instructions live in the workspace.</td></tr>
+<tr><td>Middle</td><td>The conversation: your messages, commands run, answers.</td></tr>
+<tr><td>Above the input</td><td>Mode (Ask, Plan, Create, Agent) and the AI model.</td></tr>
+<tr><td>Paper clip</td><td>Attach a document: PDF, Excel, Word, an image.</td></tr>
+<tr><td>Right (button in the header)</td><td>The plan and scenario panel.</td></tr>
+</table></div>
+
+<h2>Four modes</h2>
+<p>The mode decides <b>what the add-on is allowed to do</b>, not just the answer style.</p>
+<div class="table-wrap"><table>
+<tr><th>Mode</th><th>Can</th><th>Cannot</th><th>When</th></tr>
+<tr><td><b>Ask</b></td><td>Read the model, search the web, read documents</td><td>Change the model</td><td>How many, where, which, why</td></tr>
+<tr><td><b>Plan</b></td><td>The same + a step plan in the right panel</td><td>Change the model</td><td>Preparing complex work</td></tr>
+<tr><td><b>Create</b></td><td>Build a scenario: parameters, steps, palette</td><td>Change the model</td><td>A button for a frequent task</td></tr>
+<tr><td><b>Agent</b></td><td>Select, create, change, delete</td><td>—</td><td>The actual work on the model</td></tr>
+</table></div>
+<div class="tip"><b>Why the limits</b>In Ask mode the add-on does not even give the AI the commands that change anything. Protection from “and while you’re at it, move the walls”.</div>
+
+<h2>Reading an answer</h2>
+<div class="table-wrap"><table>
+<tr><th>You see</th><th>It means</th></tr>
+<tr><td>A blue card</td><td>Your message</td></tr>
+<tr><td>Grey lines</td><td>Which command ran, with which parameters, and what Archicad answered</td></tr>
+<tr><td>Green tick ✓</td><td>The command succeeded; often with “elements: 12”</td></tr>
+<tr><td>A red line</td><td>An error — with the real text from Archicad or the AI service</td></tr>
+<tr><td>A “Run / Cancel” card</td><td>A risky action waits for your decision</td></tr>
+<tr><td>A link or file path</td><td>Click opens it; <kbd>Ctrl</kbd>+click copies it</td></tr>
+</table></div>
+
+<h2>Confirming actions</h2>
+<p>Deleting and changes to 10 or more elements always show a card: what the action is, how many elements it affects, and <span class="ui">Run</span> and <span class="ui">Cancel</span>. “Details” shows the exact command parameters.</p>
+{{shot:confirm-card|Confirmation card: delete 14 elements}}
+<p>If the same command with the same parameters ran a moment ago, the add-on asks whether to repeat it.</p>
+
+<h2>Choosing the model</h2>
+<p>The model name is above the input. Click it to pick another one from the connected services; each shows its price per million tokens. Every dialog remembers its model. Star your favourites.</p>
+{{shot:model-picker|Choosing a model in the chat}}
+
+<h2>Workspaces and instructions</h2>
+<ul>
+  <li><b>＋</b> in the left list creates a workspace — for example one per project.</li>
+  <li>A workspace has <b>instructions</b> (the sheet button): agreements added to every request. For example: “The section property is called Section_No. Give dimensions in millimetres.”</li>
+  <li>A dialog is a separate conversation. Start a new one for a new task: the AI will be more accurate.</li>
+</ul>
+{{shot:workspace-instructions|Workspace instructions}}
+
+<h2>Plan</h2>
+<p>In <span class="ui">Plan</span> mode describe a large task — a list of steps appears on the right. Adjust it in words, then press <span class="ui">Build</span>: the add-on goes on to carry it out step by step.</p>
+{{shot:plan-panel|Plan mode: steps in the right panel}}
+
+<h2>Long tasks</h2>
+<p>The Agent makes up to 50 steps per turn. If the task is bigger it stops and says so; write <span class="say">continue</span>. Stop at any moment with <span class="ui">Stop</span>.</p>

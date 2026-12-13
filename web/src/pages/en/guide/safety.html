@@ -1,0 +1,42 @@
+---
+title: Safety and data
+---
+<h1>Safety and data</h1>
+<p class="intro">AI sometimes makes mistakes. NordLabAI is built so that a mistake is visible before it reaches the model, and can be undone.</p>
+
+<h2>What protects the model</h2>
+<ul>
+  <li><b>Modes.</b> Ask, Plan and Create cannot change the model: the add-on does not even give the AI the commands that change anything.</li>
+  <li><b>Confirmation.</b> Deleting and changes to 10+ elements only after you press <span class="ui">Run</span>, with a description: what and how many.</li>
+  <li><b>Blocked commands.</b> Some commands are blocked in the add-on itself — quitting Archicad, for example. Neither the AI nor a scenario can run them.</li>
+  <li><b>Repeat guard.</b> If the same command just ran, the add-on asks again.</li>
+  <li><b>Undo.</b> Everything is undone with the usual <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+  <li><b>Journal.</b> Every command is logged: what, when, with which parameters and the result.</li>
+  <li><b>One folder.</b> On disk the AI reads and writes only in the NordLabAI root folder.</li>
+</ul>
+
+<h2>What goes where</h2>
+<div class="table-wrap"><table>
+<tr><th>What</th><th>Where</th><th>When</th></tr>
+<tr><td>Your question, data of the elements found (types, sizes, properties, story and layer names)</td><td>The AI service you connected</td><td>With every chat message</td></tr>
+<tr><td>The whole .pln project file</td><td>Nowhere</td><td>Never</td></tr>
+<tr><td>Attached documents</td><td>A cloud document-reading service</td><td>Only if enabled in Privacy</td></tr>
+<tr><td>Search query</td><td>The search service (Brave, Tavily…)</td><td>Only if search is connected</td></tr>
+<tr><td>License key, computer name, hashes of its identifiers</td><td>The NordLab license server</td><td>On activation and every 30 days</td></tr>
+</table></div>
+<p>With a local model (Ollama, LM Studio) project data never leaves the computer. Details — <a href="{{L}}/legal/privacy/">Privacy</a>.</p>
+
+<h2>Keys</h2>
+<p>AI service keys are kept in Windows Credential Manager under your account, not in text files. They are not included when settings are exported.</p>
+
+<h2>Where the files are</h2>
+<div class="table-wrap"><table>
+<tr><th>What</th><th>Where</th></tr>
+<tr><td>Settings, license</td><td><code>%APPDATA%\NordLabAI</code></td></tr>
+<tr><td>Dialogs, journal, workspace instructions</td><td><code>&lt;workspace folder&gt;\.nordlab</code></td></tr>
+<tr><td>Scenarios</td><td><code>Documents\NordLabAI\scenarios</code></td></tr>
+<tr><td>Attachments</td><td><code>Documents\NordLabAI\data\in\attachments</code></td></tr>
+<tr><td>CSV exports</td><td><code>Documents\NordLabAI\data\out</code></td></tr>
+<tr><td>Trash</td><td><code>Documents\NordLabAI\trash</code></td></tr>
+</table></div>
+<p><b>Backup</b> — copy <code>%APPDATA%\NordLabAI</code> and <code>Documents\NordLabAI</code>.</p>

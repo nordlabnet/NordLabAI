@@ -131,6 +131,7 @@ function New-Msi([string]$language, [string]$culture) {
         "-culture", $culture,
         "-d", ("Payload={0}" -f $payload),
         "-d", ("Version={0}" -f $buildVersion),
+        "-d", ("ActiveSetupVersion={0}" -f ($buildVersion -replace '\.', ',')),
         "-d", ("Branding={0}" -f $branding),
         "-o", $msi
     )

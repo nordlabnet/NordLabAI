@@ -215,7 +215,7 @@ test('checkout builds a one-time payment session', async () => {
   assert.ok(sent.body.includes('line_items[0][quantity]=10')); // office starts at 10 seats
   assert.ok(sent.body.includes('metadata[seats]=10'));
   assert.ok(sent.body.includes('automatic_tax[enabled]=true'));
-  assert.ok(sent.body.includes('success_url=https://site.example/thanks?session_id={CHECKOUT_SESSION_ID}'));
+  assert.ok(sent.body.includes('success_url=https://site.example/en/thanks/?session_id={CHECKOUT_SESSION_ID}'));
   assert.equal((await call('POST', '/v1/checkout', { edition: 'solo' })).body.error, 'not_configured');
   assert.equal((await call('POST', '/v1/checkout', { edition: 'gold' })).status, 400);
 });

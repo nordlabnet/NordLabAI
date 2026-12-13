@@ -1,0 +1,33 @@
+---
+title: Scenarios
+---
+<h1>Scenarios</h1>
+<p class="intro">A scenario is a saved sequence of commands with parameters and its own palette. Build it once, then run it with a button — and so can your colleagues.</p>
+
+<h2>Run a ready scenario</h2>
+<ol class="do">
+  <li>Open <span class="ui">NordLabAI → Scenarios</span>, tab <span class="ui">Scenarios</span>.</li>
+  <li>Click the scenario card — its palette opens.</li>
+  <li>Fill in the parameters: story, height range and so on. Every field has a hint.</li>
+  <li>Press the run button. The Application palette opens by itself if it was closed — it runs the scenario.</li>
+  <li>Wait for the result table. If there is none, the reason is in the log at the bottom of the palette.
+    {{shot:scenario-palette|A scenario palette: parameters, buttons and the result table}}
+  </li>
+</ol>
+<div class="tip"><b>Dry run</b>Many scenarios have a dry run: it shows what the scenario would do without touching the model. Use it before the first real run.</div>
+
+<h2>Build your own</h2>
+<ol class="do">
+  <li>In the Application palette switch to <span class="ui">Create</span>.</li>
+  <li>Describe the task and parameters: <span class="say">I need a scenario: select windows of a chosen story by height range and show a table with ID, width, height and sill. Parameters: story, height from and to.</span></li>
+  <li>NordLabAI builds the scenario and previews its palette. Check fields and buttons and ask for changes in words: <span class="say">add a “Select marked” button</span>.
+    {{shot:create-scenario|Create mode: previewing the scenario palette}}
+  </li>
+  <li>Press <span class="ui">Save scenario</span> — it appears under Scenarios.</li>
+</ol>
+
+<h2>Share with colleagues</h2>
+<p>Each scenario is a folder in <code>Documents\NordLabAI\scenarios</code>. To give one to a colleague, copy its folder into the same <code>scenarios</code> folder on their computer. In an office it is handy to keep one shared scenarios folder on a server — set it as the root folder in <a href="{{L}}/guide/settings/">Settings → Folders</a>.</p>
+
+<h2>Deleting</h2>
+<p>Deleted scenarios do not vanish: they go to <code>Documents\NordLabAI\trash</code> with a date and can be restored.</p>

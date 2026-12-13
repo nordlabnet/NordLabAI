@@ -84,6 +84,17 @@
           <RegistryValue Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
         </RegistryKey>
       </Component>
+      <!-- Active Setup: Windows runs the registration once for every user at their next
+           sign-in, so deployments by GPO/Intune/SCCM (installed as SYSTEM) also reach the
+           HKCU of each architect. The version must grow with every release to re-run. -->
+      <Component Id="ActiveSetup" Guid="5B0E8C61-2D7F-4A39-8E15-C4A9D7F21E03">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Active Setup\Installed Components\NordLabAI">
+          <RegistryValue Type="string" Value="NordLabAI" />
+          <RegistryValue Name="StubPath" Type="string" Value='powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "[INSTALLFOLDER]scripts\Register-AddOn.ps1" -Mode install' />
+          <RegistryValue Name="Version" Type="string" Value="$(var.ActiveSetupVersion)" KeyPath="yes" />
+          <RegistryValue Name="IsInstalled" Type="integer" Value="1" />
+        </RegistryKey>
+      </Component>
       <Component Id="LicenseKey" Guid="BCDD4D0E-9D40-4E24-9DF9-664E010C7C13" Condition="LICENSEKEY">
         <RegistryKey Root="HKLM" Key="Software\NordLab\NordLabAI">
           <RegistryValue Name="LicenseKey" Type="string" Value="[LICENSEKEY]" KeyPath="yes" />

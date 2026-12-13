@@ -1,0 +1,123 @@
+---
+title: ИИ-ассистент внутри Archicad
+nav: home
+---
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Для Archicad 27 · 28 · 29 · 30</span>
+      <h1>Скажите Archicad словами, что сделать</h1>
+      <p class="lead">NordLabAI — ИИ-ассистент прямо в палитре Archicad. Он находит и считает элементы, меняет параметры, собирает таблицы и превращает повторяющуюся работу в кнопку. Перед каждым серьёзным изменением показывает, что именно сделает.</p>
+      <div class="btns">
+        <a class="btn" href="{{L}}/download/">Скачать — {{cfg:trialDays}} дней бесплатно</a>
+        <a class="btn btn--ghost" href="{{L}}/guide/first-steps/">Как это работает</a>
+      </div>
+      <div class="trust"><span>Разовая покупка, без подписки</span><span>Отмена обычным Ctrl+Z</span><span>Проект не уходит к нам</span></div>
+    </div>
+    <div class="chat-demo" aria-label="Пример диалога">
+      <p class="q">Сколько окон на 1-м этаже с низом ниже 900 мм?</p>
+      <p class="log">Окна на этаже «1 этаж» · найдено 48</p>
+      <p class="log">Отметка низа · прочитано 48</p>
+      <p class="a">Ниже 900 мм — <b>7 окон</b>: W-12, W-14, W-15, W-21, W-22, W-30, W-31. Выделил их в проекте.</p>
+      <p class="q">Подними им низ до 900 мм</p>
+      <p class="a"><b>Изменить 7 окон</b>: отметка низа → 900 мм.<br><span class="btns" style="margin-top:8px"><span class="btn btn--sm">Выполнить</span><span class="btn btn--sm btn--ghost">Отмена</span></span></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Что вы получаете</h2>
+      <p>Рутинные операции, на которые уходят часы кликов по Найти и выбрать, Свойствам и Спецификациям, — одной фразой.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><div class="ico">⌕</div><h3>Найти и посчитать</h3><p>«Выдели стены толщиной 120–150 мм», «Сколько дверей выше 2,1 м?». Ответ — с числом и выделением в модели.</p></div>
+      <div class="card"><div class="ico">✎</div><h3>Изменить модель</h3><p>Поднять, перенести, скопировать на этаж, поменять свойства. Удаление и массовые правки — только после вашего «Выполнить».</p></div>
+      <div class="card"><div class="ico">▦</div><h3>Таблицы и CSV</h3><p>«Таблица окон: ID, ширина, высота, низ» — в чате и файлом для Excel. Площади зон по этажам — за минуту.</p></div>
+      <div class="card"><div class="ico">▶</div><h3>Сценарии-кнопки</h3><p>Опишите повторяющуюся задачу — получите свою палитру с параметрами и пробным прогоном. Дальше — одной кнопкой, хоть всем офисом.</p></div>
+      <div class="card"><div class="ico">▤</div><h3>Документы</h3><p>PDF, Excel, Word: «сверь спецификацию поставщика с окнами в проекте» или «сделай CSV из таблицы на стр. 3».</p></div>
+      <div class="card"><div class="ico">◎</div><h3>Ваш выбор ИИ</h3><p>DeepSeek, OpenAI, Gemini, Claude, Mistral, локальные модели — или ваша подписка Claude и ChatGPT через Claude Desktop, Cursor и другие.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2>Три шага до первого результата</h2></div>
+    <div class="steps">
+      <div><h3>Установите</h3><p>Setup сам найдёт Archicad 27–30 на компьютере. Две минуты, без настроек и командной строки.</p></div>
+      <div><h3>Подключите ИИ</h3><p>Вставьте ключ сервиса и нажмите «Проверить» — или подключите свою подписку Claude одной кнопкой.</p></div>
+      <div><h3>Напишите задачу</h3><p>Обычными словами, на русском, английском, немецком или испанском. Плагин подберёт команды сам.</p></div>
+    </div>
+    <p style="margin-top:28px"><a href="{{L}}/guide/first-steps/">Пошаговая инструкция со снимками экрана →</a></p>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap grid grid-2" style="align-items:center;gap:48px">
+    <div>
+      <h2>Под контролем архитектора</h2>
+      <p>ИИ ошибается, поэтому NordLabAI устроен так, чтобы ошибку было видно до того, как она попала в модель.</p>
+      <ul>
+        <li><b>Четыре режима.</b> В режиме «Спросить» плагин физически не может изменить модель. Менять — только «Агент».</li>
+        <li><b>Подтверждение.</b> Удаление и изменения от 10 элементов — с карточкой «Выполнить / Отмена»: что и сколько.</li>
+        <li><b>Журнал.</b> Каждая команда записана: что, когда, с какими параметрами и чем закончилась.</li>
+        <li><b>Ctrl+Z.</b> Всё, что сделал плагин, отменяется как обычное действие Archicad.</li>
+      </ul>
+      <p><a href="{{L}}/guide/safety/">Безопасность и данные →</a></p>
+    </div>
+    {{shot:confirm-card|Карточка подтверждения перед изменением модели}}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Чем отличается от бесплатных «мостов» к ИИ</h2>
+      <p>Есть бесплатные MCP-серверы для Archicad. Они для тех, кто готов ставить Python, править JSON и разбираться, почему ИИ удалил не те стены. NordLabAI — для тех, кому нужно работать.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="compare">
+        <tr><th></th><th>NordLabAI</th><th>Бесплатные MCP-мосты</th></tr>
+        <tr><td>Установка</td><td class="y">Setup за 2 минуты</td><td class="n">Python/Node, ручные конфиги</td></tr>
+        <tr><td>Чат внутри Archicad</td><td class="y">Да, палитра</td><td class="n">Только во внешней программе</td></tr>
+        <tr><td>Подтверждение опасных действий</td><td class="y">Да, с описанием</td><td class="n">Нет или «как решит модель»</td></tr>
+        <tr><td>Сценарии со своими палитрами</td><td class="y">Да</td><td class="n">Нет</td></tr>
+        <tr><td>Работа с документами</td><td class="y">PDF, Excel, Word</td><td class="n">Нет</td></tr>
+        <tr><td>Поддержка и обновления</td><td class="y">Да, все 2.x</td><td class="n">Как получится</td></tr>
+      </table>
+    </div>
+    <p style="margin-top:16px"><a href="{{L}}/compare/">Подробное сравнение →</a></p>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head"><h2>Цена без подписки</h2><p>Платите один раз — пользуетесь всей версией 2.x. Запросы к ИИ оплачиваете напрямую сервису (обычно это несколько центов за задачу) или пользуетесь своей подпиской Claude.</p></div>
+    <div class="grid grid-3">
+      <div class="card"><h3>Solo</h3><p class="price">{{price:solo}}</p><p class="per">1 компьютер</p></div>
+      <div class="card"><h3>Team</h3><p class="price">{{price:team}}</p><p class="per">5 компьютеров</p></div>
+      <div class="card"><h3>Office</h3><p class="price">{{price:officeSeat}}</p><p class="per">за компьютер, от {{cfg:prices.officeMin}}</p></div>
+    </div>
+    <p style="margin-top:20px"><a href="{{L}}/pricing/">Все условия →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2>Частые вопросы</h2></div>
+    <details><summary>Нужно ли платить за ИИ отдельно?</summary><p>Да, если чат идёт внутри Archicad: вы подключаете свой ключ DeepSeek, OpenAI или другого сервиса и платите ему за запросы — обычно несколько центов за задачу. Можно и бесплатно: локальная модель через Ollama или LM Studio, либо ваша подписка Claude Pro/Max через Claude Desktop.</p></details>
+    <details><summary>Мои проекты куда-то отправляются?</summary><p>К нам — нет. В сервис ИИ, который вы выбрали, уходит только то, что нужно для ответа: ваш вопрос и данные найденных элементов (типы, размеры, свойства). Файл проекта не отправляется. Документы уходят в облако только если вы сами включили это в Настройках.</p></details>
+    <details><summary>Что будет после {{cfg:trialDays}} дней?</summary><p>Чат и команды остановятся, пока вы не введёте ключ. Настройки, сценарии и история останутся. Ключ вводится в Настройках → Лицензия.</p></details>
+    <details><summary>Работает ли на Mac?</summary><p>Пока только Windows 10/11. Версия для macOS в планах.</p></details>
+    <p><a href="{{L}}/guide/faq/">Все вопросы и ответы →</a></p>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cta">
+    <div><h2>Попробуйте на своём проекте</h2><p>{{cfg:trialDays}} дней, все возможности, без карты.</p></div>
+    <a class="btn" href="{{L}}/download/">Скачать NordLabAI {{cfg:version}}</a>
+  </div>
+</section>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="nl-api" content="{{api}}">
+  {{alternates}}
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>window.NL_T = {{tjson:js}}; window.NL_LANG = "{{lang}}";</script>
+  <script src="/assets/site.js" defer></script>
+</head>
+<body class="{{body-class}}">
+<a class="skip" href="#main">{{t:skip}}</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="{{L}}/"><img src="/assets/img/logo.svg" alt="" width="28" height="28"><span>NordLab<b>AI</b></span></a>
+    <button class="menu-btn" aria-expanded="false" aria-controls="nav">{{t:menu}}</button>
+    <nav id="nav" class="nav">
+      <a class="{{nav-features}}" href="{{L}}/features/">{{t:navFeatures}}</a>
+      <a class="{{nav-guide}}" href="{{L}}/guide/">{{t:navGuide}}</a>
+      <a class="{{nav-pricing}}" href="{{L}}/pricing/">{{t:navPricing}}</a>
+      <a class="{{nav-account}}" href="{{L}}/account/">{{t:navAccount}}</a>
+      <span class="langs">{{lang-links}}</span>
+      <a class="btn btn--sm {{nav-download}}" href="{{L}}/download/">{{t:navDownload}}</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+{{content}}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand brand--foot" href="{{L}}/"><img src="/assets/img/logo.svg" alt="" width="22" height="22"><span>NordLab<b>AI</b></span></a>
+      <p>{{t:footTag}}</p>
+    </div>
+    <div>
+      <h4>{{t:footProduct}}</h4>
+      <a href="{{L}}/features/">{{t:navFeatures}}</a>
+      <a href="{{L}}/pricing/">{{t:navPricing}}</a>
+      <a href="{{L}}/download/">{{t:navDownload}}</a>
+      <a href="{{L}}/compare/">{{t:navCompare}}</a>
+    </div>
+    <div>
+      <h4>{{t:footHelp}}</h4>
+      <a href="{{L}}/guide/">{{t:navGuide}}</a>
+      <a href="{{L}}/guide/faq/">{{t:navFaq}}</a>
+      <a href="{{L}}/account/">{{t:navAccount}}</a>
+      <a href="{{L}}/activate/">{{t:navActivate}}</a>
+      <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>
+    </div>
+    <div>
+      <h4>{{t:footLegal}}</h4>
+      <a href="{{L}}/legal/eula/">{{t:navEula}}</a>
+      <a href="{{L}}/legal/privacy/">{{t:navPrivacy}}</a>
+      <a href="{{L}}/legal/refund/">{{t:navRefund}}</a>
+      <a href="{{L}}/legal/imprint/">{{t:navImprint}}</a>
+    </div>
+  </div>
+  <div class="wrap foot-note">© {{year}} {{cfg:company}}. {{t:footNote}}</div>
+</footer>
+</body>
+</html>

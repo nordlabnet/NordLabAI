@@ -1,0 +1,28 @@
+---
+title: Privacy
+nav: none
+---
+<div class="wrap page-head"><h1>Privacy</h1><p>Draft, pending legal review.</p></div>
+<section class="wrap doc">
+<h2>In short</h2>
+<ul>
+<li>Your Archicad project is never sent to us.</li>
+<li>For the license we keep: the key, the buyer’s e-mail, the computer name and three one-way hashes (not the identifiers themselves) of the computer, activation and check dates.</li>
+<li>Payments are processed by Stripe; we never see the card number.</li>
+<li>This website has no ads, no trackers and no third-party cookies.</li>
+</ul>
+<h2>What goes to the AI service</h2>
+<p>When you use the chat, your question and data of the elements found (types, sizes, properties, story and layer names) go directly to the AI service <b>you</b> connected (DeepSeek, OpenAI, Anthropic etc.), under its terms and with your key. This data does not pass through us. For full locality connect a local model (Ollama, LM Studio): then nothing leaves the computer.</p>
+<p>Documents (PDF, Excel etc.) are sent to the cloud only if you enabled it in <span class="ui">Settings → Privacy</span>. It is off by default.</p>
+<h2>License data</h2>
+<table><tr><th>What</th><th>Why</th><th>How long</th></tr>
+<tr><td>Key, edition, seats, e-mail</td><td>Issue and restore the license, send the key</td><td>While the license is valid + the statutory period for accounting</td></tr>
+<tr><td>Computer name, identifier hashes, dates</td><td>Count used seats, show them in the account</td><td>While the seat is used + 12 months</td></tr>
+<tr><td>Stripe order data (country, VAT ID, invoice)</td><td>Taxes and accounting</td><td>Statutory period</td></tr>
+<tr><td>Trial: computer hashes, dates</td><td>One trial per computer</td><td>24 months</td></tr>
+</table>
+<h2>Your rights</h2>
+<p>You can ask for a copy of your data, its correction or deletion (except what we must keep by law) at <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>. You may also complain to the data protection authority of your country.</p>
+<h2>Controller</h2>
+<p>{{cfg:company}} — details on the <a href="{{L}}/legal/imprint/">Imprint</a> page.</p>
+</section>

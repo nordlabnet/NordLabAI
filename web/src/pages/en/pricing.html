@@ -1,0 +1,64 @@
+---
+title: Pricing
+nav: pricing
+description: NordLabAI is a one-time purchase, no subscription. Solo, Team for 5 computers, Office from 10. All 2.x updates included, 14 days free.
+---
+<div class="wrap page-head">
+  <h1>Pay once, keep using it</h1>
+  <p>No subscription. All version 2.x updates included. {{cfg:trialDays}} days free, no card. Taxes are calculated at checkout for the buyer’s country.</p>
+</div>
+<section class="wrap">
+  <div class="plans">
+    <div class="plan">
+      <h3>Solo</h3>
+      <p class="who">For an architect on one computer.</p>
+      <p class="price">{{price:solo}}</p>
+      <p class="per">once · 1 computer</p>
+      <ul><li>Every feature</li><li>Archicad 27, 28, 29, 30</li><li>2.x updates</li><li>Move to a new computer</li></ul>
+      <button class="btn" data-buy="solo">Buy Solo</button>
+      <p class="msg"></p>
+    </div>
+    <div class="plan plan--main" data-badge="For studios">
+      <h3>Team</h3>
+      <p class="who">For a small studio: one key for five people.</p>
+      <p class="price">{{price:team}}</p>
+      <p class="per">once · 5 computers</p>
+      <ul><li>Everything in Solo</li><li>One key for the team</li><li>Move seats in your account</li><li>Network install with the key</li></ul>
+      <button class="btn" data-buy="team">Buy Team</button>
+      <p class="msg"></p>
+    </div>
+    <div class="plan">
+      <h3>Office</h3>
+      <p class="who">For offices with {{cfg:prices.officeMin}} or more workstations.</p>
+      <p class="price">{{price:officeSeat}} <small>per seat</small></p>
+      <p class="per">once · from {{cfg:prices.officeMin}} computers</p>
+      <div class="seats"><label for="seats" style="margin:0">Seats</label><input id="seats" type="number" name="seats" min="{{cfg:prices.officeMin}}" max="500" value="{{cfg:prices.officeMin}}" data-each="{{cfg:prices.officeSeat}}" data-currency="{{cfg:prices.currency}}"> <span>= <b data-total></b></span></div>
+      <ul><li>Everything in Team</li><li>Invoice to your company</li><li>Priority support</li></ul>
+      <button class="btn" data-buy="office">Buy Office</button>
+      <p class="msg"></p>
+    </div>
+  </div>
+  <p class="small" style="margin-top:16px">Payment by Stripe: card, Apple Pay, Google Pay, SEPA. The key arrives by e-mail right after payment and is shown on the page. Refund within 14 days, no questions asked.</p>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>What is included and what is not</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Included in the price</th><th>Paid separately</th></tr>
+      <tr><td>The add-on and all 2.x updates</td><td>Requests to an AI service if you chat inside Archicad (your DeepSeek, OpenAI etc. key; usually cents per task)</td></tr>
+      <tr><td>832-command catalogue, scenarios, documents</td><td>A Claude or ChatGPT subscription — if you want to work through them</td></tr>
+      <tr><td>E-mail support</td><td>A future version 3.0 — 50% off for 2.x owners</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <h2>Payment questions</h2>
+    <details><summary>Can I move the license to another computer?</summary><p>Yes. In NordLabAI press Settings → License → “Free this computer” and enter the key on the new one. If the old computer is gone, release its seat in your <a href="{{L}}/account/">account</a>.</p></details>
+    <details><summary>Do you invoice companies?</summary><p>Enter your company name and VAT ID at checkout and Stripe issues an invoice. To pay by bank transfer, write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</p></details>
+    <details><summary>What if I need more seats?</summary><p>Buy another key of the edition you need, or write to us and we will add seats to your key for the difference.</p></details>
+    <details><summary>How do I get a refund?</summary><p>Write to {{cfg:supportEmail}} within 14 days of purchase. The key is switched off and the money goes back the same way. <a href="{{L}}/legal/refund/">Refund terms</a>.</p></details>
+  </div>
+</section>

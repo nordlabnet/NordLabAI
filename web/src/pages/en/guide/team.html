@@ -1,0 +1,28 @@
+---
+title: Office installation
+---
+<h1>Office installation</h1>
+<p class="intro">For administrators: how to install NordLabAI on many computers at once with the key, so that colleagues have nothing to do.</p>
+
+<h2>Silent install with a key</h2>
+<p>Run on each computer (as administrator):</p>
+<pre><code>NordLabAI-Setup-{{cfg:version}}.exe /quiet LICENSEKEY=NLAI-XXXX-XXXX-XXXX-XXXX</code></pre>
+<p>Setup finds the installed Archicad versions and adds the add-on to all of them. The key is stored for all users of the computer; the add-on activates it the first time Archicad starts, while the key has free seats.</p>
+
+<h2>With MSI (GPO, Intune, SCCM)</h2>
+<p>Next to Setup there is an MSI per wizard language: <code>NordLabAI-{{cfg:version}}-en.msi</code>, <code>-ru</code>, <code>-de</code>, <code>-es</code>. The language only affects the wizard and documentation.</p>
+<pre><code>msiexec /i NordLabAI-{{cfg:version}}-en.msi LICENSEKEY=NLAI-XXXX-XXXX-XXXX-XXXX /qn</code></pre>
+<div class="note"><b>For every user</b>Archicad keeps its add-on list in the user profile. When you deploy as the system (GPO, Intune, SCCM), Windows registers the add-on for each colleague at their next sign-in. If Archicad was opened before that, sign out and in again, or run <code>NordLabAI-Setup-{{cfg:version}}.exe</code> once as the user.</div>
+
+<h2>Seats and staff</h2>
+<ul>
+  <li>One Team or Office key for everyone. Each computer takes one seat on first activation.</li>
+  <li>Someone left or a computer was replaced — release the seat in your <a href="{{L}}/account/">account</a>.</li>
+  <li>Need more seats — write to <a href="mailto:{{cfg:supportEmail}}">{{cfg:supportEmail}}</a>.</li>
+</ul>
+
+<h2>Network and proxy</h2>
+<p>The add-on needs outgoing HTTPS to the license server (activation and a check every 30 days) and to the chosen AI service. If the internet is closed, use <a href="{{L}}/guide/license/#without-internet">offline activation</a> and a local model or a corporate OpenAI-compatible gateway.</p>
+
+<h2>Shared scenarios</h2>
+<p>Give everyone the same root folder on a network drive (<span class="ui">Settings → Folders</span>) — scenarios one person builds appear for all.</p>

@@ -1,0 +1,34 @@
+---
+title: Через Claude, ChatGPT, Cursor
+---
+<h1>Через Claude, ChatGPT, Cursor</h1>
+<p class="intro">Если вы уже платите за Claude или ChatGPT или работаете в Cursor и VS Code, эти программы могут управлять Archicad через NordLabAI. Вы пишете там, Archicad открыт рядом, оплата — вашей подпиской.</p>
+<div class="note"><b>Лицензия NordLabAI нужна и здесь</b>Внешняя программа работает через команды NordLabAI; они действуют, пока активен пробный период или ключ.</div>
+
+<h2>Claude Desktop (подписка Pro или Max) — самый простой путь</h2>
+<ol class="do">
+  <li>Установите <b>Claude Desktop</b> и войдите в свой аккаунт.</li>
+  <li>В Archicad: <span class="ui">NordLabAI → Настройки → Подключение</span>, выберите <span class="ui">Во внешней программе</span>, программа — <span class="ui">Claude Desktop</span>.</li>
+  <li>Нажмите <span class="ui">Подключить к Claude</span>. Claude Desktop предложит установить расширение NordLab — нажмите <span class="ui">Установить</span>.
+    {{shot:claude-connect|Настройки: подключение к Claude Desktop}}
+  </li>
+  <li>В Claude Desktop откройте <b>новый</b> чат и напишите: <span class="say">Проверь статус Archicad через NordLab</span>. Дальше — любые задачи, как в чате NordLab.
+    {{shot:claude-desktop|Claude Desktop работает с проектом Archicad через NordLab}}
+  </li>
+</ol>
+
+<h2>Claude Code, Codex (ChatGPT), Cursor, VS Code, Windsurf, LM Studio</h2>
+<p>Для этих программ нужен <b>Node.js 22 или новее</b> (nodejs.org, версия LTS).</p>
+<ol class="do">
+  <li>В Настройках выберите <span class="ui">Во внешней программе</span> и вашу программу в списке.</li>
+  <li>Плагин покажет готовый текст настройки и где его вставить. Нажмите <span class="ui">Скопировать</span>.</li>
+  <li>Вставьте по подсказке: для Claude Code и Codex — команду в командную строку; для Cursor, VS Code, Windsurf, LM Studio — в их файл настроек MCP.</li>
+  <li>Начните в программе <b>новый</b> чат: <span class="say">Проверь статус Archicad через NordLab</span>.</li>
+</ol>
+
+<h2>Что важно</h2>
+<ul>
+  <li>Archicad с проектом должен быть открыт.</li>
+  <li>Модель нужна сильная: с маленькими локальными моделями работа с сотнями команд идёт плохо.</li>
+  <li>Защита та же: опасные команды требуют подтверждения в программе, всё отменяется <kbd>Ctrl</kbd>+<kbd>Z</kbd> в Archicad.</li>
+</ul>

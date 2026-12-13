@@ -1,0 +1,23 @@
+---
+title: Documents and tables
+---
+<h1>Documents and tables</h1>
+<p class="intro">Attach a PDF, Excel, Word, PowerPoint file or an image to a message and ask in words what you need. Results can come out as a CSV table.</p>
+
+<h2>Once: allow sending documents</h2>
+<p>Documents are read by a cloud service, so this is off by default. Turn on <span class="ui">Settings → Privacy → Allow sending documents to the cloud</span>.</p>
+{{shot:settings-privacy|Settings → Privacy}}
+<div class="warn"><b>Think about what you send</b>Do not attach documents that must not go to third parties: contracts that forbid it, personal data. Uploads are cached on your computer and deleted after the set number of days.</div>
+
+<h2>Attach and ask</h2>
+<ol class="do">
+  <li>Press the paper clip left of the input and pick the file. A document card appears under the message.</li>
+  <li>Write what you need: <span class="say">Find the window items with sizes in this invoice</span>.</li>
+  <li>To compare with the model use <span class="ui">Ask</span>: <span class="say">Check these windows against the project: which are missing?</span>
+    {{shot:documents-attach|A document attached to a message, the answer with items}}
+  </li>
+</ol>
+
+<h2>Get a CSV table</h2>
+<p>Ask: <span class="say">Export this to CSV</span>. The file appears in <code>Documents\NordLabAI\data\out</code>, and the chat shows the path — a click opens the folder with the file. CSV opens in Excel; separator and encoding are set in Settings.</p>
+{{shot:csv-result|The path to the finished CSV in the answer}}

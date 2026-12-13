@@ -1,0 +1,29 @@
+---
+title: Offline activation
+nav: none
+description: Activate NordLabAI on a computer without internet using a request code.
+---
+<div class="wrap page-head">
+  <h1>Activation without internet</h1>
+  <p>For a computer that has no internet. You need any other device that does — a phone works too.</p>
+</div>
+<section class="wrap" id="offline">
+  <ol class="do">
+    <li>On the offline computer: <span class="ui">NordLabAI → Settings → License</span>, enter the key, open <span class="ui">Activate without internet</span> and press <span class="ui">Show request code</span>. Bring the code here (USB stick, e-mail to yourself, a photo — whatever works).</li>
+    <li>Paste the code below and press <span class="ui">Get license</span>.</li>
+    <li>Take the text back, paste it into <span class="ui">Paste the license text from the website here</span> and press <span class="ui">Load license</span>.</li>
+  </ol>
+  <div class="panel">
+    <form>
+      <label for="code">Request code from NordLabAI</label>
+      <textarea id="code" name="code" spellcheck="false"></textarea>
+      <p style="margin-top:12px"><button class="btn" type="submit">Get license</button></p>
+    </form>
+    <p class="msg"></p>
+    <div class="offline-result" hidden>
+      <label for="license">License text</label>
+      <textarea id="license" name="license" readonly></textarea>
+      <p style="margin-top:12px"><button class="btn btn--ghost" type="button" data-copy>Copy</button></p>
+    </div>
+  </div>
+</section>

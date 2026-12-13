@@ -1,0 +1,47 @@
+---
+title: First result in 5 minutes
+---
+<h1>First result in 5 minutes</h1>
+<p class="intro">Connect an AI and ask the first question about your project. Open any project in Archicad — a real one is more interesting.</p>
+
+<h2>1. Connect an AI</h2>
+<p>The NordLabAI chat works through an AI service you choose. The simplest and cheapest start is DeepSeek.</p>
+<ol class="do">
+  <li>Open <span class="ui">NordLabAI → Settings</span>, tab <span class="ui">Connection</span>.</li>
+  <li>Under “Where you talk to the AI” choose <span class="ui">In the NordLab chat</span>.</li>
+  <li>Press <span class="ui">+ Connect a service…</span>, choose the service (e.g. DeepSeek) and paste the API key. Where to get a key — <a href="{{L}}/guide/settings/#keys">in Settings</a>.</li>
+  <li>Press <span class="ui">Save and check</span>. “works · N models” means you are ready.
+    {{shot:settings-add-service|Settings → Connection: the service is connected and checked}}
+  </li>
+</ol>
+<div class="note"><b>Have a Claude Pro or Max subscription?</b>You can skip the key: choose <span class="ui">In another program</span> and press <span class="ui">Connect to Claude</span>. Details — <a href="{{L}}/guide/claude/">With Claude, ChatGPT, Cursor</a>.</div>
+
+<h2>2. Open the chat</h2>
+<p>Menu <span class="ui">NordLabAI → Application</span>. This is the main palette: workspaces and dialogs on the left, the chat in the middle, modes and the input at the bottom. Dock it to the edge of the Archicad window like any other palette.</p>
+{{shot:app-empty|The Application palette on first opening}}
+
+<h2>3. Ask a question</h2>
+<ol class="do">
+  <li>Above the input choose <span class="ui">Ask</span> mode. In it the add-on only reads the model — it changes nothing.</li>
+  <li>Write: <span class="say">How many windows are on the current story? Show their width and height</span> and press the blue button (or <kbd>Enter</kbd>).</li>
+  <li>Read the answer: grey lines show which commands ran and what Archicad replied, below is the answer in words.
+    {{shot:app-chat|An answer in Ask mode: commands and the result}}
+  </li>
+</ol>
+
+<h2>4. Ask for an action</h2>
+<ol class="do">
+  <li>Switch to <span class="ui">Agent</span>.</li>
+  <li>Write: <span class="say">Select these windows</span>. The windows are selected in the model — as if you had picked them yourself.
+    {{shot:agent-select|The Agent selected the windows on the floor plan}}
+  </li>
+  <li>If you ask for something serious — deleting, or changing more than 10 elements — a <span class="ui">Run / Cancel</span> card appears. Nothing happens until you press <span class="ui">Run</span>.</li>
+</ol>
+<div class="tip"><b>Everything can be undone</b>Any action of the add-on is undone with the usual <kbd>Ctrl</kbd>+<kbd>Z</kbd> in Archicad.</div>
+
+<h2>What next</h2>
+<ul>
+  <li><a href="{{L}}/guide/requests/">Example phrases</a> — to see what you can ask for.</li>
+  <li><a href="{{L}}/guide/chat/">Chat and modes</a> — how answers, workspaces and history work.</li>
+  <li><a href="{{L}}/guide/scenarios/">Scenarios</a> — turn a frequent task into a button.</li>
+</ul>

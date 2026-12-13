@@ -239,11 +239,14 @@ export function createApp({ store, env, now = () => new Date(), fetchImpl = fetc
     if (!env.STRIPE_SECRET_KEY || !price) return fail(503, 'not_configured', 'Payments are not configured yet.');
     const site = (env.SITE_URL || '').replace(/\/$/, '');
     const language = LANGS.includes(lang) ? lang : 'en';
+    // The website has its pages under /<lang>/; SITE_LANGS lists the languages it has.
+    const siteLangs = String(env.SITE_LANGS || 'en,ru').split(',').map((x) => x.trim());
+    const page = siteLangs.includes(language) ? language : siteLangs[0] || 'en';
     const session = await stripeRequest(env, 'POST', '/checkout/sessions', {
       mode: 'payment',
       line_items: [{ price, quantity: plan.quantity(count) }],
-      success_url: `${site}/thanks?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${site}/pricing`,
+      success_url: `${site}/${page}/thanks/?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${site}/${page}/pricing/`,
       allow_promotion_codes: 'true',
       billing_address_collection: 'required',
       tax_id_collection: { enabled: 'true' },
