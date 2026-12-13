@@ -702,8 +702,9 @@ let LANG_CHOICE = '';
 async function wantedLanguage() {
   let want = '';
   try { want = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || ''; } catch (e) {}
-  LANG_CHOICE = want || 'auto';
-  if (!want || want === 'auto') {
+  if (!want) want = 'en';   // English unless the user picked another language or Auto
+  LANG_CHOICE = want;
+  if (want === 'auto') {
     try { if (NordLab.archicadLanguage) want = String(await NordLab.archicadLanguage()); } catch (e) {}
     if (!want) want = (navigator.language || 'en').slice(0, 2);
   }

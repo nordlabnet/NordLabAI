@@ -1172,7 +1172,7 @@ async function waitBridge(ms = 3000) {
 }
 
 const DEFAULTS = {
-  lang: 'auto', aiMode: '', externalApp: 'claude', provider: 'deepseek', url: '',
+  lang: 'en', aiMode: '', externalApp: 'claude', provider: 'deepseek', url: '',
   connections: [], urls: {}, keys: {},
   searchProvider: 'auto', yandexUser: '',
   rootDir: '', cloudDocs: false, docModel: 'deepseek-flash', cacheTtlDays: '7'
@@ -1652,7 +1652,7 @@ $('#lang').addEventListener('change', async () => {
 // gets focus again, without saving anything.
 window.addEventListener('focus', async () => {
   try {
-    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'auto';
+    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'en';
     if (stored === $('#lang').value) return;
     $('#lang').value = stored;
     settings.lang = stored;
@@ -1725,7 +1725,7 @@ function migrateConnections() {
 
 function fillForm() {
   const migrated = migrateConnections();
-  $('#lang').value = settings.lang || 'auto';
+  $('#lang').value = settings.lang || 'en';
   $('#mcpApp').value = MCP_APPS[settings.externalApp] || settings.externalApp === 'claude' ? settings.externalApp : 'claude';
   applyAiMode(aiModeOf(settings));
   $('#searchProvider').value = settings.searchProvider || 'auto';

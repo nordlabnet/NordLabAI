@@ -637,7 +637,7 @@ function setLang(lang, persist) {
   applyI18n();
   const langSel = document.getElementById('langSwitch');
   let choice = 'auto';
-  try { choice = settings.lang || 'auto'; } catch (e) {}   // settings is declared further down
+  try { choice = settings.lang || 'en'; } catch (e) {}   // settings is declared further down
   if (langSel) langSel.value = choice === 'auto' ? 'auto' : LANG;
   const activeMode = document.querySelector('.mode.active')?.dataset.mode || 'Ask';
   const badge = document.getElementById('modeBadge');
@@ -3348,7 +3348,7 @@ async function chatRaw(body, turn, provider) {
 
 // -------------------------------------------------------------- chat ------
 const history = [];
-let settings = { model: 'deepseek-chat', lang: 'auto' };
+let settings = { model: 'deepseek-chat', lang: 'en' };   // English unless the user picks another (or Auto)
 
 // An interrupted turn leaves an assistant message with tool_calls and no tool
 // answers; the provider rejects every following request with HTTP 400
@@ -3684,7 +3684,8 @@ function initModelPicker() {
 async function loadSettings() {
   if (!window.NordLab) return;
   try { Object.assign(settings, JSON.parse(await NordLab.settingsLoad())); } catch (e) {}
-  const want = (settings.lang && settings.lang !== 'auto') ? settings.lang : await archicadLang();
+  if (!settings.lang) settings.lang = 'en';
+  const want = settings.lang !== 'auto' ? settings.lang : await archicadLang();
   setLang(want, false);
   await loadUnsafeTapir();
 }
@@ -4204,7 +4205,7 @@ $('#wsNew').addEventListener('click', () => {
 });
 // "auto" follows the running Archicad; the choice is shared with the Settings window.
 async function chooseLang(choice, persist) {
-  settings.lang = choice || 'auto';
+  settings.lang = choice || 'en';
   setLang(settings.lang === 'auto' ? await archicadLang() : settings.lang, false);
   if (persist && window.NordLab) {
     try {
@@ -4220,8 +4221,8 @@ $('#langSwitch').addEventListener('change', (e) => chooseLang(e.target.value, tr
 window.addEventListener('focus', async () => {
   if (!window.NordLab) return;
   try {
-    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'auto';
-    if (stored !== (settings.lang || 'auto')) chooseLang(stored, false);
+    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'en';
+    if (stored !== (settings.lang || 'en')) chooseLang(stored, false);
   } catch (e) {}
 });
 $('#closePanel').addEventListener('click', () => $('#panel').classList.add('collapsed'));
