@@ -225,6 +225,8 @@ if (WIN32)
 	# the add-on still loads on 28.0; the MEP commands resolve only when called.
 	if (ARCHICAD_VERSION EQUAL 28)
 		target_link_options (AddOn PRIVATE "/DELAYLOAD:MEPAPI.dll")
+		# Delay-load cannot import data symbols: MEPCommands.cpp avoids them under this define.
+		target_compile_definitions (AddOn PRIVATE NORDLAB_MEP_DELAYLOAD)
 		target_link_libraries (AddOn delayimp)
 	endif ()
 else ()

@@ -2327,14 +2327,23 @@ std::optional<GS::ObjectState> GetDetailsOfMEPElement (const API_Elem_Head& head
         }
         return CreateMEPRoutingElementDetails (header.guid, *routingElement);
     }
-    if (classId == VentilationRoutingSegmentID || classId == PipingRoutingSegmentID || classId == CableCarrierRoutingSegmentID) {
+#ifdef NORDLAB_MEP_DELAYLOAD
+    // NordLab: MEPAPI.dll is delay-loaded on Archicad 28, and delay-load cannot import the
+    // *RoutingSegmentID / *RoutingNodeID data symbols. Ask the API for the object instead.
+    const bool isRoutingSegment = GetMEPElementTypeName (classId).IsEmpty () && RoutingSegment::Get (elemId).IsOk ();
+    const bool isRoutingNode = !isRoutingSegment && GetMEPElementTypeName (classId).IsEmpty () && RoutingNode::Get (elemId).IsOk ();
+#else
+    const bool isRoutingSegment = classId == VentilationRoutingSegmentID || classId == PipingRoutingSegmentID || classId == CableCarrierRoutingSegmentID;
+    const bool isRoutingNode = classId == VentilationRoutingNodeID || classId == PipingRoutingNodeID || classId == CableCarrierRoutingNodeID;
+#endif
+    if (isRoutingSegment) {
         ACAPI::Result<RoutingSegment> segment = RoutingSegment::Get (elemId);
         if (segment.IsErr ()) {
             return CreateErrorResponse (segment.UnwrapErr ().kind, "Failed to get the routing segment.");
         }
         return CreateMEPRoutingSegmentDetails (elemId, *segment);
     }
-    if (classId == VentilationRoutingNodeID || classId == PipingRoutingNodeID || classId == CableCarrierRoutingNodeID) {
+    if (isRoutingNode) {
         ACAPI::Result<RoutingNode> node = RoutingNode::Get (elemId);
         if (node.IsErr ()) {
             return CreateErrorResponse (node.UnwrapErr ().kind, "Failed to get the routing node.");
