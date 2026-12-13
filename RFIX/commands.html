@@ -644,21 +644,22 @@ function setTab(name) {
 }
 
 async function loadCatalog() {
-  try {
-    const [indexRaw, labelsRaw, unsafeRaw] = await Promise.all([
-      NordLab.catalogIndex(), NordLab.catalogLabels(), NordLab.catalogUnsafe()
-    ]);
-    state.index = JSON.parse(indexRaw) || [];
-    const labels = JSON.parse(labelsRaw) || {};
-    state.labels = labels.labels || labels;
-    const unsafe = JSON.parse(unsafeRaw) || {};
-    state.unsafe = {};
-    for (const entry of (unsafe.commands || [])) state.unsafe[entry.name] = entry.reason || entry.name;
-    state.groups = [...new Set(state.index.map(c => c.g))].sort();
-  } catch (e) {
-    status('catalog: ' + e, false);
-    state.index = [];
-  }
+  // Each file on its own: the labels (translations) and the unsafe list are optional, so a
+  // missing labels.json must not hide the whole catalogue.
+  const parse = (raw, fallback) => { try { return raw ? (JSON.parse(raw) || fallback) : fallback; } catch (e) { return fallback; } };
+  let indexRaw = '', labelsRaw = '', unsafeRaw = '';
+  try { indexRaw = await NordLab.catalogIndex(); } catch (e) { status('catalog: ' + e, false); }
+  try { labelsRaw = await NordLab.catalogLabels(); } catch (e) {}
+  try { unsafeRaw = await NordLab.catalogUnsafe(); } catch (e) {}
+  state.index = parse(indexRaw, []);
+  if (!Array.isArray(state.index)) state.index = [];
+  if (!state.index.length) status('catalog: empty', false);
+  const labels = parse(labelsRaw, {});
+  state.labels = labels.labels || labels;
+  const unsafe = parse(unsafeRaw, {});
+  state.unsafe = {};
+  for (const entry of (unsafe.commands || [])) state.unsafe[entry.name] = entry.reason || entry.name;
+  state.groups = [...new Set(state.index.map(c => c.g))].sort();
   renderGroups();
   renderGrid();
 }

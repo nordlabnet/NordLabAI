@@ -328,6 +328,7 @@
   .hidden{display:none!important}
   .msg.approval{background:#fffaf0;border-color:#e8d79e}
   .msg.approval .acts button{border-radius:6px}
+  .lic-banner[hidden]{display:none}
   .lic-banner{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px;background:#fff8e6;border-bottom:1px solid #e0b252;font-size:12px}
   .lic-banner.over{background:#fdecea;border-bottom-color:#d9534f}
   .lic-banner span{flex:1}
@@ -4138,7 +4139,9 @@ window.addEventListener('load', async () => {
   const bridged = await waitBridge();
   await loadSettings();
   refreshLicenseBanner();
-  setInterval(refreshLicenseBanner, 10 * 60 * 1000);
+  // Local check only (no network): often enough that activating in Settings hides it soon.
+  setInterval(refreshLicenseBanner, 30 * 1000);
+  window.addEventListener('focus', refreshLicenseBanner);
   setChatModel(defaultChatModel());
   initModelPicker();
   try { PLAN = Object.assign({ steps: [] }, JSON.parse(await NordLab.planLoad())); } catch (e) { PLAN = { steps: [] }; }

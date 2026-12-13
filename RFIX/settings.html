@@ -1641,6 +1641,21 @@ $('#lang').addEventListener('change', async () => {
   if (!$('#paneMcp').hidden) refreshMcpConfig();
   scheduleSave(refreshDocs);
 });
+// The language may also be switched in the chat palette: follow it when this window
+// gets focus again, without saving anything.
+window.addEventListener('focus', async () => {
+  try {
+    const stored = (JSON.parse(await NordLab.settingsLoad()) || {}).lang || 'auto';
+    if (stored === $('#lang').value) return;
+    $('#lang').value = stored;
+    settings.lang = stored;
+    LANG = await resolveLang(stored);
+    applyI18n();
+    applySearchProvider();
+    renderConnections();
+    if (!$('#paneMcp').hidden) refreshMcpConfig();
+  } catch (e) {}
+});
 $('#docmodel').addEventListener('change', () => scheduleSave());
 $('#cache').addEventListener('change', () => scheduleSave());
 
