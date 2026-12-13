@@ -39,6 +39,67 @@ std::string	JSString (const GS::Ref<JS::Base>& param)
 	return std::string ();
 }
 
+// Scenario pages may be written by the AI, and their mistakes must never reach
+// Archicad. The CefSharp bridge accepts plain strings only: an object passed to
+// NordLabScenario.submit() threw inside the .NET wrapper on the UI thread and
+// took Archicad down (AC28, 2026-12-13). The shim converts every argument to a
+// string in place, and offers window.NordLabScenarioReady: a promise of a small
+// API that waits for the bridge (it is registered after the page starts) and
+// parses the JSON answers.
+const char*	kBridgeShim = R"NLSHIM(<script id="nordlab-bridge">
+(function () {
+  var toArg = function (v) {
+    if (typeof v === 'string') return v;
+    if (v === undefined || v === null) return '';
+    try { return typeof v === 'object' ? JSON.stringify(v) : String(v); } catch (e) { return ''; }
+  };
+  var parse = function (raw, fallback) {
+    if (typeof raw !== 'string') return raw === undefined ? fallback : raw;
+    try { return JSON.parse(raw); } catch (e) { return raw; }
+  };
+  var wrap = function (bridge) {
+    if (!bridge || bridge.__nordlabSafe) return bridge;
+    Object.keys(bridge).forEach(function (name) {
+      var fn = bridge[name];
+      if (typeof fn !== 'function') return;
+      var safe = function () {
+        try {
+          var out = arguments.length ? fn.call(bridge, toArg(arguments[0])) : fn.call(bridge);
+          return Promise.resolve(out).catch(function (e) { return JSON.stringify({ ok: false, error: String(e) }); });
+        } catch (e) { return Promise.resolve(JSON.stringify({ ok: false, error: String(e) })); }
+      };
+      try { bridge[name] = safe; } catch (e) {}
+    });
+    try { bridge.__nordlabSafe = true; } catch (e) {}
+    return bridge;
+  };
+  window.NordLabScenarioReady = new Promise(function (resolve) {
+    var started = Date.now();
+    (function wait() {
+      if (window.NordLabScenario) {
+        var b = wrap(window.NordLabScenario);
+        resolve({
+          raw: b,
+          context: function () { return b.context().then(function (r) { return parse(r, {}); }); },
+          scenarioId: function () { return b.scenarioId(); },
+          submit: function (values) { return b.submit(values).then(function (r) { return parse(r, {}); }); },
+          run: function () { return b.run().then(function (r) { return parse(r, {}); }); },
+          dryRun: function () { return b.dryRun().then(function (r) { return parse(r, {}); }); },
+          cancel: function () { return b.cancel(); },
+          poll: function () { return b.poll().then(function (r) { var v = parse(r, []); return Array.isArray(v) ? v : []; }); },
+          save: function () { return b.save().then(function (r) { return parse(r, {}); }); },
+          reload: function () { return b.reload(); },
+          close: function () { return b.close(); }
+        });
+        return;
+      }
+      if (Date.now() - started > 15000) { resolve(null); return; }
+      setTimeout(wait, 25);
+    })();
+  });
+})();
+</script>)NLSHIM";
+
 // The UI kit is prepended inside <head>, so a custom page's own styles can
 // override it. Pages without an exact <head> get the style before the mark-up.
 GS::UniString	InjectKitCss (const GS::UniString& html, const GS::UniString& css)
@@ -49,6 +110,8 @@ GS::UniString	InjectKitCss (const GS::UniString& html, const GS::UniString& css)
 	GS::UniString style ("<style id=\"nordlab-ui\">");
 	style.Append (css);
 	style.Append ("</style>");
+	// The bridge shim goes in with the kit, ahead of the page's own scripts.
+	style.Append (GS::UniString (kBridgeShim, CC_UTF8));
 
 	// ToLowerCase() was renamed in DevKit 30; SetToLowerCase() exists in every
 	// version we build (27, 28, 29, 30), so lower a copy instead.
@@ -163,6 +226,8 @@ std::string	NordLabScenarioPalette::Open (const std::string& scenarioId, const s
 
 	instances[slot]->LoadIntoBrowser ();
 	instances[slot]->Show ();
+	// Opened from the chat, the scenario window otherwise stays behind the chat palette.
+	instances[slot]->BringToFront ();
 
 	return "{\"ok\":true,\"slot\":" + std::to_string (slot + 1) + "}";
 }

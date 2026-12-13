@@ -903,9 +903,9 @@ function messageShell(cls) {
   return d;
 }
 
-function attachMessage(el, who, text) {
+function attachMessage(el, who, text, ts) {
   el.querySelector('.whoText').textContent = who;
-  el.querySelector('.ts').textContent = nowHHMM();
+  el.querySelector('.ts').textContent = ts || nowHHMM();
   renderRich(el.querySelector('.body'), text);
   el.querySelector('.copy').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -920,8 +920,8 @@ function attachMessage(el, who, text) {
   return el;
 }
 
-function addMsg(who, text, mine) {
-  return attachMessage(messageShell('msg' + (mine ? ' user' : '')), who, text);
+function addMsg(who, text, mine, ts) {
+  return attachMessage(messageShell('msg' + (mine ? ' user' : '')), who, text, ts);
 }
 // A system message in the interface language: re-rendered by applyI18n when the
 // language changes, so the welcome text does not stay in the previous language.
@@ -930,8 +930,8 @@ function addI18nMsg(key) {
   el.dataset.i18nMsg = key;
   return el;
 }
-function toolLine(text, err) {
-  const el = attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text);
+function toolLine(text, err, ts) {
+  const el = attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text, ts);
   el.querySelector('.whoText').dataset.i18n = 'tool';   // follows a language switch
   return el;
 }
@@ -1167,7 +1167,11 @@ const SCENARIO_TOOLS = [
       description: 'Optional: write a custom palette page (single HTML file, up to 2 MB) for the scenario. ' +
                    'The NordLab UI kit CSS is injected automatically: use nl-app, nl-header, nl-card, nl-grid, ' +
                    'nl-field, nl-label, nl-input, nl-select, nl-check, nl-btn, nl-btn--primary, nl-table, nl-log, ' +
-                   'nl-badge classes for a native look. Use window.NordLabScenario.context()/submit()/run()/poll(). ' +
+                   'nl-badge classes for a native look. Talk to Archicad ONLY through the injected helper: ' +
+                   '"const api = await window.NordLabScenarioReady;" (the bridge appears after the page starts; null if it never does). ' +
+                   'api.context() -> object, api.submit(valuesObject) -> {ok}, api.run() / api.dryRun() -> {started}, ' +
+                   'api.poll() -> array of events ({type:"log"|"result"|"done"|"error", text, name, json}), api.save(), api.close(). ' +
+                   'All return Promises. Never call window.NordLabScenario directly at script start. ' +
                    'Keep the schema as the contract: the panel is only presentation.',
       parameters: { type: 'object', properties: {
         id: { type: 'string', description: 'Scenario id' },
@@ -1306,9 +1310,10 @@ async function openDialog(wsId, dlgId) {
   setChatModel(data.model ? { provider: data.provider || settings.provider, model: data.model } : defaultChatModel());
 
   for (const m of (data.messages || [])) {
+    const ts = typeof m.ts === 'string' ? m.ts : '';     // the time it was said, not the time it was reopened
     if (m.role === 'user') {
       const text = contentText(m.content);
-      if (text) addMsg(t('you'), text, true).querySelector('.whoText').dataset.i18n = 'you';
+      if (text) addMsg(t('you'), text, true, ts).querySelector('.whoText').dataset.i18n = 'you';
       if (Array.isArray(m.files) && m.files.length) {
         for (const f of m.files) docCard({ filename: f.name, bytes: f.bytes, fileId: f.fileId });
       } else if (Array.isArray(m.content) && m.content.some(p => p && p.type === 'file')) {
@@ -1317,13 +1322,45 @@ async function openDialog(wsId, dlgId) {
       history.push({ role: 'user', content: m.content || '' });
     }
     else if (m.role === 'assistant') {
-      if (m.content) addMsg('NordLabAI', m.content, false);
+      if (m.content) addMsg('NordLabAI', m.content, false, ts);
+      // Show the calls the way they looked live ("Change Selection of Elements · elements: 3"),
+      // not the raw tool answers.
+      for (const call of (m.tool_calls || [])) {
+        const line = describeCall(call);
+        if (line) toolLine(line, false, ts);
+      }
       history.push({ role: 'assistant', content: m.content || null, tool_calls: m.tool_calls });
     } else if (m.role === 'tool') {
-      toolLine(String(m.content || '').slice(0, 300));
+      const problem = toolProblem(m.content);
+      if (problem) toolLine(problem, true, ts);
       history.push({ role: 'tool', tool_call_id: m.tool_call_id, content: m.content || '' });
     }
   }
+}
+
+// One line for a stored tool call, as the live chat printed it.
+function describeCall(call) {
+  const fn = call && call.function && call.function.name;
+  if (!fn) return '';
+  let args = {};
+  try { args = JSON.parse(call.function.arguments || '{}'); } catch (e) {}
+  if (fn === 'tapir' && args.command) {
+    let summary = '';
+    try { summary = paramSummary(args.command, args.params); } catch (e) {}
+    return commandLabel(args.command) + (summary ? ' · ' + summary : '');
+  }
+  const detail = args.query || args.command || args.name || args.id || args.path || '';
+  return fn + (detail ? ' · ' + String(detail).slice(0, 80) : '');
+}
+
+// A stored tool answer is shown again only when it was an error.
+function toolProblem(content) {
+  let p;
+  try { p = JSON.parse(String(content || '')); } catch (e) { return ''; }
+  if (!p || typeof p !== 'object') return '';
+  if (p.nordlabError) return String(p.nordlabError).slice(0, 300);
+  if (p.succeeded === false && p.error) return 'Archicad: ' + String(p.error.message || JSON.stringify(p.error)).slice(0, 300);
+  return '';
 }
 
 function rowIconBtn(name, title, onClick) {
