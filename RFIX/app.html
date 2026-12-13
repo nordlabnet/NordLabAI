@@ -622,6 +622,11 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-msg]').forEach(el => {
+    const body = el.querySelector('.body');
+    if (body) { body.innerHTML = ''; renderRich(body, t(el.dataset.i18nMsg)); }
+  });
+  try { if (!WS.length) renderTree(); } catch (e) {}   // WS is declared further down
   if (window.NordLab) refreshLicenseBanner();
 }
 function setLang(lang, persist) {
@@ -850,6 +855,13 @@ function attachMessage(el, who, text) {
 
 function addMsg(who, text, mine) {
   return attachMessage(messageShell('msg' + (mine ? ' user' : '')), who, text);
+}
+// A system message in the interface language: re-rendered by applyI18n when the
+// language changes, so the welcome text does not stay in the previous language.
+function addI18nMsg(key) {
+  const el = addMsg('NordLabAI', t(key), false);
+  el.dataset.i18nMsg = key;
+  return el;
 }
 function toolLine(text, err) {
   return attachMessage(messageShell('msg tool' + (err ? ' err' : '')), t('tool'), text);
@@ -1182,7 +1194,7 @@ async function createDialog(title) {
   renderTree();
   renderPlan();
   renderScenario();
-  addMsg('NordLabAI', t('newDialogHint'), false);
+  addI18nMsg('newDialogHint');
 }
 
 async function openDialog(wsId, dlgId) {
@@ -4142,7 +4154,7 @@ window.addEventListener('load', async () => {
       if (list.length) await openDialog(CUR.wsId, list[0].id);
     } catch (e) {}
   }
-  addMsg('NordLabAI', t('welcome'), false);
+  addI18nMsg('welcome');
   const dot = $('#bridge');
   if (!bridged) {
     dot.className = 'err';
