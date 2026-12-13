@@ -143,6 +143,9 @@ NordLabPalette::NordLabPalette (Kind kind_) :
 	browser (GetReference (), BrowserId)
 {
 	Attach (*this);
+	// A web page squeezed into a full-width strip under the toolbar is unusable
+	// and hard to pull out again: allow docking at the sides only.
+	DisableDock (DG_DOCK_HORIZONTAL);
 	BeginEventProcessing ();
 	SetTitle (GS::UniString (nordlab::PaletteTitle ((int) kind_).c_str (), CC_UTF8));
 	InitBrowserControl ();

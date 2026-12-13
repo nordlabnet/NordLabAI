@@ -90,6 +90,9 @@ NordLabScenarioPalette::NordLabScenarioPalette (Int32 slot_)
 	, browser (GetReference (), 1)
 {
 	Attach (*this);
+	// A web page squeezed into a full-width strip under the toolbar is unusable
+	// and hard to pull out again: allow docking at the sides only.
+	DisableDock (DG_DOCK_HORIZONTAL);
 	// Deferred browser work (run/reload/close) runs from PanelIdle, and DG sends
 	// idle events only when they are enabled for the dialog.
 	EnableIdleEvent (true);
