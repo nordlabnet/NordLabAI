@@ -39,6 +39,35 @@ std::string	JSString (const GS::Ref<JS::Base>& param)
 	return std::string ();
 }
 
+// A cached context (opened from the Scenarios list) can be days old: add the
+// current interface language and the scenario's saved/draft state on every open.
+// JSON.parse keeps the last of duplicate keys, so appending them wins.
+std::string	WithFreshFacts (const std::string& context, const std::string& scenarioId)
+{
+	size_t end = context.find_last_of ('}');
+	if (end == std::string::npos || context.find ('{') == std::string::npos)
+		return context;
+
+	std::string lang = GetJsonString (LoadSettings (), "lang", "");
+	if (lang != "en" && lang != "ru" && lang != "de" && lang != "es") {
+		static const char* byArchicad[] = { "en", "de", "es", "ru" };
+		const int index = LanguageIndex ();
+		lang = byArchicad[(index >= 0 && index < 4) ? index : 0];
+	}
+
+	std::string extra = ",\"locale\":\"" + lang + "\"";
+	const std::string status = ScenarioStatus (scenarioId);
+	if (!status.empty ())
+		extra += ",\"fileStatus\":\"" + JsonEscape (status) + "\"";
+
+	std::string head = context.substr (0, end);
+	// An empty object must not get a leading comma.
+	size_t last = head.find_last_not_of (" \t\r\n");
+	if (last != std::string::npos && head[last] == '{')
+		extra.erase (0, 1);
+	return head + extra + "}";
+}
+
 // Scenario pages may be written by the AI, and their mistakes must never reach
 // Archicad. The CefSharp bridge accepts plain strings only: an object passed to
 // NordLabScenario.submit() threw inside the .NET wrapper on the UI thread and
@@ -57,6 +86,18 @@ const char*	kBridgeShim = R"NLSHIM(<script id="nordlab-bridge">
     if (typeof raw !== 'string') return raw === undefined ? fallback : raw;
     try { return JSON.parse(raw); } catch (e) { return raw; }
   };
+  // Answers come back as objects/arrays that ALSO turn back into their JSON text:
+  // pages that JSON.parse() them and pages that use them directly both work.
+  var dual = function (raw) {
+    if (typeof raw !== 'string') return raw;
+    var v;
+    try { v = JSON.parse(raw); } catch (e) { return raw; }
+    if (v && typeof v === 'object') {
+      try { Object.defineProperty(v, 'toString', { value: function () { return raw; }, enumerable: false }); } catch (e) {}
+      return v;
+    }
+    return raw;
+  };
   var wrap = function (bridge) {
     if (!bridge || bridge.__nordlabSafe) return bridge;
     Object.keys(bridge).forEach(function (name) {
@@ -65,8 +106,8 @@ const char*	kBridgeShim = R"NLSHIM(<script id="nordlab-bridge">
       var safe = function () {
         try {
           var out = arguments.length ? fn.call(bridge, toArg(arguments[0])) : fn.call(bridge);
-          return Promise.resolve(out).catch(function (e) { return JSON.stringify({ ok: false, error: String(e) }); });
-        } catch (e) { return Promise.resolve(JSON.stringify({ ok: false, error: String(e) })); }
+          return Promise.resolve(out).then(dual, function (e) { return dual(JSON.stringify({ ok: false, error: String(e) })); });
+        } catch (e) { return Promise.resolve(dual(JSON.stringify({ ok: false, error: String(e) }))); }
       };
       try { bridge[name] = safe; } catch (e) {}
     });
@@ -218,7 +259,7 @@ std::string	NordLabScenarioPalette::Open (const std::string& scenarioId, const s
 		return "{\"ok\":false,\"error\":\"scenario context is unavailable\"}";
 
 	instances[slot]->owner = scenarioId;
-	instances[slot]->context = context;
+	instances[slot]->context = WithFreshFacts (context, scenarioId);
 	instances[slot]->values = "{}";
 
 	if (!contextJson.empty ())
@@ -442,8 +483,10 @@ void	NordLabScenarioPalette::ProcessPending ()
 	actions.swap (pending);
 
 	for (const std::string& action : actions) {
-		if (action == "reload")
+		if (action == "reload") {
+			loadedHash.clear ();		// the Reload button really reloads the page
 			LoadIntoBrowser ();
+		}
 		else if (action == "hide")
 			Hide ();
 		else if (action == "run")

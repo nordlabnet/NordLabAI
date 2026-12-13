@@ -415,7 +415,7 @@ function showResult(index) {
     for (const c of cols) {
       const td = document.createElement('td');
       const v = r[c];
-      td.textContent = v === undefined || v === null ? '' : String(v);
+      td.textContent = v === undefined || v === null ? '' : fmtCell(v);
       if (typeof v === 'number') td.className = 'num';
       tr.appendChild(td);
     }
@@ -425,10 +425,16 @@ function showResult(index) {
   $('#resultCount').textContent = total > flat.length ? T('rowsOf', { n: flat.length, t: total }) : T('rows', { n: total });
   $('#resultCard').classList.remove('nl-hidden');
   $('#resultCopy').onclick = () => {
-    const lines = [cols.join('\t')].concat(flat.map(r => cols.map(c => String(r[c] ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')));
+    const lines = [cols.join('\t')].concat(flat.map(r => cols.map(c => (r[c] === undefined || r[c] === null ? '' : fmtCell(r[c])).replace(/[\t\r\n]+/g, ' ')).join('\t')));
     copyText(lines.join('\r\n'));
     setStatus(T('copied', { n: flat.length }), 'ok');
   };
+}
+
+// 0.90000000000000002 → 0.9: Archicad's doubles, shown the way a person writes them.
+function fmtCell(v) {
+  if (typeof v === 'number' && isFinite(v) && !Number.isInteger(v)) return String(Number(v.toPrecision(12)));
+  return String(v);
 }
 
 function copyText(text) {
@@ -523,6 +529,7 @@ async function init() {
   try { raw = await NordLabScenario.context(); } catch (e) { raw = '{}'; }
   try { ctx = JSON.parse(raw); } catch (e) { ctx = {}; }
   ctx.scenario = ctx.scenario || {};
+  LAST_CTX = String(raw);
   applyLang(ctx.locale);
   ctx.values = ctx.values || {};
   ctx.lists = ctx.lists || {};
@@ -531,10 +538,12 @@ async function init() {
   $('#title').textContent = scenario.title || scenario.id || 'Scenario';
   $('#desc').textContent = scenario.description || '';
 
+  // fileStatus is read from disk on every open; the cached manifest may be older.
+  const isSaved = (ctx.fileStatus || scenario.status) === 'saved';
   const badge = $('#badge');
-  badge.textContent = T(scenario.status === 'saved' ? 'saved' : 'draft');
-  badge.className = 'nl-badge ' + (scenario.status === 'saved' ? 'nl-badge--saved' : 'nl-badge--draft');
-  $('#draft').classList.toggle('nl-hidden', scenario.status === 'saved');
+  badge.textContent = T(isSaved ? 'saved' : 'draft');
+  badge.className = 'nl-badge ' + (isSaved ? 'nl-badge--saved' : 'nl-badge--draft');
+  $('#draft').classList.toggle('nl-hidden', isSaved);
   $('#aiBadge').classList.toggle('nl-hidden', !scenario.aiSteps);
 
   applyDesign(scenario.design || ctx.design);
@@ -585,7 +594,24 @@ $('#save').addEventListener('click', async () => {
 $('#reload').addEventListener('click', async () => { await NordLabScenario.reload(); });
 $('#close').addEventListener('click', async () => { await NordLabScenario.close(); });
 
+let LAST_CTX = '';
 init();
+
+// The window is reused: when the chat or the Scenarios list opens it again, the
+// language or the saved state may have changed. Re-read the context when idle.
+setInterval(async () => {
+  if (running || !window.NordLabScenario) return;
+  let raw = '';
+  try { raw = String(await NordLabScenario.context()); } catch (e) { return; }
+  if (!raw || raw === LAST_CTX) return;
+  let next = {};
+  try { next = JSON.parse(raw); } catch (e) { return; }
+  const old = ctx || {};
+  const changed = next.locale !== old.locale || next.fileStatus !== old.fileStatus ||
+                  JSON.stringify(next.scenario || {}) !== JSON.stringify(old.scenario || {});
+  LAST_CTX = raw;
+  if (changed) init();
+}, 1500);
 </script>
 </body>
 </html>

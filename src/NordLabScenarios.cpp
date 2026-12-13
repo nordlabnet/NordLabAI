@@ -216,6 +216,19 @@ std::string	ScenarioRead (const std::string& id)
 	return "{\"ok\":true,\"id\":\"" + JsonEscape (id) + "\",\"scenario\":" + Serialize (doc) + "}";
 }
 
+std::string	ScenarioStatus (const std::string& id)
+{
+	if (!IsSafeId (id))
+		return std::string ();
+	std::string text;
+	if (!ReadFile (ScenarioDir (id) / "scenario.json", &text))
+		return std::string ();
+	rapidjson::Document doc;
+	if (!ParseObject (text, &doc))
+		return std::string ();
+	return ManifestStatus (doc);
+}
+
 std::string	ScenarioWrite (const std::string& payloadJson)
 {
 	rapidjson::Document payload;

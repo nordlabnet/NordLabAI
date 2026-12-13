@@ -20,6 +20,8 @@ std::string	ScenarioList ();
 
 // {"ok":true,"id":"...","scenario":{...}} or {"ok":false,"error":"..."}
 std::string	ScenarioRead (const std::string& id);
+// "saved" or "draft" from scenario.json on disk; empty when there is no file.
+std::string	ScenarioStatus (const std::string& id);
 
 // Payload is the manifest itself or {"scenario":{...}}. Writes scenario.json
 // as a draft (status is kept when already set).
