@@ -31,6 +31,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, 'src');
 const dist = path.join(root, 'dist');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'site.config.json'), 'utf8'));
+// For local testing: LICENSE_SERVER=http://127.0.0.1:8787 node build.mjs --serve
+if (process.env.LICENSE_SERVER) config.licenseServer = process.env.LICENSE_SERVER;
 const layout = fs.readFileSync(path.join(src, 'layout.html'), 'utf8');
 
 function walk(dir) {
@@ -161,7 +163,12 @@ function render(text, ctx) {
       return esc(v);
     }
     if (token.startsWith('tjson:')) return JSON.stringify(get(t, token.slice(6))).replace(/</g, '\\u003c');
-    if (token.startsWith('md:')) return markdown(fs.readFileSync(path.resolve(root, token.slice(3)), 'utf8'));
+    if (token.startsWith('md:')) {
+      // ../legal/EULA.md inside the repository; legal/EULA.md next to the site when copied alone.
+      const wanted = path.resolve(root, token.slice(3));
+      const local = path.join(root, 'legal', path.basename(wanted));
+      return markdown(fs.readFileSync(fs.existsSync(wanted) ? wanted : local, 'utf8'));
+    }
     if (token.startsWith('price:')) return formatPrice(lang, config.prices[token.slice(6)]);
     if (token.startsWith('shot:')) return shotFigure(lang, token.slice(5), t);
     return all;

@@ -72,7 +72,9 @@ licence. This agreement applies to 2.0 and later.
 ## 9. Termination and law
 
 The licence ends automatically if you break section 2; you must then stop using the software.
-This agreement is governed by the law of the seller's country of registration (to be filled in),
-without prejudice to mandatory consumer law of your country of residence.
+This agreement is governed by the law of the Czech Republic, without prejudice to the mandatory
+consumer law of your country of residence. Courts of the Czech Republic have jurisdiction for
+business customers.
 
-Contact: (to be filled in: company name, address, e-mail).
+Seller: (company name, registered office in the Czech Republic, IČO and DIČ — to be filled in),
+e-mail support@nordlab.net, website https://nordlab.net.

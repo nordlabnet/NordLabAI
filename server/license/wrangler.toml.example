@@ -16,9 +16,9 @@ database_name = "nordlabai-licenses"
 database_id = "<from wrangler d1 create>"
 
 [vars]
-SITE_URL = "https://<site domain>"
+SITE_URL = "https://nordlab.net"
 SITE_LANGS = "en,ru"            # languages the website has pages for (/en/, /ru/)
-ALLOWED_ORIGIN = "https://<site domain>"
+ALLOWED_ORIGIN = "https://nordlab.net"
 PRICE_SOLO = "price_..."
 PRICE_TEAM = "price_..."
 PRICE_OFFICE_SEAT = "price_..."
