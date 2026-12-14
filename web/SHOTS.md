@@ -36,3 +36,11 @@ notifications; light theme.
 | license-offline | Settings → License, offline section open, request code shown | license |
 | claude-connect | Settings → Connection, "In another program", Claude Desktop selected | claude |
 | claude-desktop | window: Claude Desktop answering a NordLab task next to Archicad | claude |
+| gdl-object-3d | 3D: the GDL chair and table Claude wrote through CreateLibraryParts | showcase |
+| gdl-object-variant | 3D: the same objects with other parameter values | showcase |
+| gdl-object-plan | floor plan symbols of the GDL chair and table | showcase |
+| gdl-object-params | Object Settings of the GDL chair with its own parameters (en only) | showcase |
+| house-3d | 3D: the two-storey house built from scratch through NordLab commands (3600×2100) | showcase |
+| house-plan-ground | ground floor plan of that house with rooms and furniture (about 2×) | showcase |
+| house-plan-upper | upper floor plan of that house | showcase |
+| house-furniture-3d | 3D inside: kitchen and the GDL dining set (3600×2100) | showcase |
