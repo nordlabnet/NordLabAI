@@ -49,3 +49,9 @@ notifications; light theme.
 | textures-library | Surfaces dialog: an NL surface whose texture was downloaded and installed by NordLab (en only) | showcase |
 
 Texture credits for the renders: see `CREDITS-textures.md`.
+
+Still missing (2026-12-14):
+- en/license-trial, en/license-offline: the test PC is activated, and these need a computer without a license (the ru shots are used meanwhile).
+- en/claude-desktop: Claude Desktop shows the owner's account; take it on a clean demo account.
+- ru/setup-window: needs Setup run in Russian (installer, admin prompt).
+- Note: the NordLabAI menu items are greyed out while the 3D window is active; switch to a floor plan first.
