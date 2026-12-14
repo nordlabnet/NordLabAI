@@ -44,3 +44,8 @@ notifications; light theme.
 | house-plan-ground | ground floor plan of that house with rooms and furniture (about 2×) | showcase |
 | house-plan-upper | upper floor plan of that house | showcase |
 | house-furniture-3d | 3D inside: kitchen and the GDL dining set (3600×2100) | showcase |
+| render-exterior | PhotoRender of the house with CC0 textures installed through NordLab (2400×1400) | showcase |
+| render-dining | PhotoRender inside: marble table, chrome and leather chairs, herringbone parquet (2400×1400) | showcase |
+| textures-library | Surfaces dialog: an NL surface whose texture was downloaded and installed by NordLab (en only) | showcase |
+
+Texture credits for the renders: see `CREDITS-textures.md`.
