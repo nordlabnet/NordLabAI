@@ -115,6 +115,15 @@ foreach ($version in $versions) {
     $results += [pscustomobject]@{ Version = $version; Status = "ok"; Apx = $target; Bytes = $bytes }
 }
 
+# Claude Desktop extension (Settings -> "Claude by subscription" opens dist\NordLabAI.mcpb,
+# one folder above dist\<version>\NordLabAI-<version>.apx).
+if (Test-Path (Join-Path $root "catalog\index.json")) {
+    & python (Join-Path $root "tools\pack_mcpb.py") --out (Join-Path $root "dist\NordLabAI.mcpb")
+    if ($LASTEXITCODE -ne 0) { Write-Warning "NordLabAI.mcpb was not packed" }
+} else {
+    Write-Warning "catalog\ is missing, NordLabAI.mcpb not packed: python tools\fetch_catalog.py --tag 2.1.0"
+}
+
 Write-Host ""
 $results | Format-Table -AutoSize | Out-String -Width 140 | Write-Host
 

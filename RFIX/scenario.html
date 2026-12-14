@@ -433,6 +433,8 @@ function showResult(index) {
 
 // 0.90000000000000002 → 0.9: Archicad's doubles, shown the way a person writes them.
 function fmtCell(v) {
+  // Values often arrive as text ("0.90000000000000002"), so tidy numeric strings too.
+  if (typeof v === 'string' && /^-?\d+\.\d{8,}$/.test(v.trim())) v = Number(v);
   if (typeof v === 'number' && isFinite(v) && !Number.isInteger(v)) return String(Number(v.toPrecision(12)));
   return String(v);
 }

@@ -259,7 +259,7 @@ std::string	NordLabScenarioPalette::Open (const std::string& scenarioId, const s
 		return "{\"ok\":false,\"error\":\"scenario context is unavailable\"}";
 
 	instances[slot]->owner = scenarioId;
-	instances[slot]->context = WithFreshFacts (context, scenarioId);
+	instances[slot]->context = context;
 	instances[slot]->values = "{}";
 
 	if (!contextJson.empty ())
@@ -343,8 +343,10 @@ void	NordLabScenarioPalette::RegisterBridge ()
 	const Int32			slot = slotIndex;
 
 	js->AddItem (new JS::Function ("context", [slot] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
+		// Fresh language and saved state on every read: the page polls this, so a
+		// language switch with the window open redraws it.
 		if (instances[slot] != nullptr)
-			return new JS::Value (GS::UniString (instances[slot]->context.c_str ()));
+			return new JS::Value (GS::UniString (WithFreshFacts (instances[slot]->context, instances[slot]->owner).c_str ()));
 		return new JS::Value (GS::UniString ("{}"));
 	}));
 

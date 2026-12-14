@@ -101,12 +101,25 @@ function New-Payload([string]$language) {
     Copy-Item (Join-Path $root "tools\recipes.json") (Join-Path $payload "apx\catalog") -Force
     Copy-Item (Join-Path $root "tools\unsafe_commands.json") (Join-Path $payload "apx\catalog") -Force
 
+    # Claude Desktop extension, opened by Settings -> "Claude by subscription".
+    & python (Join-Path $root "tools\pack_mcpb.py") --out (Join-Path $payload "apx\NordLabAI.mcpb")
+    if ($LASTEXITCODE -ne 0) { throw "tools\pack_mcpb.py failed" }
+
+    # The same server for other MCP programs (Cursor, VS Code, LM Studio...): Settings
+    # shows a ready config for <install>\mcp\server\index.js. node.exe is not shipped:
+    # the user's own Node runs it (docs\ai-setup.md).
+    New-Item -ItemType Directory -Path (Join-Path $payload "mcp\server") -Force | Out-Null
+    Copy-Item (Join-Path $root "mcp\server\*.js") (Join-Path $payload "mcp\server") -Force
+
     # Translator review sheet, not part of the shipped catalogue.
     $review = Join-Path $payload "apx\catalog\labels.review.tsv"
     if (Test-Path $review) { Remove-Item $review -Force }
 
     Copy-Item (Join-Path $root "LICENSE") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") (Join-Path $payload "docs") -Force
+    # Instructions an AI assistant follows to connect NordLab to the user's program.
+    Copy-Item (Join-Path $root "docs\ai-setup.md") (Join-Path $payload "docs") -Force
+    Copy-Item (Join-Path $root "docs\ai-setup.ru.md") (Join-Path $payload "docs") -Force
     Copy-Item (Join-Path $installer "Register-AddOn.ps1") (Join-Path $payload "scripts") -Force
     Copy-Item (Join-Path $installer "license.rtf") $payload -Force
 

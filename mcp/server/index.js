@@ -11,6 +11,9 @@ const { validate } = require('./validate');
 const journal = require('./journal');
 const { compactToolResult } = require('./compact');
 
+// Oldest Node.js major line that still receives security fixes (update when a line ends).
+const MIN_NODE_MAJOR = 22;
+
 const SERVER_INFO = { name: 'nordlab', title: 'NordLab for Archicad', version: '0.1.0' };
 const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_RESULT_CHARS = 120000;
@@ -184,6 +187,18 @@ function makeServer(options) {
     return archicad.port;
   }
 
+  // Node is the user's own (or Claude Desktop's) and is never updated by NordLab: say so
+  // when it is too old to still get security fixes.
+  function nodeStatus() {
+    const major = Number(String(process.versions.node).split('.')[0]);
+    const out = { version: process.versions.node };
+    if (major < MIN_NODE_MAJOR) {
+      out.warning = `Node.js ${process.versions.node} is old and no longer gets security fixes: ` +
+        'ask the user to install the current LTS from nodejs.org (or: winget upgrade OpenJS.NodeJS.LTS).';
+    }
+    return out;
+  }
+
   const handlers = {
     async archicad_status() {
       const instances = await archicad.discover();
@@ -206,6 +221,7 @@ function makeServer(options) {
         workspace: ws ? { id: ws.id, name: ws.name, path: ws.path } : null,
         workspaceInstructions: journal.instructions(ws) || undefined,
         workspaces: journal.workspaces(env).map((w) => ({ id: w.id, name: w.name })),
+        node: nodeStatus(),
       };
     },
 

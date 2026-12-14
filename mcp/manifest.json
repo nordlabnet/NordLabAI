@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "nordlab-archicad",
   "display_name": "NordLab for Archicad",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "description": "Work with the open Archicad project from Claude: find and run the NordLabAI commands, use verified recipes, read the run journal.",
   "long_description": "Connects Claude to Archicad 27-30 through the NordLabAI add-on. Claude searches the catalogue of about 800 Archicad commands, reads their exact schemas, checks parameters before running, and writes every run to the NordLabAI workspace journal. Archicad must be running with the NordLabAI add-on loaded. Blocked commands are refused; deleting commands need the user's confirmation.",
   "author": {

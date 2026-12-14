@@ -25,7 +25,7 @@ documents and an action journal.
 
 | What | Why |
 |---|---|
-| Windows 10/11 x64 | the add-in is built for Windows |
+| Windows 10/11 x64 | the add-on is built for Windows |
 | Archicad 27, 28, 29 or 30 | a separate `.apx` build for each version |
 | Model key | DeepSeek or another OpenAI-compatible provider |
 
@@ -33,13 +33,13 @@ documents and an action journal.
 
 Ready-made installer: `installer\out\NordLabAI-Setup-1.0.0.exe` (built by `tools\build-installer.ps1`).
 It shows which Archicad 27–30 versions were found and which language they run in; tick the versions
-you want the add-in registered for and press "Install". The wizard runs in Russian, English, German
+you want the add-on registered for and press "Install". The wizard runs in Russian, English, German
 or Spanish; when the language is not supported (or no Archicad is found) it uses English. For an
 unattended install run `NordLabAI-Setup-1.0.0.exe /quiet` (registers every found version).
 
 You can also install a package directly: `NordLabAI-1.0.0-ru.msi`, `-en.msi`, `-de.msi` or
 `-es.msi`, for example when deploying through Group Policy. The wizard puts the files into
-`C:\Program Files\NordLabAI\` and registers the add-in in every Archicad version it finds;
+`C:\Program Files\NordLabAI\` and registers the add-on in every Archicad version it finds;
 administrator rights are required. After installation: Archicad → **NordLab AI** menu →
 "Settings" → provider, key, "Check".
 
@@ -87,7 +87,7 @@ node suites (`check_scenario_vars.js`, `check_journal.js`, `check_command_labels
 ## Structure
 
 ```
-CMakeLists.txt          add-in build
+CMakeLists.txt          add-on build
 src/                    C++: menu, palettes, JS bridge, chat, embedded command engine, documents, scenarios, journal
 RFIX/                   HTML palettes (app, settings, commands, scenario, help), UI kit, resources
 RINT/NordLabAI.grc      menu and palette descriptions

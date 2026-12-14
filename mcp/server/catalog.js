@@ -30,6 +30,7 @@ function candidateDirs(env) {
   if (env.NORDLAB_CATALOG) dirs.push(env.NORDLAB_CATALOG);
   dirs.push(path.join(__dirname, '..', 'catalog'));                 // inside the .mcpb
   const pf = env.ProgramW6432 || env.ProgramFiles;
+  dirs.push(path.join(__dirname, '..', '..', 'apx', 'catalog'));    // installed: <dir>\mcp\server next to <dir>\apx
   if (pf) dirs.push(path.join(pf, 'NordLabAI', 'apx', 'catalog'));   // installed add-on
   dirs.push(path.join(__dirname, '..', '..', 'catalog'));           // repository checkout
   return dirs;

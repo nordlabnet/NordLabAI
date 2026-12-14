@@ -230,7 +230,7 @@ static class Setup
 
     // The MSI custom action runs in the elevated install context; when UAC used another
     // administrator account that is a different HKCU. The launcher itself still runs as
-    // the person who started it, so it registers the add-in for the right user here.
+    // the person who started it, so it registers the add-on for the right user here.
     private static void RegisterForUser(string versions)
     {
         try
@@ -641,7 +641,7 @@ static class Setup
             choose.AutoSize = true;
             choose.Location = new Point(28, 104);
             choose.Text = L(language,
-                "Install the add-in for:",
+                "Install the add-on for:",
                 "Add-in installieren für:",
                 "Instalar el complemento para:",
                 "Установить плагин для:");
@@ -654,7 +654,7 @@ static class Setup
                 none.Location = new Point(28, 132);
                 none.Size = new Size(484, 40);
                 none.Text = L(language,
-                    "Archicad 27-30 was not found on this computer. The files will be installed, but the add-in will not be registered anywhere.",
+                    "Archicad 27-30 was not found on this computer. The files will be installed, but the add-on will not be registered anywhere.",
                     "Archicad 27-30 wurde auf diesem Computer nicht gefunden. Die Dateien werden installiert, das Add-in aber nirgends registriert.",
                     "No se ha encontrado Archicad 27-30 en este equipo. Los archivos se instalarán, pero el complemento no se registrará.",
                     "Archicad 27–30 на этом компьютере не найден. Файлы установятся, но плагин нигде не зарегистрируется.");

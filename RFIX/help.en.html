@@ -90,18 +90,18 @@
 <article id="content">
 
 <h2 id="what">What this is</h2>
-<p>NordLabAI is a palette inside Archicad where you write a task in ordinary words, and the add-in
+<p>NordLabAI is a palette inside Archicad where you write a task in ordinary words, and the add-on
 picks the commands itself, runs them in the project and shows the result. Under the hood there is a catalog of 832 Archicad
 commands, proven scenarios and an action journal.</p>
 <div class="card tip">
 <b>One phrase, one action.</b> “Select the ground-floor windows lower than 900 mm” works better than
-“do something with the windows”. The add-in does not guess at intent: if the task is vague, it asks.
+“do something with the windows”. The add-on does not guess at intent: if the task is vague, it asks.
 </div>
 
 <h2 id="before">What you need beforehand</h2>
 <table>
 <tr><th>What</th><th>Why</th><th>How to check</th></tr>
-<tr><td><b>Archicad 27–30</b></td><td>the add-in version must match the Archicad version</td><td>menu <b>Help → About</b></td></tr>
+<tr><td><b>Archicad 27–30</b></td><td>the add-on version must match the Archicad version</td><td>menu <b>Help → About</b></td></tr>
 <tr><td><b>AI</b></td><td>an AI service key (DeepSeek etc.), a local model or a Claude subscription</td><td><b>Settings → Connection</b> → “works · N models”</td></tr>
 <tr><td><b>Internet</b></td><td>requests to the model; the Archicad commands work without it</td><td>any page in a browser</td></tr>
 </table>
@@ -134,7 +134,7 @@ a “Fix” button appears in the chat — it leads to Settings or tells you wha
 a project or topic, a dialogue is a separate conversation inside it. History, the journal and instructions live in the workspace.</p>
 
 <h2 id="modes">Four modes</h2>
-<p>The mode switch is the segments above the input field in the “Application”. The mode decides <b>what the add-in
+<p>The mode switch is the segments above the input field in the “Application”. The mode decides <b>what the add-on
 is allowed to do</b>, not just the style of the answer.</p>
 <table>
 <tr><th>Mode</th><th>Can</th><th>Cannot</th><th>Use for</th></tr>
@@ -144,7 +144,7 @@ is allowed to do</b>, not just the style of the answer.</p>
 <tr><td><b>Agent</b></td><td>run commands: select, create, change, delete</td><td>—</td><td>working with the model itself</td></tr>
 </table>
 <div class="card warn">
-<b>Why the limits.</b> “Ask” physically cannot change the model — in this mode the add-in does not
+<b>Why the limits.</b> “Ask” physically cannot change the model — in this mode the add-on does not
 pass write commands to the model. It is protection against an accidental “and move the walls while you are at it”.
 </div>
 
@@ -196,7 +196,7 @@ more precise the result.</p>
 <table>
 <tr><th>What you see</th><th>What it means</th></tr>
 <tr><td><b>Blue card with the task</b></td><td>your message</td></tr>
-<tr><td><b>Grey lines with commands</b></td><td>the log: which command the add-in ran, with which parameters, and what Archicad replied</td></tr>
+<tr><td><b>Grey lines with commands</b></td><td>the log: which command the add-on ran, with which parameters, and what Archicad replied</td></tr>
 <tr><td><b>Green tick ✓</b></td><td>the command has run; below it you may see “elements: 12”</td></tr>
 <tr><td><b>Red line</b></td><td>an error: the text from Archicad or from the provider, not “something went wrong”</td></tr>
 <tr><td><b>The “Run / Cancel” card</b></td><td>a dangerous action: deletion or a bulk change (10 elements or more) — it needs confirmation</td></tr>
@@ -252,7 +252,7 @@ reliable. Long commands are better run as a scenario.
 <p>There is a paperclip in the input field. You can attach PDF, Word, Excel, PowerPoint, images and text.</p>
 <ol class="steps">
 <li>First tick <b>Settings → Privacy → Allow sending documents to the cloud</b>.
-    Without it the add-in will not send files at all.</li>
+    Without it the add-on will not send files at all.</li>
 <li>Click the paperclip and choose a file. A document card appears under the message.</li>
 <li>Ask in words what you need: <code>find the window numbers and sizes in this invoice</code>.</li>
 <li>If you need a table, ask for a CSV: the file appears in the <code>data\out</code> folder.</li>
@@ -273,7 +273,7 @@ personal data). The upload cache is kept locally and expires after 7 days.
 </table>
 <div class="card tip">
 <b>“Save and check”</b> on the Connection tab makes a real, small request to the service. If it
-stays silent or complains, the problem is the key, the URL or the limit, not the add-in.
+stays silent or complains, the problem is the key, the URL or the limit, not the add-on.
 </div>
 
 <h2 id="safety">Safety</h2>
@@ -285,21 +285,21 @@ stays silent or complains, the problem is the key, the URL or the limit, not the
 <li><b>The bin.</b> Deleted scenarios go to <code>trash\</code> instead of disappearing.</li>
 <li><b>Journal.</b> Every command is recorded: what, when, with which parameters and how it ended.
     The assistant reads the journal itself so as not to repeat work already done.</li>
-<li><b>One folder only.</b> The add-in reads and writes only inside its own root folder and the folders of
+<li><b>One folder only.</b> The add-on reads and writes only inside its own root folder and the folders of
     the workspace.</li>
 </ul>
 
 <h2 id="errors">Errors and fixes</h2>
 <table>
 <tr><th>What you see</th><th>What to do</th></tr>
-<tr><td><b>Commands do not run</b> / “no connection to Archicad”</td><td>Restart Archicad. Check that the add-in is enabled in the Add-in Manager. If that does not help, reinstall the add-in.</td></tr>
+<tr><td><b>Commands do not run</b> / “no connection to Archicad”</td><td>Restart Archicad. Check that the add-on is enabled in the Add-on Manager. If that does not help, reinstall the add-on.</td></tr>
 <tr><td><b>HTTP 400</b></td><td>The provider rejected the request. The error text now carries its message. Common causes: the key, a wrong model, “messages with tool_calls and no answer” (fixed automatically).</td></tr>
 <tr><td><b>401 / 403</b></td><td>The key is wrong or the quota has run out. Check it in Settings with the “Check” button.</td></tr>
 <tr><td><b>“No data received”</b></td><td>The scenario did not wait for the results. Look at the palette log: usually there is a step error there, or “waiting for data”. Check that the chat palette is open (it starts the run).</td></tr>
 <tr><td><b>The table is empty</b></td><td>The filters found no elements: another floor, another height range. Try “all floors” and a range from 0 to 10.</td></tr>
-<tr><td><b>The palette does not open</b></td><td>Check that the add-in version matches the Archicad version (27/28/29/30).</td></tr>
+<tr><td><b>The palette does not open</b></td><td>Check that the add-on version matches the Archicad version (27/28/29/30).</td></tr>
 <tr><td><b>Archicad closed</b></td><td>Save the report from <code>C:\Users\&lt;name&gt;\Graphisoft\BugReporting-27\</code> and send it to the developer — it shows exactly what crashed.</td></tr>
-<tr><td><b>“Command not found”</b></td><td>A catalog from a different version. Update the add-in.</td></tr>
+<tr><td><b>“Command not found”</b></td><td>A catalog from a different version. Update the add-on.</td></tr>
 </table>
 
 <h2 id="files">Where the files live</h2>
@@ -323,10 +323,10 @@ stays silent or complains, the problem is the key, the URL or the limit, not the
 <p>For the model, yes. The Archicad commands run locally, but the plan is a request to the model. Without a key you can
 only use the “Commands” palette (manual launch), if it allows the model without AI — at present it does not.</p></details>
 <details><summary>Why does the model sometimes ask for clarification?</summary>
-<p>If the task is ambiguous, the add-in is obliged to ask rather than guess. That is cheaper than rolling back
+<p>If the task is ambiguous, the add-on is obliged to ask rather than guess. That is cheaper than rolling back
 a wrong change to the model.</p></details>
 <details><summary>How do I undo an action?</summary>
-<p>In Archicad, with the usual <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The add-in does not disable undo. For scenarios with
+<p>In Archicad, with the usual <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The add-on does not disable undo. For scenarios with
 changes, use a trial run.</p></details>
 <details><summary>How much does it cost?</summary>
 <p>NordLabAI 2 is a one-time purchase, no subscription (per computer, for a team of 5, or for an office); the first 14 days are free.
