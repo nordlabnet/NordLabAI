@@ -39,12 +39,16 @@ separate Tapir `.apx`.
    `InstallArchicadSchemaCommand`, as Tapir does. Test on Archicad 27 first.
 3. `MEPPreferenceTableRowCommands.cpp`, `DeleteMEPPreferenceTableRows`: the lambda takes
    `auto& modifier` instead of `typename TableT::Modifier& modifier` (MSVC).
+4. `ExtendedElementCommands.cpp/.hpp`, `CreateWallsCommand::Execute`: walls are created
+   story by story with that story made active (APIStory_GoTo), as `CreateZones` does,
+   so Archicad does not stop the JSON call with its modal "Elements have been created
+   on currently unseen Stories".
 
 ## Updating
 
 1. Copy `archicad-addon/Sources`, `README.md` (as `README-upstream.md`), `LICENSE` and
    `THIRD_PARTY_NOTICES.md` of the new tag over this folder.
-2. Re-apply the three changes above (`git diff` of this folder shows them).
+2. Re-apply the changes above (`git diff` of this folder shows them).
 3. Update the marker comment at the top of this file.
 4. `python tools/gen_tapir_engine.py`, `python tools/fetch_catalog.py --tag <tag>`,
    `python tools/check_engine_catalog.py`, then build and test on a live Archicad 27.

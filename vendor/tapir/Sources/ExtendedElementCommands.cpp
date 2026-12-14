@@ -9833,6 +9833,111 @@ CreateWallsCommand::CreateWallsCommand () :
 {
 }
 
+// NordLab patch: a wall created on a story that is not shown in the floor plan makes
+// Archicad stop with its modal "Elements have been created on currently unseen Stories"
+// (Undo / Continue) after the undoable command - and the JSON call waits until a person
+// answers it. As CreateZones does for automatic zones (#853), the walls are created in
+// groups of one story each with that story made active (APIStory_GoTo, outside the
+// undoable command), and the previously active story is put back afterwards. Responses
+// keep the order of the request. A call whose walls are all on the active story runs
+// exactly as before.
+GS::ObjectState CreateWallsCommand::Execute (const GS::ObjectState& parameters, GS::ProcessControl& processControl) const
+{
+    GS::Array<GS::ObjectState> wallsData;
+    parameters.Get (arrayFieldName, wallsData);
+
+    API_StoryInfo storyInfo = {};
+    const GSErrCode storyErr = ACAPI_ProjectSetting_GetStorySettings (&storyInfo);
+    BMKillHandle (reinterpret_cast<GSHandle*> (&storyInfo.data));
+    if (storyErr != NoError || wallsData.IsEmpty ()) {
+        return CreateElementsCommandBase::Execute (parameters, processControl);
+    }
+    const short originalActStory = storyInfo.actStory;
+    const Stories stories = GetStories ();
+
+    // The home story each wall gets in SetTypeSpecificParameters: floorIndex, else the
+    // story derived from zCoordinate.
+    std::vector<short> itemStories;
+    std::vector<short> storiesInOrder;
+    itemStories.reserve (wallsData.GetSize ());
+    for (const GS::ObjectState& data : wallsData) {
+        short story = originalActStory;
+        Int32 floorIndex = -1;
+        if (data.Get ("floorIndex", floorIndex)) {
+            story = static_cast<short> (floorIndex);
+        } else {
+            double zCoordinate = 0.0;
+            data.Get ("zCoordinate", zCoordinate);
+            if (!stories.empty ()) {
+                story = GetFloorIndexAndOffset (zCoordinate, stories).first;
+            }
+        }
+        if (stories.find (story) == stories.end ()) {
+            story = originalActStory;       // an invalid index fails in the base command as before
+        }
+        itemStories.push_back (story);
+        if (std::find (storiesInOrder.begin (), storiesInOrder.end (), story) == storiesInOrder.end ()) {
+            storiesInOrder.push_back (story);
+        }
+    }
+
+    const bool needsStorySwitch = std::any_of (itemStories.begin (), itemStories.end (),
+        [&] (short story) { return story != originalActStory; });
+    if (!needsStorySwitch) {
+        return CreateElementsCommandBase::Execute (parameters, processControl);
+    }
+
+    short activeStory = originalActStory;
+    const GS::OnExit restoreActiveStory ([&] () {
+        if (activeStory != originalActStory) {
+            API_StoryCmdType storyCmd = {};
+            storyCmd.action = APIStory_GoTo;
+            storyCmd.index  = originalActStory;
+            ACAPI_ProjectSetting_ChangeStorySettings (&storyCmd);
+        }
+    });
+
+    std::vector<GS::ObjectState> results (wallsData.GetSize ());
+    for (const short story : storiesInOrder) {
+        GS::ObjectState groupParameters;
+        const auto& groupItems = groupParameters.AddList<GS::ObjectState> (arrayFieldName);
+        std::vector<size_t> groupIndices;
+        for (size_t i = 0; i < itemStories.size (); ++i) {
+            if (itemStories[i] == story) {
+                groupItems (wallsData[static_cast<GS::UIndex> (i)]);
+                groupIndices.push_back (i);
+            }
+        }
+
+        if (story != activeStory) {
+            API_StoryCmdType storyCmd = {};
+            storyCmd.action = APIStory_GoTo;
+            storyCmd.index  = story;
+            // A failed switch is not fatal: the walls are still created, Archicad may
+            // just show its warning as before.
+            if (ACAPI_ProjectSetting_ChangeStorySettings (&storyCmd) == NoError) {
+                activeStory = story;
+            }
+        }
+
+        const GS::ObjectState groupResponse = CreateElementsCommandBase::Execute (groupParameters, processControl);
+        GS::Array<GS::ObjectState> groupElements;
+        groupResponse.Get ("elements", groupElements);
+        for (size_t k = 0; k < groupIndices.size (); ++k) {
+            results[groupIndices[k]] = k < groupElements.GetSize ()
+                ? groupElements[static_cast<GS::UIndex> (k)]
+                : CreateErrorResponse (APIERR_GENERAL, "Failed to create new Wall");
+        }
+    }
+
+    GS::ObjectState response;
+    const auto& elements = response.AddList<GS::ObjectState> ("elements");
+    for (const GS::ObjectState& result : results) {
+        elements (result);
+    }
+    return response;
+}
+
 GS::Optional<GS::UniString> CreateWallsCommand::GetInputParametersSchema () const
 {
     return GS::UniString (R"({
