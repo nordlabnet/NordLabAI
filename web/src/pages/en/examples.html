@@ -1,0 +1,76 @@
+---
+title: Examples
+nav: examples
+description: What an AI builds in Archicad through NordLabAI: original GDL furniture, a two-storey house from scratch, renders with downloaded textures.
+---
+<div class="wrap page-head">
+  <h1>Examples: what the AI built in Archicad</h1>
+  <p>Everything on this page was done by Claude through NordLabAI commands in an empty Archicad 28 project, without a person touching the model. The screenshots are not edited. The AI model matters a lot here, see <a href="{{L}}/guide/models/">Choosing an AI model</a>.</p>
+</div>
+
+<section class="section">
+  <div class="wrap grid grid-2" style="gap:48px;align-items:center">
+    <div>
+      <h2>New furniture as GDL objects</h2>
+      <p>The task was one sentence: design a cantilever chair and a dining table and make them library parts. Claude wrote the GDL scripts (3D, plan symbol and parameters), saved them into the project library and placed them.</p>
+      <p>The objects have their own parameters, such as sizes and materials. Change a value in Object Settings and the 3D model follows.</p>
+      <p class="small">Both designs are original and were made for this example; they do not copy any manufacturer’s product.</p>
+    </div>
+    {{shot:gdl-object-3d|A chair and a table that the AI wrote in GDL}}
+  </div>
+  <div class="wrap grid grid-2" style="gap:32px;margin-top:24px">
+    {{shot:gdl-object-variant|The same objects with other parameter values}}
+    {{shot:gdl-object-params|The chair’s own parameters in Object Settings}}
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>A two-storey house from scratch</h2>
+      <p>A 12 × 10 m house on two stories: walls, slabs, 19 windows, 8 doors, a stair, 11 zones with names and areas, a kitchen and furniture. Claude planned the rooms, chose the sizes and built everything story by story through NordLabAI commands.</p>
+    </div>
+    {{shot:house-3d|The house in 3D}}
+    <div class="grid grid-2" style="gap:32px">
+      {{shot:house-plan-ground|Ground floor plan with zones and furniture}}
+      {{shot:house-plan-upper|Upper floor plan}}
+    </div>
+    {{shot:house-furniture-3d|Inside: the kitchen and the GDL dining set}}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Renders with downloaded textures</h2>
+      <p>Next the AI downloaded free textures (licence CC0, sources below), created seven surfaces in the project, put them on the walls, floors and furniture and started Archicad’s PhotoRender. No plug-ins or third-party renderers were used.</p>
+    </div>
+    {{shot:render-exterior|Exterior: white render on the ground floor, oak cladding upstairs}}
+    {{shot:render-dining|Dining room: marble table, chrome and leather chairs, herringbone parquet}}
+    <div class="grid grid-2" style="gap:32px;align-items:center">
+      {{shot:textures-library|A surface whose texture NordLabAI downloaded and installed}}
+      <div>
+        <h3>Texture sources</h3>
+        <p>Poly Haven: Dark Wood, Oak Wood Planks, Herringbone Parquet, White Stucco, Brown Leather. ambientCG: Marble 006. All are CC0 (public domain); thanks to their authors.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head"><h2>Good to know</h2></div>
+    <ul>
+      <li>This is the top Claude model. Cheaper models handle questions, selections and tables well but are much weaker at geometry and GDL, see <a href="{{L}}/guide/models/">Choosing an AI model</a>.</li>
+      <li>Work like this is done in <b>Agent</b> mode or from Claude Desktop. Every step lands in the journal and is undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+      <li>Big tasks go better in parts: first the plan, then walls and slabs, then openings, then furniture. Check the result in 3D after each part.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cta">
+    <div><h2>Try it on your own project</h2><p>{{cfg:trialDays}} days, every feature, no card.</p></div>
+    <a class="btn" href="{{L}}/download/">{{t:navDownload}}</a>
+  </div>
+</section>

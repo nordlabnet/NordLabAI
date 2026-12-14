@@ -1,0 +1,43 @@
+---
+title: Choosing an AI model
+description: Which AI model to use with NordLabAI, what each does well in Archicad, and the mistakes every model makes.
+---
+<h1>Choosing an AI model</h1>
+<p class="intro">NordLabAI works with any model, but in Archicad models differ more than in an ordinary chat. A model has to pick the right commands out of 832, pass exact numbers and keep a long task in mind. Here is what we have seen ourselves, and the weak spots every model has.</p>
+<div class="note"><b>As of December 2026</b>New model versions come out every few months, and prices change. The model picker in the chat always shows the current list and the price of each model.</div>
+
+<h2>The short answer</h2>
+<div class="table-wrap"><table>
+<tr><th>You want</th><th>Take</th></tr>
+<tr><td>To start cheaply: questions, selections, tables, simple changes</td><td><b>DeepSeek</b> in the NordLab chat</td></tr>
+<tr><td>Complex work: a building from scratch, new GDL objects, long tasks in Agent mode, scenarios</td><td>The top <b>Claude</b> model: in the NordLab chat with an OpenRouter key, or in Claude Desktop on your subscription</td></tr>
+<tr><td>Long PDFs and spreadsheets</td><td>A model with a large context: Claude, GPT or Gemini</td></tr>
+<tr><td>Nothing may leave the office</td><td>A local model in Ollama or LM Studio, for questions and simple selections</td></tr>
+</table></div>
+
+<h2>Model families</h2>
+<div class="table-wrap"><table>
+<tr><th>Model</th><th>Strong at</th><th>Weak at</th></tr>
+<tr><td><b>Claude</b> (Anthropic)</td><td>Long tasks with many steps; checks its own result; writes working GDL; plans rooms and sizes sensibly. All the <a href="{{L}}/examples/">examples</a> on this site were made with it.</td><td>Costs more per task than DeepSeek; the top model is slower.</td></tr>
+<tr><td><b>DeepSeek</b></td><td>Very cheap; handles questions about the project, selections, tables and simple changes well.</td><td>Geometry and GDL: objects come out crude, proportions and positions are often wrong. Loses track in long Agent tasks.</td></tr>
+<tr><td><b>GPT</b> (OpenAI)</td><td>Strong all-round model; good with documents and tables.</td><td>Not yet checked by us on the same tasks.</td></tr>
+<tr><td><b>Gemini</b> (Google)</td><td>Very long context (large PDFs); has a free tier for trying.</td><td>Not yet checked by us on the same tasks. The free tier has low request limits.</td></tr>
+<tr><td><b>Local models</b> (Ollama, LM Studio)</td><td>Data never leaves the computer; no fees.</td><td>Need a strong graphics card. Small models often call the wrong command or repeat themselves. Fine for questions, not for building.</td></tr>
+</table></div>
+
+<h2>Mistakes every model makes, and what helps</h2>
+<div class="table-wrap"><table>
+<tr><th>What happens</th><th>What helps</th></tr>
+<tr><td><b>Units and heights.</b> Millimetres and metres, degrees and radians, story elevation and absolute height get mixed up, so an element ends up in the wrong place or size.</td><td>Give sizes with units (“900 mm”, “story 1”). Check the result in 3D. For big changes, start in Plan mode.</td></tr>
+<tr><td><b>“Done” when it is not.</b> The model reports success although some elements failed.</td><td>Ask “check the result and count again”. Every command and Archicad’s answer are shown in the chat and kept in the journal.</td></tr>
+<tr><td><b>Made-up names.</b> Property, parameter or layer names that do not exist in your project.</td><td>Let it read first: “show the parameters of the selected window”, then ask for the change.</td></tr>
+<tr><td><b>It does not see the screen.</b> The model knows only what the commands return, not what you are looking at.</td><td>Select the elements first, or name the story, layer or ID.</td></tr>
+<tr><td><b>GDL without error messages.</b> Archicad does not report GDL script errors back, so an object may be empty in 3D and the model does not know it.</td><td>Look at the object in 3D and tell the model what is wrong. Start with simple shapes, then add details.</td></tr>
+<tr><td><b>Forgets in long dialogs.</b> Details from the start of a long dialog get lost.</td><td>One task per dialog. Put standing rules into the workspace instructions.</td></tr>
+<tr><td><b>Invents facts.</b> Building codes, product data and standards may be made up.</td><td>Turn on web search in Settings → Privacy, and check anything important yourself.</td></tr>
+<tr><td><b>Costs grow.</b> A big model in Agent mode on a large project reads a lot of data.</td><td>Use Ask for questions and a cheaper model for routine work; keep the top model for hard tasks.</td></tr>
+</table></div>
+<div class="tip"><b>Your safety net in every case</b>Risky commands ask for confirmation, Ask mode cannot change the model at all, and everything is undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. See <a href="{{L}}/guide/safety/">Safety and data</a>.</div>
+
+<h2>Key or subscription</h2>
+<p>In the NordLab chat inside Archicad you pay per request with a service key; see <a href="{{L}}/guide/settings/#keys">where to get a key</a>. If you already pay for Claude, ChatGPT or Cursor, these programs can drive Archicad on your subscription; see <a href="{{L}}/guide/claude/">With Claude, ChatGPT, Cursor</a>.</p>

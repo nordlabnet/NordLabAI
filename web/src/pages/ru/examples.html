@@ -1,0 +1,76 @@
+---
+title: Примеры
+nav: examples
+description: Что ИИ строит в Archicad через NordLabAI: собственная мебель на GDL, двухэтажный дом с нуля, рендеры со скачанными текстурами.
+---
+<div class="wrap page-head">
+  <h1>Примеры: что ИИ построил в Archicad</h1>
+  <p>Всё на этой странице сделал Claude командами NordLabAI в пустом проекте Archicad 28, человек модель не трогал. Скриншоты не редактировались. Здесь многое зависит от модели ИИ, см. <a href="{{L}}/guide/models/">Какую модель выбрать</a>.</p>
+</div>
+
+<section class="section">
+  <div class="wrap grid grid-2" style="gap:48px;align-items:center">
+    <div>
+      <h2>Новая мебель как объекты GDL</h2>
+      <p>Задача была в одно предложение: придумать консольный стул и обеденный стол и сделать из них библиотечные элементы. Claude написал скрипты GDL (3D, символ на плане и параметры), сохранил их в библиотеку проекта и расставил.</p>
+      <p>У объектов свои параметры, например размеры и материалы. Меняете значение в параметрах объекта, и 3D-модель меняется вслед.</p>
+      <p class="small">Оба дизайна придуманы для этого примера и не копируют изделия какого-либо производителя.</p>
+    </div>
+    {{shot:gdl-object-3d|Стул и стол, которые ИИ написал на GDL}}
+  </div>
+  <div class="wrap grid grid-2" style="gap:32px;margin-top:24px">
+    {{shot:gdl-object-variant|Те же объекты с другими значениями параметров}}
+    {{shot:gdl-object-params|Собственные параметры стула в его настройках}}
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Двухэтажный дом с нуля</h2>
+      <p>Дом 12 × 10 м на два этажа: стены, перекрытия, 19 окон, 8 дверей, лестница, 11 зон с названиями и площадями, кухня и мебель. Claude спланировал помещения, выбрал размеры и построил всё по этажам командами NordLabAI.</p>
+    </div>
+    {{shot:house-3d|Дом в 3D}}
+    <div class="grid grid-2" style="gap:32px">
+      {{shot:house-plan-ground|План первого этажа с зонами и мебелью}}
+      {{shot:house-plan-upper|План второго этажа}}
+    </div>
+    {{shot:house-furniture-3d|Внутри: кухня и обеденная группа на GDL}}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Рендеры со скачанными текстурами</h2>
+      <p>Дальше ИИ скачал бесплатные текстуры (лицензия CC0, источники ниже), создал в проекте семь покрытий, назначил их стенам, полам и мебели и запустил PhotoRender Archicad. Никаких плагинов и сторонних рендеров.</p>
+    </div>
+    {{shot:render-exterior|Экстерьер: белая штукатурка на первом этаже, дубовая обшивка на втором}}
+    {{shot:render-dining|Столовая: мраморный стол, стулья из хрома и кожи, паркет ёлочкой}}
+    <div class="grid grid-2" style="gap:32px;align-items:center">
+      {{shot:textures-library|Покрытие, текстуру которого NordLabAI скачал и установил}}
+      <div>
+        <h3>Источники текстур</h3>
+        <p>Poly Haven: Dark Wood, Oak Wood Planks, Herringbone Parquet, White Stucco, Brown Leather. ambientCG: Marble 006. Все под лицензией CC0 (общественное достояние), спасибо авторам.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section-head"><h2>Что важно знать</h2></div>
+    <ul>
+      <li>Здесь работала старшая модель Claude. Модели подешевле хорошо справляются с вопросами, выборками и таблицами, но гораздо слабее в геометрии и GDL, см. <a href="{{L}}/guide/models/">Какую модель выбрать</a>.</li>
+      <li>Такие задачи выполняются в режиме <b>Агент</b> или из Claude Desktop. Каждый шаг попадает в журнал и отменяется через <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+      <li>Большую задачу лучше делать частями: сначала план, потом стены и перекрытия, потом проёмы, потом мебель. После каждой части проверяйте результат в 3D.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="cta">
+    <div><h2>Попробуйте на своём проекте</h2><p>{{cfg:trialDays}} дней, все функции, без карты.</p></div>
+    <a class="btn" href="{{L}}/download/">{{t:navDownload}}</a>
+  </div>
+</section>

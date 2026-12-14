@@ -20,6 +20,8 @@
 //   {{guide-nav}}             the guide's table of contents with the current page marked
 //   {{guide-pager}}           previous / next links inside the guide
 //
+// The guide as PDF (EN and RU, with screenshots) is made from the same pages: node pdf.mjs
+//
 // Missing screenshots are listed in dist/shots-missing.txt.
 
 import fs from 'node:fs';
@@ -248,11 +250,11 @@ location.replace('/'+n+'/'+location.search+location.hash);</script></head>
   return { count, missing: missingShots.size };
 }
 
-function serve(port = 8080) {
+export function serve(port = 8080, onReady = () => console.log(`http://127.0.0.1:${port}/`)) {
   const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
     '.mp4': 'video/mp4' };
-  http.createServer((req, res) => {
+  return http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = path.join(dist, p);
     if (!file.startsWith(dist)) { res.writeHead(403); res.end(); return; }
@@ -266,7 +268,7 @@ function serve(port = 8080) {
     }
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
-  }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`));
+  }).listen(port, '127.0.0.1', onReady);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

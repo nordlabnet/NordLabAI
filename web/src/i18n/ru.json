@@ -3,6 +3,7 @@
   "skip": "К содержимому",
   "menu": "Меню",
   "navFeatures": "Возможности",
+  "navExamples": "Примеры",
   "navGuide": "Инструкция",
   "navPricing": "Цены",
   "navAccount": "Кабинет",
@@ -23,6 +24,16 @@
   "prev": "Назад",
   "next": "Дальше",
   "guideTitle": "Инструкция",
+  "guidePdf": "Инструкция в PDF",
+  "guidePdfSub": "Вся инструкция со скриншотами одним файлом",
+  "pdf": {
+    "title": "Руководство пользователя",
+    "subtitle": "NordLabAI для Archicad 27–30: установка, подключение ИИ, ежедневная работа, сценарии, документы, лицензия. Со скриншотами из Archicad 28.",
+    "contents": "Содержание",
+    "chapter": "Глава",
+    "version": "Версия",
+    "online": "Самая свежая версия этой инструкции всегда на сайте: {url}."
+  },
   "guide": [
     { "slug": "", "title": "С чего начать" },
     { "slug": "install", "title": "Установка" },
@@ -34,6 +45,7 @@
     { "slug": "documents", "title": "Документы и таблицы" },
     { "slug": "settings", "title": "Настройки и сервисы ИИ" },
     { "slug": "claude", "title": "Через Claude, ChatGPT, Cursor" },
+    { "slug": "models", "title": "Какую модель выбрать" },
     { "slug": "license", "title": "Лицензия и активация" },
     { "slug": "team", "title": "Установка в офисе" },
     { "slug": "safety", "title": "Безопасность и данные" },
@@ -60,6 +72,10 @@
     "revoked": "Ключ отозван.",
     "badCode": "Код запроса не распознан. Скопируйте его из NordLabAI целиком.",
     "noSeats": "Все места заняты. Освободите одно в кабинете и повторите.",
-    "edition": { "solo": "Solo", "team": "Team", "office": "Office" }
+    "edition": {
+      "solo": "Solo",
+      "team": "Team",
+      "office": "Office"
+    }
   }
 }

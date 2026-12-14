@@ -3,6 +3,7 @@
   "skip": "Skip to content",
   "menu": "Menu",
   "navFeatures": "Features",
+  "navExamples": "Examples",
   "navGuide": "Guide",
   "navPricing": "Pricing",
   "navAccount": "Account",
@@ -23,6 +24,16 @@
   "prev": "Back",
   "next": "Next",
   "guideTitle": "Guide",
+  "guidePdf": "Guide as PDF",
+  "guidePdfSub": "The whole guide with screenshots in one file",
+  "pdf": {
+    "title": "User guide",
+    "subtitle": "NordLabAI for Archicad 27–30: installation, connecting an AI, everyday work, scenarios, documents, licence. With screenshots from Archicad 28.",
+    "contents": "Contents",
+    "chapter": "Chapter",
+    "version": "Version",
+    "online": "The newest version of this guide is always online at {url}."
+  },
   "guide": [
     { "slug": "", "title": "Where to start" },
     { "slug": "install", "title": "Installation" },
@@ -34,6 +45,7 @@
     { "slug": "documents", "title": "Documents and tables" },
     { "slug": "settings", "title": "Settings and AI services" },
     { "slug": "claude", "title": "With Claude, ChatGPT, Cursor" },
+    { "slug": "models", "title": "Choosing an AI model" },
     { "slug": "license", "title": "License and activation" },
     { "slug": "team", "title": "Office installation" },
     { "slug": "safety", "title": "Safety and data" },
@@ -60,6 +72,10 @@
     "revoked": "This key was revoked.",
     "badCode": "The request code was not recognised. Copy all of it from NordLabAI.",
     "noSeats": "All seats are in use. Release one in your account and try again.",
-    "edition": { "solo": "Solo", "team": "Team", "office": "Office" }
+    "edition": {
+      "solo": "Solo",
+      "team": "Team",
+      "office": "Office"
+    }
   }
 }
