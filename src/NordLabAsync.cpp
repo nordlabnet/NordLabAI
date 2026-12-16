@@ -7,6 +7,7 @@
 #include "NordLabDocs.hpp"
 #include "NordLabHttp.hpp"
 #include "NordLabLicense.hpp"
+#include "NordLabPorts.hpp"
 #include "NordLabSettings.hpp"
 #include "NordLabSecrets.hpp"
 
@@ -207,7 +208,7 @@ void	StartTapir (const std::string& requestId, const std::string& envelope)
 				JsonEscape (blockedReason) + "\"},\"nordlabError\":\"" +
 				JsonEscape (blockedReason) + "\"}";
 		} else {
-			result = PostJson ("http://127.0.0.1:19723/", "", envelope, 180000);
+			result = PostJson (OwnApiUrl (), "", envelope, 180000);
 		}
 		Push (requestId, ResultJson (requestId, result));
 	}).detach ();
@@ -228,7 +229,7 @@ void	StartTapirCall (const std::string& requestId, const std::string& envelope)
 				JsonEscape (blockedReason) + "\"},\"nordlabError\":\"" +
 				JsonEscape (blockedReason) + "\"}";
 		} else {
-			result = PostJson ("http://127.0.0.1:19723/", "", envelope, 180000);
+			result = PostJson (OwnApiUrl (), "", envelope, 180000);
 		}
 		const std::string json = ResultJson (requestId, result);
 		std::lock_guard<std::mutex> lock (callMutex);

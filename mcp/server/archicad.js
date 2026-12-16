@@ -56,6 +56,7 @@ class Archicad {
     this.firstPort = Number(o.firstPort) || FIRST_PORT;
     this.lastPort = Number(o.lastPort) || LAST_PORT;
     this.timeoutMs = Number(o.timeoutMs) || 180000;
+    this.ports = Array.isArray(o.ports) ? o.ports.map(Number) : null;	// tests: exact ports to scan
   }
 
   async api(command, parameters, port, timeoutMs) {
@@ -95,15 +96,16 @@ class Archicad {
     return info;
   }
 
-  async discover() {
-    const ports = [];
-    for (let p = this.firstPort; p <= this.lastPort; p++) ports.push(p);
+  // prefer(found) may name the instance to use (the one chosen in NordLab Settings);
+  // otherwise the first instance with our commands. A chosen port that is still alive
+  // is kept unless force is set.
+  async discover(prefer, force) {
+    const ports = this.ports ? this.ports.slice() : [];
+    if (!this.ports) for (let p = this.firstPort; p <= this.lastPort; p++) ports.push(p);
     const all = await Promise.all(ports.map((p) => this.probe(p)));
     const found = all.filter((i) => i.alive);
-    // Pick the first instance with our commands when none was chosen yet,
-    // or when the chosen one is gone.
-    if (!this.port || !found.some((i) => i.port === this.port)) {
-      const pick = found.find((i) => i.nordlabCommands) || found[0];
+    if (force || !this.port || !found.some((i) => i.port === this.port)) {
+      const pick = (prefer && prefer(found)) || found.find((i) => i.nordlabCommands) || found[0];
       this.port = pick ? pick.port : null;
     }
     return found;

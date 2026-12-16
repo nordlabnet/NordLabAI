@@ -154,6 +154,11 @@
         <option value="generic" data-i18n="mcpGeneric"></option>
       </select>
     </div>
+    <div class="field">
+      <label data-i18n="acLabel"></label>
+      <div class="keyRow"><select id="acTarget" style="flex:1"></select><button type="button" id="acRefresh" data-i18n="acRefresh"></button></div>
+      <div class="hint" id="acHint"></div>
+    </div>
     <div id="paneClaude" hidden>
       <div class="hint" data-i18n="claudeStep1"></div>
       <div class="hint" data-i18n="claudeStep2"></div>
@@ -334,6 +339,16 @@ const TEXT = {
     getClaude: "Download Claude Desktop",
     mcpAiHint: "<b>Easiest:</b> ask your AI (in an app that can run commands): “Read <span id=\"mcpDoc\">docs\\ai-setup.md</span> and connect NordLab”. It installs and configures everything itself. Or by hand:",
     mcpAppLabel: "Program",
+    acLabel: "Archicad these programs work with",
+    acRefresh: "Refresh",
+    acAuto: "Automatically: the first open Archicad with NordLabAI",
+    acUntitled: "Untitled",
+    acNoAddon: "without NordLabAI",
+    acThis: "this Archicad",
+    acGone: "not running now",
+    acSearching: "Looking for open Archicads…",
+    acNone: "No open Archicad answers. Its JSON interface may be off.",
+    acHint: "When several Archicads are open, choose the one for Claude, Cursor and other programs. If the ports change after a restart, the same project is found again by its name. The chat in this palette always works with its own Archicad.",
     mcpLmstudio: "LM Studio (local models)",
     mcpGeneric: "Other (mcpServers format)",
     mcpCopy: "Copy",
@@ -535,6 +550,16 @@ const TEXT = {
     getClaude: "Скачать Claude Desktop",
     mcpAiHint: "<b>Проще всего:</b> напишите своему ИИ (в программе, которая умеет выполнять команды): «Прочитай файл <span id=\"mcpDoc\">docs\\ai-setup.md</span> и подключи NordLab». Он всё установит и настроит сам. Или вручную:",
     mcpAppLabel: "Программа",
+    acLabel: "С каким Archicad работают эти программы",
+    acRefresh: "Обновить",
+    acAuto: "Автоматически: первый открытый Archicad с NordLabAI",
+    acUntitled: "Без имени",
+    acNoAddon: "без NordLabAI",
+    acThis: "этот Archicad",
+    acGone: "сейчас не запущен",
+    acSearching: "Ищу открытые Archicad…",
+    acNone: "Ни один открытый Archicad не отвечает. Возможно, у него выключен JSON-интерфейс.",
+    acHint: "Если открыто несколько Archicad, выберите тот, с которым работают Claude, Cursor и другие программы. Если после перезапуска порты поменяются, тот же проект найдётся по имени. Чат в этой палитре всегда работает со своим Archicad.",
     mcpLmstudio: "LM Studio (локальные модели)",
     mcpGeneric: "Другая (формат mcpServers)",
     mcpCopy: "Скопировать",
@@ -736,6 +761,16 @@ const TEXT = {
     getClaude: "Descargar Claude Desktop",
     mcpAiHint: "<b>Lo más fácil:</b> pida a su IA (en una app que pueda ejecutar comandos): «Lee <span id=\"mcpDoc\">docs\\ai-setup.md</span> y conecta NordLab». Lo instala y configura todo sola. O a mano:",
     mcpAppLabel: "Programa",
+    acLabel: "Archicad con el que trabajan estos programas",
+    acRefresh: "Actualizar",
+    acAuto: "Automático: el primer Archicad abierto con NordLabAI",
+    acUntitled: "Sin título",
+    acNoAddon: "sin NordLabAI",
+    acThis: "este Archicad",
+    acGone: "no está abierto ahora",
+    acSearching: "Buscando Archicad abiertos…",
+    acNone: "Ningún Archicad abierto responde. Puede que su interfaz JSON esté desactivada.",
+    acHint: "Si hay varios Archicad abiertos, elija con cuál trabajan Claude, Cursor y otros programas. Si los puertos cambian tras reiniciar, el mismo proyecto se encuentra por su nombre. El chat de esta paleta siempre trabaja con su propio Archicad.",
     mcpLmstudio: "LM Studio (modelos locales)",
     mcpGeneric: "Otro (formato mcpServers)",
     mcpCopy: "Copiar",
@@ -937,6 +972,16 @@ const TEXT = {
     getClaude: "Claude Desktop herunterladen",
     mcpAiHint: "<b>Am einfachsten:</b> Bitten Sie Ihre KI (in einer App, die Befehle ausführen kann): „Lies <span id=\"mcpDoc\">docs\\ai-setup.md</span> und verbinde NordLab“. Sie installiert und richtet alles selbst ein. Oder von Hand:",
     mcpAppLabel: "Programm",
+    acLabel: "Mit welchem Archicad diese Programme arbeiten",
+    acRefresh: "Aktualisieren",
+    acAuto: "Automatisch: das erste offene Archicad mit NordLabAI",
+    acUntitled: "Unbenannt",
+    acNoAddon: "ohne NordLabAI",
+    acThis: "dieses Archicad",
+    acGone: "läuft gerade nicht",
+    acSearching: "Suche offene Archicads…",
+    acNone: "Kein offenes Archicad antwortet. Vielleicht ist seine JSON-Schnittstelle aus.",
+    acHint: "Sind mehrere Archicads offen, wählen Sie das für Claude, Cursor und andere Programme. Ändern sich die Ports nach einem Neustart, wird dasselbe Projekt über seinen Namen wiedergefunden. Der Chat in dieser Palette arbeitet immer mit seinem eigenen Archicad.",
     mcpLmstudio: "LM Studio (lokale Modelle)",
     mcpGeneric: "Andere (Format mcpServers)",
     mcpCopy: "Kopieren",
@@ -1149,6 +1194,7 @@ function applyI18n() {
   // Texts drawn by code (connection states, the last status line) follow the switch too.
   try { if (LAST_STATUS) status(LAST_STATUS.text, LAST_STATUS.kind); } catch (e) {}
   try { if (typeof renderConnections === 'function' && $('#connList')) renderConnections(); } catch (e) {}
+  try { renderArchicads(); } catch (e) {}
 }
 // "auto" = the language of the running Archicad; the browser locale only when an
 // older add-on cannot say.
@@ -1180,7 +1226,8 @@ const DEFAULTS = {
   lang: 'en', aiMode: '', externalApp: 'claude', provider: 'deepseek', url: '',
   connections: [], urls: {}, keys: {},
   searchProvider: 'auto', yandexUser: '',
-  rootDir: '', cloudDocs: false, docModel: 'deepseek-flash', cacheTtlDays: '7'
+  rootDir: '', cloudDocs: false, docModel: 'deepseek-flash', cacheTtlDays: '7',
+  mcpTarget: null
 };
 // Fields of older builds that nothing reads any more.
 const OBSOLETE = ['apiKey', 'mode', 'temperature', 'maxTokens', 'csvDelimiter', 'csvBom',
@@ -1230,6 +1277,7 @@ function readForm() {
     lang:           $('#lang').value,
     aiMode:         picked ? picked.value : (settings.aiMode || ''),
     externalApp:    $('#mcpApp').value,
+    mcpTarget:      settings.mcpTarget || null,
     connections:    list,
     urls:           Object.assign({}, settings.urls || {}),
     searchProvider: $('#searchProvider').value,
@@ -1285,7 +1333,7 @@ function applyAiMode(mode) {
   $('#paneNordlab').hidden = mode !== 'nordlab';
   $('#paneExternal').hidden = mode !== 'external';
   if (!mode) $('#diffPane').hidden = false;
-  if (mode === 'external') applyExternalApp();
+  if (mode === 'external') { applyExternalApp(); scanArchicads(); }
 }
 
 // Older builds: api = chat here, claude/other = another program, unsure = not chosen.
@@ -1508,6 +1556,79 @@ async function refreshMcpConfig() {
 }
 
 $('#mcpApp').addEventListener('change', () => { applyExternalApp(); scheduleSave(); });
+
+// --- which Archicad the other programs drive ----------------------------------
+// The MCP server reads settings.mcpTarget: the chosen project is found again by its
+// file (location), then by its name, then by the port, so a restart that moves the
+// ports does not lose it. null = the first Archicad with NordLabAI.
+var AC_LIST = null;		// null while scanning
+var AC_SCAN = 0;
+function acName(i) {
+  if (!i.nordlab) return T('acNoAddon');
+  return (i.untitled || !i.project) ? T('acUntitled') : i.project;
+}
+function renderArchicads() {
+  const sel = $('#acTarget');
+  const target = settings.mcpTarget || null;
+  const list = (AC_LIST || []).filter(i => i.alive);
+  sel.innerHTML = '';
+  const add = (value, text, disabled) => {
+    const o = document.createElement('option');
+    o.value = value; o.textContent = text; o.disabled = !!disabled;
+    sel.appendChild(o);
+  };
+  add('', T('acAuto'));
+  for (const i of list) {
+    add(String(i.port), i.port + ' \u2014 ' + acName(i) + (i.version ? ' \u00b7 Archicad ' + i.version : '') +
+        (i.own ? ' \u00b7 ' + T('acThis') : ''), !i.nordlab);
+  }
+  let value = '';
+  if (target) {
+    const same = list.find(i => i.nordlab && ((target.location && i.location === target.location) ||
+                                              (target.project && !i.untitled && i.project === target.project)));
+    const byPort = list.find(i => i.nordlab && i.port === target.port);
+    const hit = same || byPort;
+    if (hit) value = String(hit.port);
+    else {
+      add('gone', target.port + ' \u2014 ' + (target.project || T('acUntitled')) + ' \u00b7 ' + T('acGone'));
+      value = 'gone';
+    }
+  }
+  sel.value = value;
+  $('#acHint').textContent = AC_LIST === null ? T('acSearching') : (list.length ? T('acHint') : T('acNone'));
+}
+async function scanArchicads() {
+  const scan = ++AC_SCAN;
+  AC_LIST = null;
+  renderArchicads();
+  let found = [];
+  if (window.NordLab && NordLab.archicadInstancesStart) {
+    const id = 'ac' + Date.now();
+    try {
+      await NordLab.archicadInstancesStart(JSON.stringify({ id }));
+      for (let k = 0; k < 120; k++) {
+        await sleep(250);
+        const raw = String(await NordLab.archicadInstancesPoll(JSON.stringify({ id })) || '');
+        if (raw) { found = JSON.parse(raw).instances || []; break; }
+      }
+    } catch (e) { found = []; }
+  }
+  if (scan !== AC_SCAN) return;
+  AC_LIST = found;
+  renderArchicads();
+}
+$('#acRefresh').addEventListener('click', () => scanArchicads());
+$('#acTarget').addEventListener('change', () => {
+  const v = $('#acTarget').value;
+  if (v === 'gone') return;
+  if (!v) settings.mcpTarget = null;
+  else {
+    const i = (AC_LIST || []).find(x => String(x.port) === v);
+    if (i) settings.mcpTarget = { port: i.port, project: i.untitled ? '' : (i.project || ''), location: i.location || '' };
+  }
+  scheduleSave();
+});
+
 $('#mcpCopy').addEventListener('click', async () => {
   const ta = $('#mcpText');
   let ok = false;

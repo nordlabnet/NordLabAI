@@ -9,6 +9,7 @@
 #include "NordLabHttp.hpp"
 #include "NordLabCatalog.hpp"
 #include "NordLabAsync.hpp"
+#include "NordLabPorts.hpp"
 #include "NordLabBase64.hpp"
 #include "NordLabWorkspace.hpp"
 #include "NordLabFiles.hpp"
@@ -532,6 +533,29 @@ void	NordLabPalette::RegisterBridge ()
 	// --- License page ----------------------------------------------------------
 	// Status is read from memory; actions talk to the license server on a worker
 	// thread and are polled, like the provider test.
+	// Settings, "Archicad for other programs": every running Archicad with its project.
+	// {"id":".."} -> "started"; archicadInstancesPoll {"id":".."} -> "" while scanning.
+	js->AddItem (new JS::Function ("archicadInstancesStart", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		const std::string id = nordlab::GetJsonString (payload, "id", "");
+		if (id.empty ())
+			return new JS::Value (GS::UniString ("{\"nordlabError\":\"empty id\"}"));
+		nordlab::StartArchicadInstances (id);
+		return new JS::Value (GS::UniString ("started"));
+	}));
+
+	js->AddItem (new JS::Function ("archicadInstancesPoll", [] (GS::Ref<JS::Base> param) -> GS::Ref<JS::Base> {
+		std::string payload;
+		GS::Ref<JS::Value> value = GS::DynamicCast<JS::Value> (param);
+		if (value != nullptr && value->GetType () == JS::Value::STRING)
+			payload = NordLabUtf8 (value->GetString ().ToCStr ().Get ());
+		const std::string id = nordlab::GetJsonString (payload, "id", "");
+		return new JS::Value (GS::UniString (nordlab::PollArchicadInstances (id).c_str (), CC_UTF8));
+	}));
+
 	js->AddItem (new JS::Function ("licenseStatus", [] (GS::Ref<JS::Base>) -> GS::Ref<JS::Base> {
 		return new JS::Value (GS::UniString (nordlab::LicenseStatusJson ().c_str (), CC_UTF8));
 	}));
@@ -664,8 +688,8 @@ void	NordLabPalette::RegisterBridge ()
 	}));
 
 	// --- Tapir bridge: the model's hands ------------------------------------
-	// JS builds the full Tapir envelope, C++ only transports it to the local
-	// Archicad JSON server (127.0.0.1:19723, the first running instance).
+	// JS builds the full Tapir envelope, C++ only transports it to the JSON server of
+	// THIS Archicad (OwnApiPort: 19723 for the first Archicad, 19724 for the second ...).
 	//
 	// Tapir lives in this same Archicad process and needs the UI thread to execute
 	// the command. A blocking HTTP call from the UI thread therefore deadlocked the

@@ -5,6 +5,8 @@
 // NordLabAI add-on registers. No dependencies: MCP is JSON-RPC 2.0 over stdio,
 // one message per line. Logs go to stderr; stdout carries protocol only.
 
+const fs = require('fs');
+const path = require('path');
 const { Catalog, findCatalogDir } = require('./catalog');
 const { Archicad } = require('./archicad');
 const { validate } = require('./validate');
@@ -51,14 +53,14 @@ const TOOLS = [
   {
     name: 'archicad_status',
     title: 'Archicad status',
-    description: 'Find running Archicad instances (ports 19723-19744): version, open project, whether the NordLab commands are available, which instance and workspace journal are in use.',
+    description: 'Find running Archicad instances (ports 19723-19744): version, open project, whether the NordLab commands are available, which instance is used (the user chooses it in NordLab Settings, otherwise the first with NordLab commands) and which workspace journal.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'select_archicad',
     title: 'Select Archicad instance',
-    description: 'Choose which running Archicad to work with (when several are open) and/or which NordLab workspace journal to write to.',
+    description: 'Choose which running Archicad to work with for the rest of this session (when several are open; normally the user picks it in NordLab Settings) and/or which NordLab workspace journal to write to.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -171,8 +173,45 @@ function makeServer(options) {
     timeoutMs: env.NORDLAB_TIMEOUT_MS,
   });
   let workspaceId = null;
+  // NORDLAB_PORT or select_archicad fix the instance for this session; otherwise the
+  // Archicad chosen in NordLab Settings (settings.json, mcpTarget) is used and followed
+  // when the user changes it there.
+  let explicitPort = !!env.NORDLAB_PORT;
+  let targetKey;
 
   const workspace = () => journal.pickWorkspace(env, workspaceId);
+
+  function settingsTarget() {
+    try {
+      const s = JSON.parse(fs.readFileSync(path.join(journal.dataDir(env), 'settings.json'), 'utf8'));
+      const t = s && s.mcpTarget;
+      if (t && (t.port || t.project || t.location)) {
+        return { port: Number(t.port) || null, project: String(t.project || ''), location: String(t.location || '') };
+      }
+    } catch (e) { /* no settings yet */ }
+    return null;
+  }
+
+  // The same project file first, then the same project name, then the same port:
+  // ports move when Archicads are restarted in another order.
+  function pickTarget(found, t) {
+    if (!t) return null;
+    const ours = found.filter((i) => i.nordlabCommands);
+    const proj = (i) => i.project || {};
+    return (t.location && ours.find((i) => proj(i).location === t.location)) ||
+      (t.project && ours.find((i) => !proj(i).untitled && proj(i).name === t.project)) ||
+      (t.port && ours.find((i) => i.port === t.port)) || null;
+  }
+
+  // Re-pick when the choice in Settings changed since the last look.
+  async function discover() {
+    const t = explicitPort ? null : settingsTarget();
+    const key = JSON.stringify(t);
+    const changed = !explicitPort && key !== targetKey;
+    targetKey = key;
+    const found = await archicad.discover((list) => pickTarget(list, t), changed);
+    return { found, target: t, targetFound: !!pickTarget(found, t) };
+  }
 
   function requireCatalog() {
     if (!catalog.loaded) {
@@ -181,8 +220,8 @@ function makeServer(options) {
   }
 
   async function ensurePort() {
-    if (archicad.port) return archicad.port;
-    await archicad.discover();
+    if (archicad.port && (explicitPort || JSON.stringify(settingsTarget()) === targetKey)) return archicad.port;
+    await discover();
     if (!archicad.port) throw noArchicad(null);
     return archicad.port;
   }
@@ -201,7 +240,7 @@ function makeServer(options) {
 
   const handlers = {
     async archicad_status() {
-      const instances = await archicad.discover();
+      const { found: instances, target, targetFound } = await discover();
       const ws = workspace();
       // The catalogue must describe the engine that actually runs: a different
       // engine version may lack commands or fields the schemas promise.
@@ -211,8 +250,18 @@ function makeServer(options) {
           i.warning = `the command engine reports ${i.engineVersion}, the catalogue describes ${tag}: schemas may not match`;
         }
       }
+      let chosen;
+      if (explicitPort) chosen = 'fixed for this session (NORDLAB_PORT or select_archicad)';
+      else if (!target) chosen = 'automatic: the first Archicad with NordLab commands';
+      else {
+        const what = target.project || ('port ' + target.port);
+        chosen = targetFound
+          ? `"${what}", chosen in NordLab Settings`
+          : `"${what}" is chosen in NordLab Settings but is not open now: tell the user, the first Archicad with NordLab commands is used meanwhile`;
+      }
       return {
         selectedPort: archicad.port,
+        chosen,
         instances,
         hint: instances.length === 0
           ? 'Archicad is not running, or its JSON interface is off.'
@@ -231,6 +280,7 @@ function makeServer(options) {
         const info = await archicad.probe(args.port);
         if (!info.alive) throw new ToolError(`No Archicad answers on port ${args.port}.`);
         archicad.port = args.port;
+        explicitPort = true;
         out.instance = info;
       }
       if (args.workspace !== undefined) {

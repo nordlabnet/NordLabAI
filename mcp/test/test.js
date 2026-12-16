@@ -12,6 +12,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const { makeServer } = require('../server/index');
+const { Archicad } = require('../server/archicad');
 const { validate } = require('../server/validate');
 const journal = require('../server/journal');
 
@@ -100,7 +101,7 @@ fs.writeFileSync(path.join(appData, 'NordLabAI', 'workspaces.jsonl'),
 
 const GUID = '1A2B3C4D-0000-1111-2222-333344445555';
 const calls = [];
-function fakeArchicad() {
+function fakeArchicad(project, location) {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       let body = '';
@@ -118,7 +119,7 @@ function fakeArchicad() {
           } else if (id.commandName === 'GetAddOnVersion') {
             out = { succeeded: true, result: { addOnCommandResponse: { version: '2.0.0' } } };
           } else if (id.commandName === 'GetProjectInfo') {
-            out = { succeeded: true, result: { addOnCommandResponse: { projectName: 'House', isUntitled: false, isTeamwork: false } } };
+            out = { succeeded: true, result: { addOnCommandResponse: { projectName: project || 'House', projectLocation: location || '', isUntitled: project === '', isTeamwork: false } } };
           } else if (id.commandName === 'ModifyWalls') {
             const p = msg.parameters.addOnCommandParameters;
             out = { succeeded: true, result: { addOnCommandResponse: p.dryRun ? { dryRun: true, wouldChange: p.walls.length } : { executionResults: [{ success: true }] } } };
@@ -176,6 +177,47 @@ function json(r) { return JSON.parse(text(r)); }
       assert.ok(names.includes(n), n);
     }
     for (const t of r.tools) assert.strictEqual(t.inputSchema.type, 'object');
+  });
+
+  await test('the Archicad chosen in Settings is found by file, name or port', async () => {
+    const a = await fakeArchicad('', '');
+    const b = await fakeArchicad('Дом из бруса', 'C:\\P\\Дом из бруса.pln');
+    const pa = a.address().port;
+    const pb = b.address().port;
+    const dir = path.join(tmp, 'appdata-target');
+    fs.mkdirSync(path.join(dir, 'NordLabAI'), { recursive: true });
+    const settingsFile = path.join(dir, 'NordLabAI', 'settings.json');
+    const write = (t) => fs.writeFileSync(settingsFile, JSON.stringify({ lang: 'ru', mcpTarget: t }));
+    const ac = new Archicad({ ports: [pa, pb] });
+    const srv2 = makeServer({ env: { APPDATA: dir }, catalogDir, archicad: ac });
+    try {
+      write(null);
+      let r = json(await srv2.callTool('archicad_status', {}));
+      assert.strictEqual(r.selectedPort, pa);
+      assert.ok(/automatic/.test(r.chosen));
+      // Chosen with another port (Archicads restarted): found again by the file.
+      write({ port: 1, project: 'Дом из бруса', location: 'C:\\P\\Дом из бруса.pln' });
+      r = json(await srv2.callTool('archicad_status', {}));
+      assert.strictEqual(r.selectedPort, pb);
+      assert.ok(/chosen in NordLab Settings/.test(r.chosen));
+      // A change in Settings is followed without a new session.
+      write({ port: pa, project: '', location: '' });
+      r = json(await srv2.callTool('archicad_status', {}));
+      assert.strictEqual(r.selectedPort, pa);
+      // A project that is not open: the user is told, the first one is used.
+      write({ port: 2, project: 'Gone', location: 'C:\\gone.pln' });
+      r = json(await srv2.callTool('archicad_status', {}));
+      assert.strictEqual(r.selectedPort, pa);
+      assert.ok(/not open now/.test(r.chosen));
+      // select_archicad wins for the rest of the session.
+      await srv2.callTool('select_archicad', { port: pb });
+      write(null);
+      r = json(await srv2.callTool('archicad_status', {}));
+      assert.strictEqual(r.selectedPort, pb);
+    } finally {
+      a.close();
+      b.close();
+    }
   });
 
   await test('archicad_status finds the instance, project and workspace', async () => {
